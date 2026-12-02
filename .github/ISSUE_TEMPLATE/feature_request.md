@@ -26,13 +26,22 @@ assignees: "dileepadev"
 - [ ] Observability / operations
 - [ ] Other
 
-### 🎯 Objectives
+### 📋 Scope
 
-<!-- [REQUIRED] List the specific objectives or goals of the feature, as acceptance criteria. -->
+<!-- [REQUIRED] List the work to do, as a checklist. -->
+
+<!-- example:
+- [ ] Postgres full-text keyword search
+- [ ] Reciprocal Rank Fusion of keyword and dense results
+-->
+
+### ✅ Acceptance Criteria
+
+<!-- [REQUIRED] List how we'll know it's done, as a checklist. -->
 
 <!-- example:
 - [ ] Keyword search finds exact section numbers
-- [ ] Results are fused with dense search using RRF
+- [ ] E3 ablation row recorded
 -->
 
 ### 📊 How Will We Measure It?
@@ -45,9 +54,17 @@ assignees: "dileepadev"
 - Watch: latency p95 and tokens per query
 -->
 
+### 🙋 Human Task
+
+<!-- [OPTIONAL] Work in this issue that is never delegated to a coding agent (AGENTS.md), e.g. labels, thresholds, interpreting metrics. Remove if not needed. -->
+
 ### 🔗 Related Issues or PRs
 
-<!-- [OPTIONAL] Link to any related issues or pull requests. Remove if not needed. -->
+<!-- [OPTIONAL] Link to any related issues or pull requests, e.g. "Part of #15 · Phase 2 · Make it good". Remove if not needed. -->
+
+### 📚 References
+
+<!-- [OPTIONAL] Design sections, ADRs or docs this builds on, e.g. `docs/design.md` §8.5, ADR-003. Remove if not needed. -->
 
 ### 📝 Additional Information
 

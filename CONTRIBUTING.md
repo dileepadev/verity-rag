@@ -87,6 +87,8 @@ Verity RAG is evaluation-driven: every change to the pipeline has to show its ef
         - [feature_request.md](./.github/ISSUE_TEMPLATE/feature_request.md) - Template for suggesting new features
         - [feedback.md](./.github/ISSUE_TEMPLATE/feedback.md) - Template for general feedback
         - [other.md](./.github/ISSUE_TEMPLATE/other.md) - Template for other types of issues
+        - [plan.md](./.github/ISSUE_TEMPLATE/plan.md) - Template for the development plan and its phases (maintainer only)
+        - [task.md](./.github/ISSUE_TEMPLATE/task.md) - Template for planned evaluation, maintenance, infrastructure or security work
       - [PULL_REQUEST_TEMPLATE.md](./.github/PULL_REQUEST_TEMPLATE.md) - Template for pull request submissions
     - [AGENTS.md](./AGENTS.md) - Rules and workflow for coding agents
     - [BRANCH_NAMING_GUIDELINES.md](./BRANCH_NAMING_GUIDELINES.md) - Branch naming rules

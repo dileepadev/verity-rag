@@ -29,6 +29,7 @@ Unreleased changes go here.
   - [BRANCH_NAMING_GUIDELINES.md](./BRANCH_NAMING_GUIDELINES.md), [COMMIT_MESSAGE_GUIDELINES.md](./COMMIT_MESSAGE_GUIDELINES.md), [PULL_REQUEST_GUIDELINES.md](./PULL_REQUEST_GUIDELINES.md)
   - [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md), [CONTRIBUTING.md](./CONTRIBUTING.md), [SECURITY.md](./SECURITY.md)
   - [CHANGELOG.md](./CHANGELOG.md), [VERSIONING.md](./VERSIONING.md), [TODO.md](./TODO.md), [LICENSE](./LICENSE)
+- Issue templates for planned work: 📋 Task and 🧭 Plan; the 🌱 Feature and 📝 Docs templates gain Scope, Acceptance Criteria, Human Task and References sections; blank issues are turned off (refs #57)
 - CodeQL code scanning for Python and GitHub Actions: [.github/workflows/codeql.yml](./.github/workflows/codeql.yml) (refs #5)
 - Markdown lint configuration: [.markdownlint.jsonc](./.markdownlint.jsonc) (refs #3)
 - Project scaffold: `uv` project with the `verity_rag` package, ruff, mypy, pytest, pre-commit, `Makefile`, `docker-compose.yml` (Postgres + pgvector), `.env.example`, the CI workflow and Dependabot (refs #4)
