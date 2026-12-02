@@ -16,6 +16,18 @@ Entry template:
 
 ---
 
+## 2026-12-02: CodeQL, the PR checklist rule and the issue template migration (#5, #55, #57)
+
+- Asked: finish #5 with CodeQL (advanced setup); let agents verify every PR checklist item except the last (#55); then make every issue, open and closed, follow the issue templates (#57).
+- Agent got wrong:
+  - On PR #54, left three checklist items it could have verified (CONTRIBUTING, PR guidelines, Code of Conduct) for the maintainer.
+  - Wrote #55 in the plan style without reading the issue templates. The maintainer then noticed that none of the 49 issues used them. The templates also had no place for planned eval, chore, infra or security work, the phase trackers or the epic.
+  - In the migration notes, said #46 was closed by PR #47; it was closed directly by commit `d35409e`.
+  - The first converted #1 kept a `|---|---|` table row that fails MD060.
+- Caught by: the maintainer's review of PR #54 and of the issue list; checking the closing event in #46's timeline; running markdownlint over the converted issue bodies.
+- Verified: CodeQL runs on PRs and on `main` with 0 alerts. A converter wrote each issue into its template, with the judgment calls listed in a review file the maintainer approved; its content check found every original line in the new body. All 48 rewritten issues read back identical to their drafts, with labels, states and sub-issues unchanged. The re-planned issue dates read back identical to the dry run. `make lint test` passes.
+- Lesson: read the repository's templates before writing an issue or PR, not only earlier examples; check a "closed by" claim against the issue timeline; lint generated Markdown before publishing it.
+
 ## 2026-11-25: Review of the architecture diagrams before merge (#48)
 
 - Asked: review the branch, including the diagrams, and fix every issue before it merges, so no wrong content reaches `main`.
