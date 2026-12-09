@@ -1,0 +1,465 @@
+# Source registry: the single source of truth for the corpus (docs/design.md §8.1).
+# Corpus: the Department of Labour's Labour Code of Sri Lanka, English texts (ADR-010).
+# Only this metadata is committed; the fetcher downloads each PDF from its url.
+# Amendments passed after the compilation are tracked in #62.
+#
+# Fields: id (stable, kebab-case), title, publisher, url, language (ISO 639-1),
+# version_label, effective_date (null when the document doesn't state one),
+# supersedes (id of the document this version replaces, or null), license.
+
+# Chapter 01
+- id: industrial-disputes-act
+  title: "Industrial Disputes Act, No. 43 of 1950"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/4.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-19)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: industrial-disputes-orders
+  title: "Industrial Disputes Act: regulations and orders"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/6.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-19)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: industrial-disputes-special-provisions-act
+  title: "Industrial Disputes (Hearing and Determination of Proceedings) (Special Provisions) Act, No. 13 of 2003"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/7.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-19)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: trade-unions-ordinance
+  title: "Trade Unions Ordinance, No. 14 of 1935"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/9.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-19)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: trade-unions-regulations
+  title: "Trade Unions Ordinance: regulations and notifications"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/11.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-19)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: termination-of-employment-act
+  title: "Termination of Employment of Workmen (Special Provisions) Act, No. 45 of 1971"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/12.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-19)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: employees-councils-act
+  title: "Employees' Councils Act, No. 32 of 1979"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/14.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-19)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: employees-councils-rules
+  title: "Employees' Councils Act: rules and orders"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/15.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-19)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+# Chapter 02
+- id: wages-boards-ordinance
+  title: "Wages Boards Ordinance, No. 27 of 1941"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/17.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: shop-and-office-employees-act
+  title: "Shop and Office Employees (Regulation of Employment and Remuneration) Act, No. 19 of 1954"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/20.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2022-12-15)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: shop-and-office-employees-regulations
+  title: "Shop and Office Employees Act: regulations"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/23.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2022-12-15)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: employment-of-trainees-act
+  title: "Employment of Trainees (Private Sector) Act, No. 8 of 1978"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/24.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: national-minimum-wage-act-2016
+  title: "National Minimum Wage of Workers Act, No. 3 of 2016"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/26.pdf"
+  language: en
+  version_label: "Government Printer edition, as certified (file dated 2016-03-29)"
+  effective_date: 2016-01-01
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: budgetary-relief-allowance-act-2016
+  title: "Budgetary Relief Allowance of Workers Act, No. 4 of 2016"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/29.pdf"
+  language: en
+  version_label: "Government Printer edition, as certified (file dated 2016-03-29)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: budgetary-relief-allowance-no1-law
+  title: "Budgetary Relief Allowance of Workers (No. 1) Law"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/31.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: budgetary-relief-allowance-no2-law
+  title: "Budgetary Relief Allowance of Workers (No. 2) Law"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/32.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: budgetary-relief-allowance-act-2005
+  title: "Budgetary Relief Allowance of Workers Act, No. 36 of 2005"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/33.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+# Chapter 03
+- id: mines-female-labour-ordinance
+  title: "Mines (Prohibition of Female Labour Underground) Ordinance"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/34.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: maternity-benefits-ordinance
+  title: "Maternity Benefits Ordinance, No. 32 of 1939"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/36.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: maternity-benefits-regulations
+  title: "Maternity Benefits Ordinance: regulations"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/37.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: employment-of-women-young-persons-children-act
+  title: "Employment of Women, Young Persons and Children Act, No. 47 of 1956"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/39.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2001-08-30)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: employment-of-women-young-persons-children-regulations
+  title: "Employment of Women, Young Persons and Children Act: regulations"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/40.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2001-08-30)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+# Chapter 04
+- id: factories-ordinance
+  title: "Factories Ordinance"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/42.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: factories-regulations
+  title: "Factories Ordinance: regulations and forms 1 to 13"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/43.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: workmens-compensation-ordinance
+  title: "Workmen's Compensation Ordinance"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/44.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: workmens-compensation-regulations
+  title: "Workmen's Compensation Ordinance: regulations"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/45.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+# Chapter 05
+- id: employees-provident-fund-act
+  title: "Employees' Provident Fund Act, No. 15 of 1958"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/47.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: employees-provident-fund-regulations
+  title: "Employees' Provident Fund Act: regulations"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/48.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: employees-provident-fund-orders
+  title: "Employees' Provident Fund Act: orders under section 10(3)"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/49.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: employees-provident-fund-special-provisions-law
+  title: "Employees' Provident Fund (Special Provisions) Law"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/50.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: employees-trust-fund-act
+  title: "Employees' Trust Fund Act, No. 46 of 1980"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/51.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: employees-trust-fund-regulations
+  title: "Employees' Trust Fund Act: regulations"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/52.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: employees-trust-fund-special-provisions-act
+  title: "Employees' Trust Fund (Special Provisions) Act, No. 19 of 1993"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/53.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: payment-of-gratuity-act
+  title: "Payment of Gratuity Act, No. 12 of 1983"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/55.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+# Chapter 06
+- id: fee-charging-employment-agencies-act
+  title: "Fee-Charging Employment Agencies Act"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/56.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: foreign-employment-bureau-act
+  title: "Sri Lanka Bureau of Foreign Employment Act"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/57.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: foreign-employment-bureau-regulations
+  title: "Sri Lanka Bureau of Foreign Employment Act: regulations"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/58.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+# Chapter 07
+- id: estate-labour-indian-ordinance
+  title: "Estate Labour (Indian) Ordinance"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/59.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: medical-wants-ordinance
+  title: "Medical Wants Ordinance"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/60.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: indian-immigrant-labour-ordinance
+  title: "Indian Immigrant Labour Ordinance"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/61.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: minimum-wages-indian-labour-ordinance
+  title: "Minimum Wages (Indian Labour) Ordinance"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/62.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: trade-union-representatives-estates-act
+  title: "Trade Union Representatives (Entry into Estates) Act"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/63.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: estates-quarters-act
+  title: "Estates Quarters (Special Provisions) Act"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/64.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: allowances-to-plantation-workers-act
+  title: "Allowances to Plantation Workers Act"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/65.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+
+- id: service-contracts-ordinance
+  title: "Service Contracts Ordinance"
+  publisher: "Department of Labour, Sri Lanka"
+  url: "https://labourdept.gov.lk/downloads/labour_code/66.pdf"
+  language: en
+  version_label: "Labour Code of Sri Lanka compilation (file dated 2010-10-12)"
+  effective_date: null
+  supersedes: null
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."

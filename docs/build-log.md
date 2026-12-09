@@ -16,6 +16,16 @@ Entry template:
 
 ---
 
+## 2026-12-09: Corpus choice and source registry (#6)
+
+- Asked: pick the corpus and write `corpus/sources.yaml` with a license ADR. The maintainer chose Sri Lanka.
+- Agent got wrong:
+  - Two web-fetch subagent reports came back as model summaries: the Department of Labour page was mostly a base64 image, and the IP Act PDF wasn't readable. The agent nearly built the plan on them.
+  - The first ADR draft said every document has margin notes and that the regulations have tables, before either was checked.
+- Caught by: re-checking everything from primary sources with `curl`, `pdfinfo` and `pdftotext`; a self-review of every claim in the ADR against the PDFs.
+- Verified: section 8(b) quoted from the Act's own text. The site's Download links (`http://../downloads/labour_code/N.pdf`) don't resolve; all 45 English PDFs download from `https://labourdept.gov.lk/downloads/labour_code/N.pdf`. That's 665 pages in total; 4 files (74 pages) have no text layer, and their rendered pages are English. File dates come from each PDF, and the one effective date (January 1, 2016) from the Act's own text. `sources.yaml` parses, with all nine §8.1 fields and unique ids. documents.gov.lk returned 404s and TLS errors, so the post-2008 amendments moved to #62.
+- Lesson: treat a subagent's summary of a web page as a lead, not a source; download and read the primary document before citing it.
+
 ## 2026-12-02: CodeQL, the PR checklist rule and the issue template migration (#5, #55, #57)
 
 - Asked: finish #5 with CodeQL (advanced setup); let agents verify every PR checklist item except the last (#55); then make every issue, open and closed, follow the issue templates (#57).
