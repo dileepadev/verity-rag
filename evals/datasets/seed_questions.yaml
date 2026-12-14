@@ -1,0 +1,272 @@
+# Seed questions for the golden set (#7; docs/design.md §4.3, §12.1).
+#
+# Provenance: at the maintainer's request on 2026-12-09, these were picked and
+# paraphrased by a coding agent (Claude), not by hand. The datasheet (#12) must
+# list this as a known bias.
+# - source_type: faq        a real question from an official FAQ page (source),
+#                           paraphrased, never copied verbatim
+# - source_type: synthetic  written by the agent from a corpus topic that no
+#                           real-question source covered; capped at 30% (§12.1)
+#
+# Categories follow §4.3. A category is a claim about the corpus as of the
+# Labour Code compilation (ADR-010): "unanswerable" means the corpus text has no
+# provision for it, checked by keyword search; the 4 scanned documents were not
+# searchable yet. Gold evidence (document, page, quote) is not part of this file;
+# it comes with golden set v0 (#12).
+#
+# Fields: id, question, category, source_type, source (URL or null), notes (optional).
+
+- id: seed-001
+  question: "What age do men and women have to reach before they can claim their EPF balance?"
+  category: factoid
+  source_type: faq
+  source: "https://epf.lk/?page_id=756"
+
+- id: seed-002
+  question: "In which situations can an EPF member be paid the money in their account?"
+  category: multi-hop
+  source_type: faq
+  source: "https://epf.lk/?page_id=756"
+
+- id: seed-003
+  question: "Who qualifies to withdraw 30% of their EPF balance before retirement?"
+  category: unanswerable
+  source_type: faq
+  source: "https://epf.lk/?page_id=756"
+  notes: "The corpus has no 30% pre-retirement benefit; the EPF Act's only 'thirty per centum' is a surcharge rate. Probably added by a later amendment."
+
+- id: seed-004
+  question: "Do I have to pay income tax on the EPF money paid out to me?"
+  category: numeric-conditional
+  source_type: faq
+  source: "https://epf.lk/?page_id=756"
+
+- id: seed-005
+  question: "Does the money in my EPF account earn interest?"
+  category: factoid
+  source_type: faq
+  source: "https://epf.lk/?page_id=756"
+
+- id: seed-006
+  question: "Do I have to take my EPF money out as soon as I reach retirement age, even if I keep working?"
+  category: numeric-conditional
+  source_type: faq
+  source: "https://epf.lk/?page_id=756"
+
+- id: seed-007
+  question: "How do I change who gets my EPF money if I die?"
+  category: paraphrase
+  source_type: faq
+  source: "https://epf.lk/?page_id=756"
+  notes: "Lay wording for re-nominating beneficiaries."
+
+- id: seed-008
+  question: "What happens to my EPF account if I fall behind on an EPF housing loan?"
+  category: factoid
+  source_type: faq
+  source: "https://epf.lk/?page_id=756"
+
+- id: seed-009
+  question: "How do I sign up to check my EPF account online?"
+  category: unanswerable
+  source_type: faq
+  source: "https://epf.lk/?page_id=756"
+  notes: "Central Bank procedure; not in the corpus."
+
+- id: seed-010
+  question: "Where should I send letters for the EPF Department?"
+  category: unanswerable
+  source_type: faq
+  source: "https://epf.lk/?page_id=756"
+  notes: "Contact details; not in the corpus."
+
+- id: seed-011
+  question: "After the Commissioner of Labour sends my payment order to the Central Bank, how long does it take to receive my EPF refund?"
+  category: unanswerable
+  source_type: faq
+  source: "https://epf.lk/?page_id=756"
+  notes: "Processing time; not in the corpus."
+
+- id: seed-012
+  question: "What percentage of an employee's earnings do the employee and the employer each pay into the EPF?"
+  category: numeric-conditional
+  source_type: faq
+  source: "https://epf.lk/?page_id=811"
+
+- id: seed-013
+  question: "Which payments count as earnings when EPF contributions are worked out?"
+  category: factoid
+  source_type: faq
+  source: "https://epf.lk/?page_id=811"
+
+- id: seed-014
+  question: "By what date must an employer pay a month's EPF contributions?"
+  category: numeric-conditional
+  source_type: faq
+  source: "https://epf.lk/?page_id=811"
+
+- id: seed-015
+  question: "What can happen to an employer who pays EPF contributions late or not at all?"
+  category: multi-hop
+  source_type: faq
+  source: "https://epf.lk/?page_id=811"
+
+- id: seed-016
+  question: "Does every business have to pay EPF for its employees?"
+  category: numeric-conditional
+  source_type: faq
+  source: "https://epf.lk/?page_id=811"
+
+- id: seed-017
+  question: "Which kinds of employment are left out of the EPF?"
+  category: factoid
+  source_type: faq
+  source: "https://epf.lk/?page_id=811"
+
+- id: seed-018
+  question: "How big is the surcharge on late EPF contributions, and how does it depend on how late they are?"
+  category: table-lookup
+  source_type: faq
+  source: "https://epf.lk/?page_id=811"
+
+- id: seed-019
+  question: "What percentage of earnings does an employer pay into the ETF, and does it have to be paid every month?"
+  category: numeric-conditional
+  source_type: faq
+  source: "https://etfb.lk/employers-faq/"
+
+- id: seed-020
+  question: "Is my boss allowed to cut my pay to cover the ETF contribution?"
+  category: paraphrase
+  source_type: faq
+  source: "https://etfb.lk/employers-faq/"
+
+- id: seed-021
+  question: "What penalty does an employer pay for late ETF contributions?"
+  category: table-lookup
+  source_type: faq
+  source: "https://etfb.lk/employers-faq/"
+
+- id: seed-022
+  question: "I just hired someone. When does my duty to pay ETF for them begin?"
+  category: factoid
+  source_type: faq
+  source: "https://etfb.lk/employers-faq/"
+
+- id: seed-023
+  question: "Can I withdraw my ETF balance every five years while I'm still employed?"
+  category: numeric-conditional
+  source_type: faq
+  source: "https://etfb.lk/benefits-faqs/"
+  notes: "The ETF Act limits withdrawals to once in five years, with exceptions; current ETF Board practice may differ."
+
+- id: seed-024
+  question: "Am I too old to apply for ETF welfare benefits once I pass a certain age?"
+  category: unanswerable
+  source_type: faq
+  source: "https://etfb.lk/benefits-faqs/"
+  notes: "ETF Board scheme rule; not in the corpus."
+
+- id: seed-025
+  question: "How do I apply for a housing loan under the ETF's 'Viyana' scheme?"
+  category: unanswerable
+  source_type: faq
+  source: "https://etfb.lk/benefits-faqs/"
+  notes: "ETF Board scheme; the corpus mentions housing loans only under the EPF."
+
+- id: seed-026
+  question: "Does the ETF offer any benefits for members' children?"
+  category: unanswerable
+  source_type: faq
+  source: "https://etfb.lk/benefits-faqs/"
+  notes: "ETF Board welfare schemes; not in the corpus."
+
+- id: seed-027
+  question: "Can an ETF member choose who receives their balance if they die?"
+  category: factoid
+  source_type: faq
+  source: "https://etfb.lk/benefits-faqs/"
+
+- id: seed-028
+  question: "I've worked for several employers. Do my ETF accounts need to be merged, the way EPF accounts are?"
+  category: unanswerable
+  source_type: faq
+  source: "https://etfb.lk/employed-members-faq/"
+  notes: "The corpus is silent on merging ETF accounts."
+
+- id: seed-029
+  question: "I resigned after six years at a company with about 20 employees. Am I owed gratuity, and how is it calculated?"
+  category: multi-hop
+  source_type: synthetic
+  source: null
+
+- id: seed-030
+  question: "Since gratuity is only paid when the employer ends your job, do I lose it if I resign?"
+  category: false-premise
+  source_type: synthetic
+  source: null
+  notes: "False premise: the Payment of Gratuity Act applies to termination by the employer or the workman."
+
+- id: seed-031
+  question: "My company has 50 workers. Can it end my employment without my agreement?"
+  category: numeric-conditional
+  source_type: synthetic
+  source: null
+
+- id: seed-032
+  question: "How long do I have to apply to a labour tribunal after being dismissed?"
+  category: factoid
+  source_type: synthetic
+  source: null
+
+- id: seed-033
+  question: "How many weeks of maternity benefit does a woman get for a live birth under the Maternity Benefits Ordinance?"
+  category: numeric-conditional
+  source_type: synthetic
+  source: null
+
+- id: seed-034
+  question: "My employer says maternity leave after the birth is only six weeks. Is that right?"
+  category: false-premise
+  source_type: synthetic
+  source: null
+  notes: "False premise: the Maternity Benefits Ordinance gives ten weeks after confinement for a live birth."
+
+- id: seed-035
+  question: "Can a mother take breaks at work to breastfeed her baby?"
+  category: paraphrase
+  source_type: synthetic
+  source: null
+  notes: "Lay wording for nursing intervals."
+
+- id: seed-036
+  question: "What is the monthly limit on overtime for women working in factories?"
+  category: numeric-conditional
+  source_type: synthetic
+  source: null
+
+- id: seed-037
+  question: "Do women who work night shifts in a factory get paid more?"
+  category: paraphrase
+  source_type: synthetic
+  source: null
+
+- id: seed-038
+  question: "Under workmen's compensation, what percentage loss of earning capacity applies to losing the sight of one eye?"
+  category: table-lookup
+  source_type: synthetic
+  source: null
+
+- id: seed-039
+  question: "How many days of paternity leave are fathers entitled to?"
+  category: unanswerable
+  source_type: synthetic
+  source: null
+  notes: "No paternity provision in the corpus."
+
+- id: seed-040
+  question: "Does the law give employees a right to work from home?"
+  category: unanswerable
+  source_type: synthetic
+  source: null
+  notes: "No work-from-home provision in the corpus."

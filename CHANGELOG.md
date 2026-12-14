@@ -32,6 +32,7 @@ Unreleased changes go here.
 - Issue templates for planned work: 📋 Task and 🧭 Plan; the 🌱 Feature and 📝 Docs templates gain Scope, Acceptance Criteria, Human Task and References sections; blank issues are turned off (refs #57)
 - CodeQL code scanning for Python and GitHub Actions: [.github/workflows/codeql.yml](./.github/workflows/codeql.yml) (refs #5)
 - Markdown lint configuration: [.markdownlint.jsonc](./.markdownlint.jsonc) (refs #3)
+- Seed questions for the golden set: 40 questions (28 paraphrased from official EPF and ETF FAQs, 12 synthetic) in [evals/datasets/seed_questions.yaml](./evals/datasets/seed_questions.yaml), picked and paraphrased by a coding agent at the maintainer's request (refs #7)
 - Corpus and source registry: Sri Lanka's Labour Code, 45 English documents (665 pages), metadata only, in [corpus/sources.yaml](./corpus/sources.yaml); decision recorded in [ADR-010](./docs/adr/010-corpus-sri-lanka-labour-code.md) (refs #6)
 - Project scaffold: `uv` project with the `verity_rag` package, ruff, mypy, pytest, pre-commit, `Makefile`, `docker-compose.yml` (Postgres + pgvector), `.env.example`, the CI workflow and Dependabot (refs #4)
 
