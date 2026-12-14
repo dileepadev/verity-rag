@@ -16,6 +16,16 @@ Entry template:
 
 ---
 
+## 2026-12-09: Seed questions (#7)
+
+- Asked: #7 is a human task, so the agent first built a candidate pool outside the repository (40 real questions from the official EPF and ETF FAQs, plus topic prompts). The maintainer then asked the agent to pick the questions, first 20 and then 40, waiving the "never delegated" rule for this issue.
+- Agent got wrong:
+  - Three paraphrases were too close to their sources; one changed a single word ("mailing" to "postal").
+  - The first topic prompts credited claims to employer guides that the agent had seen only as search summaries.
+- Caught by: a similarity check of every question against the published FAQ questions (all now below 0.70); a self-review of each prompt against what was actually read.
+- Verified: each category was checked against the corpus text, and the unanswerable ones by keyword search. The EPF 30% pre-retirement benefit has no provision in the corpus, and the ETF Act limits withdrawals to once in five years. Gratuity, termination, maternity, factory overtime and compensation-table facts were read in the Acts. 28 FAQ and 12 synthetic questions (30%, the §12.1 cap); 30% unanswerable or false premise.
+- Lesson: a waived human task still needs its provenance recorded in the data file and the datasheet; check that a paraphrase really changes the wording.
+
 ## 2026-12-09: Corpus choice and source registry (#6)
 
 - Asked: pick the corpus and write `corpus/sources.yaml` with a license ADR. The maintainer chose Sri Lanka.
