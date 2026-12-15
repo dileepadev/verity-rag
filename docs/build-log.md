@@ -16,6 +16,14 @@ Entry template:
 
 ---
 
+## 2026-12-15: LLM client (#9)
+
+- Asked: build the one OpenAI-compatible client for Groq (#9), with config-driven models, a disk cache, token usage from `usage`, retries and a `finish_reason` check.
+- Agent got wrong: the plan assumed the SDK runs on `httpx` and that the design's models were live. `openai` 3.x runs on `httpx2`, and Groq's deprecations page says `llama-3.3-70b-versatile` and `llama-3.1-8b-instant` were shut down on 2026-08-16, while its models page still lists them.
+- Caught by: reading the installed SDK before writing tests; checking Groq's deprecations and models pages while planning.
+- Verified: 31 unit tests with a mocked provider (`httpx2.MockTransport`), 100% coverage on the new code; a test fails if a provider URL or model ID appears in `src/`. The SDK's retry policy was read in its source: backoff with jitter, `retry-after` honored up to 2 minutes. The maintainer chose active models only: `openai/gpt-oss-20b` for small tasks, and the judge left out until #67. Live checks on 2026-12-15: `/models` lists neither Llama model; both configured models answered with `finish_reason` `stop` and usage, including reasoning tokens; a repeated call came from the cache with 0 new tokens; a streamed call carried usage in the standard `usage` field, so a fallback to Groq's `x_groq.usage` was removed.
+- Lesson: check a provider's deprecations page before configuring model IDs, even IDs from the design; the docs can disagree with each other.
+
 ## 2026-12-09: Seed questions (#7)
 
 - Asked: #7 is a human task, so the agent first built a candidate pool outside the repository (40 real questions from the official EPF and ETF FAQs, plus topic prompts). The maintainer then asked the agent to pick the questions, first 20 and then 40, waiving the "never delegated" rule for this issue.

@@ -1,0 +1,25 @@
+# Verity RAG default configuration.
+# The provider URL and model IDs live here and nowhere else (AGENTS.md, ADR-006).
+
+llm:
+  # One OpenAI-compatible provider: Groq's free plan (docs/design.md §17).
+  base_url: https://api.groq.com/openai/v1
+  api_key_env: GROQ_API_KEY # name of the environment variable, never the key itself
+  timeout_s: 60
+  max_retries: 2 # SDK retries with backoff and jitter, honoring retry-after (§18)
+  cache:
+    enabled: true
+    dir: .cache/llm # every call cached on disk by hash(prompt + model + params)
+  roles:
+    # Active Groq models only. The judge role is added by #67, which re-chooses it
+    # after Groq's 2026-08-16 shutdown of the Llama 3.x models.
+    generator:
+      model: openai/gpt-oss-120b
+      reasoning_effort: medium # Groq's default for gpt-oss; E6 measures it
+      temperature: 0.0
+      max_completion_tokens: null # set by the maintainer after the E0 baseline (§17.5)
+    small: # query rewrite and verifier
+      model: openai/gpt-oss-20b # Groq's replacement for llama-3.1-8b-instant
+      reasoning_effort: medium
+      temperature: 0.0
+      max_completion_tokens: null
