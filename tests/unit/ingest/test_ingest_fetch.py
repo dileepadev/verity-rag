@@ -112,6 +112,27 @@ def test_registry_rejects_unknown_supersedes(tmp_path: Path) -> None:
         load_sources(path, ["ok.test"])
 
 
+@pytest.mark.parametrize("amends", ["[missing]", "[a]"], ids=["unknown", "itself"])
+def test_registry_rejects_bad_amends(tmp_path: Path, amends: str) -> None:
+    entry = ENTRY.format(id="a", url="https://ok.test/a.pdf", supersedes="null")
+    path = write_registry(tmp_path, entry + f"  amends: {amends}\n")
+
+    with pytest.raises(SourceRegistryError, match="amends"):
+        load_sources(path, ["ok.test"])
+
+
+def test_amends_is_recorded_and_hides_nothing(tmp_path: Path) -> None:
+    principal = ENTRY.format(id="act", url="https://ok.test/a.pdf", supersedes="null")
+    amendment = ENTRY.format(id="act-2021", url="https://ok.test/b.pdf", supersedes="null")
+    path = write_registry(tmp_path, principal + amendment + "  amends: [act]\n")
+
+    act, change = load_sources(path, ["ok.test"])
+
+    assert change.amends == ["act"]
+    assert act.amends == []
+    assert change.supersedes is None
+
+
 def test_new_file_is_stored_by_hash(tmp_path: Path) -> None:
     opener = FakeOpener(FakeResponse(PDF, {"ETag": '"abc"', "Last-Modified": "Mon"}))
 

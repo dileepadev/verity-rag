@@ -31,11 +31,13 @@ class Source(BaseModel):
     version_label: str | None = None
     effective_date: date | None = None
     supersedes: str | None = None
+    amends: list[str] = Field(default_factory=list)  # documents this one changes in part
     license: str = Field(min_length=1)
 
 
 class SourceRegistryError(ValueError):
-    """`sources.yaml` breaks a rule: duplicate IDs, a bad URL, or an unknown `supersedes`."""
+    """`sources.yaml` breaks a rule: duplicate IDs, a bad URL, or an unknown `supersedes`
+    or `amends` ID."""
 
 
 class FetchError(RuntimeError):
@@ -56,6 +58,11 @@ def load_sources(path: Path, allowed_hosts: Sequence[str]) -> list[Source]:
             raise SourceRegistryError(f"{source.id}: URL must be https on {list(allowed_hosts)}")
         if source.supersedes is not None and source.supersedes not in ids:
             raise SourceRegistryError(f"{source.id}: supersedes unknown ID {source.supersedes!r}")
+        unknown = [
+            amended for amended in source.amends if amended not in ids or amended == source.id
+        ]
+        if unknown:
+            raise SourceRegistryError(f"{source.id}: amends unknown or own ID {unknown}")
     return sources
 
 

@@ -22,6 +22,7 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
     license: "Government work - check terms"
   ```
 
+- `supersedes` names a document this one replaces entirely; search leaves the replaced one out. `amends` lists documents this one changes only in part, such as an amendment Act that rewrites one subsection; both stay searchable, because the rest of the amended document still applies.
 - The fetcher downloads each file, computes its SHA-256 and stores it under that hash. Unchanged hashes are skipped, which makes ingestion **idempotent and incremental**.
 - Commit **metadata only**. Commit the PDFs themselves only if the license clearly allows redistribution.
 
