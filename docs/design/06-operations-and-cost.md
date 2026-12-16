@@ -96,8 +96,8 @@ Free limits change. Check each pricing page before you rely on a number, and kee
 | Role | Model (Groq) | Runs |
 | --- | --- | --- |
 | Generator | `openai/gpt-oss-120b` | Every answer |
-| Judge | `llama-3.3-70b-versatile` | Evals only; a different model family from the generator |
-| Small tasks: query rewrite, verifier | `llama-3.1-8b-instant` | Every answer |
+| Judge | `qwen/qwen3.8-27b` (fallback `openai/gpt-oss-120b`, [ADR-011](../adr/011-judge-and-small-task-models.md)) | Evals only; a different model family from the generator |
+| Small tasks: query rewrite, verifier | `openai/gpt-oss-20b` | Every answer |
 | Embeddings | `BAAI/bge-m3` (1,024 dimensions, multilingual), local | Ingestion and every query |
 | Reranker | `BAAI/bge-reranker-v2-m3`, local | Every query |
 

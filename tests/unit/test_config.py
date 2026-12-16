@@ -19,7 +19,7 @@ def test_default_config_is_valid() -> None:
     settings = load_settings(REPO_ROOT / DEFAULT_CONFIG_PATH)
 
     assert settings.llm.base_url.startswith("https://")
-    assert {"generator", "small"} <= settings.llm.roles.keys()
+    assert {"generator", "small", "judge"} <= settings.llm.roles.keys()
 
 
 def test_unknown_keys_are_rejected(tmp_path: Path) -> None:
@@ -96,3 +96,9 @@ def test_generation_role_must_exist(tmp_path: Path) -> None:
 
     with pytest.raises(ValidationError, match="narrator"):
         load_settings(REPO_ROOT / DEFAULT_CONFIG_PATH, override)
+
+
+def test_judge_is_not_the_generator_model() -> None:
+    roles = load_settings(REPO_ROOT / DEFAULT_CONFIG_PATH).llm.roles
+
+    assert roles["judge"].model != roles["generator"].model
