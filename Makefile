@@ -16,8 +16,8 @@ lint: ## Run every pre-commit check on all files
 test: ## Run the tests with coverage
 	uv run pytest
 
-ingest:
-	@echo "make ingest: not implemented yet (see #10 and #11)" && exit 1
+ingest: ## Fetch and parse the corpus, then print the ingestion report (#10; #11 adds indexing)
+	uv run python -m verity_rag.ingest
 
 ask:
 	@echo "make ask: not implemented yet (see #11)" && exit 1

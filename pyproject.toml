@@ -9,6 +9,7 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "docling-core>=2.109.0",
     "openai>=3.69.0",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.3",
@@ -23,6 +24,25 @@ dev = [
     "ruff>=0.17.6",
     "types-pyyaml>=6.0.12.20261206",
 ]
+ingest = [
+    "docling>=2.159.0",
+    "torch>=2.15.0",
+    "torchvision>=0.29.2",
+]
+
+[tool.uv]
+# `ingest` (Docling, PyTorch) installs locally by default; CI skips it with UV_NO_GROUP=ingest.
+default-groups = ["dev", "ingest"]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+# CPU-only PyTorch (docs/design.md §17.6): no CUDA wheels.
+torch = [{ index = "pytorch-cpu" }]
+torchvision = [{ index = "pytorch-cpu" }]
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]
@@ -41,6 +61,16 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "N", "RUF", "T20"]
 python_version = "3.12"
 strict = true
 files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+# Docling and pypdfium2 are in the `ingest` group, which CI does not install.
+module = ["docling.*", "pypdfium2.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# docling_core.types.doc re-exports its types without __all__.
+module = ["docling_core.*"]
+implicit_reexport = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

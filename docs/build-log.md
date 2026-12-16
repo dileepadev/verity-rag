@@ -16,6 +16,17 @@ Entry template:
 
 ---
 
+## 2026-12-15: Fetch and parse the corpus (#10)
+
+- Asked: download the 45 registered PDFs and parse them with Docling and Tesseract (#10): idempotent fetching, a normalized JSON per document, page images, an ingestion report and a spot-check.
+- Agent got wrong:
+  - The first lockfile pulled CUDA PyTorch from PyPI. uv applies `[tool.uv.sources]` only to direct dependencies, and torch came in through Docling.
+  - The normalizer dropped list markers: Docling keeps "9." and "(2)" in a separate `marker` field, so 1,072 list items lost their section or subsection number.
+  - The report's total row said "parsed" when every document was skipped.
+- Caught by: watching the install pull NVIDIA packages; the page-by-page spot-check against page images; reading the report of the second run.
+- Verified: torch and torchvision listed directly in the `ingest` group and the lock checked CPU-only (no NVIDIA or Triton packages). Unit tests for the fetcher, normalizer, report and pipeline, with a fake downloader and a hand-built Docling document. First real run: 45 of 45 documents, 665 pages, 74 OCR pages, 157 tables, 37 minutes. Second run: 3.5 seconds, every document `not_modified` and skipped. After the marker fix: normalized version 2, the corpus re-parsed (45 of 45) and markers checked again. Spot-check of 30 pages in `docs/error-analysis.md`: no body text lost; margin notes and false tables are the main problems.
+- Lesson: check the parser's output against the page image before trusting counts; a field the parser stores separately can vanish without any error.
+
 ## 2026-12-15: LLM client (#9)
 
 - Asked: build the one OpenAI-compatible client for Groq (#9), with config-driven models, a disk cache, token usage from `usage`, retries and a `finish_reason` check.

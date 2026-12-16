@@ -11,6 +11,8 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    env:
+      UV_NO_GROUP: ingest # Docling and PyTorch: ingestion runs locally (docs/design.md §17.4)
     steps:
       - uses: actions/checkout@v7.0.1
 
