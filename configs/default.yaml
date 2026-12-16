@@ -16,7 +16,7 @@ llm:
       model: openai/gpt-oss-120b
       reasoning_effort: medium # Groq's default for gpt-oss; E6 measures it
       temperature: 0.0
-      max_completion_tokens: null # set by the maintainer after the E0 baseline (§17.5)
+      max_completion_tokens: 1024 # E0 used at most 641, reasoning included (docs/error-analysis.md)
     small: # query rewrite and verifier
       model: openai/gpt-oss-20b
       reasoning_effort: medium

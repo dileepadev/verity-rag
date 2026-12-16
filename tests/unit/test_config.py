@@ -103,6 +103,11 @@ def test_judge_runs_without_reasoning() -> None:
     assert load_settings().llm.roles["judge"].reasoning_effort == "none"
 
 
+def test_generator_has_a_token_limit() -> None:
+    # Set from the E0 baseline, where the largest answer used 641 tokens (docs/error-analysis.md).
+    assert load_settings().llm.roles["generator"].max_completion_tokens == 1024
+
+
 def test_judge_is_not_the_generator_model() -> None:
     roles = load_settings(REPO_ROOT / DEFAULT_CONFIG_PATH).llm.roles
 
