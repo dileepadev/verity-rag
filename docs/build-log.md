@@ -16,6 +16,18 @@ Entry template:
 
 ---
 
+## 2026-12-16: Golden-set tools and labelling guide (#12)
+
+- Asked: the agent's part of #12: tools to label golden set v0 by hand and check it, a blank template from the seed questions, a draft labelling guide and a draft datasheet. The labels and every file in `evals/datasets/` stay with the maintainer.
+- Agent got wrong:
+  - The split helper used Python's `round`, which rounds 4.5 down to 4 (half to even), so a 15-question group got 4 test questions instead of 5.
+  - A helper named `test_…` was imported into a test module, and pytest tried to run it as a test.
+  - The first page reader cached documents in a module-level cache, which is global state (AGENTS.md).
+  - The `find` helper alone missed the EPF retirement-age page: the question says "men and women", the Act says "male" and "female".
+- Caught by: the split test with 15 items; pytest's collection error; review against AGENTS.md; trying the helpers on a seed question.
+- Verified: unit tests for the record format, the label rules, the counts, the quote match, the split and the command line; integration tests for the keyword and dense searches against Postgres. On the real corpus, `make check-golden` accepted an exact quote and a quote with missing punctuation, and rejected the same quote on the wrong page (best match 0.51). A phrase search (`make search`) finds the EPF age provision on PDF pages 10 and 11 in under a second.
+- Lesson: try a labelling tool on a real question before trusting it; vocabulary mismatch hides evidence from search, so give the labeller a plain phrase search too.
+
 ## 2026-12-16: Baseline index and `make ask` (#11)
 
 - Asked: build the E0 baseline (#11): fixed 512-token chunks, local `bge-m3` embeddings in Postgres with pgvector, Alembic migrations, superseded documents left out, and `make ask` with naive generation and listed sources.
