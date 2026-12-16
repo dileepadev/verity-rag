@@ -70,7 +70,7 @@ generation:
 
 evals:
   golden:
-    path: evals/datasets/golden_v0.jsonl # written by hand by the maintainer (#12)
+    path: evals/datasets/golden_v0.jsonl # golden set v0 (#12); datasheet in evals/datasets/README.md
     seed_questions: evals/datasets/seed_questions.yaml
     dataset_version: v0
     size: 50 # v0: 40 answerable + 10 unanswerable (docs/design.md §12.1)
