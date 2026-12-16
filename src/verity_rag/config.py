@@ -111,6 +111,32 @@ class GenerationConfig(_Settings):
     prompt: Path
 
 
+class GoldenConfig(_Settings):
+    """The golden dataset and the rules it is checked against (docs/design.md §12.1)."""
+
+    path: Path
+    seed_questions: Path
+    dataset_version: str = Field(min_length=1)
+    size: int = Field(gt=0)
+    answerable: int = Field(ge=0)
+    test_fraction: float = Field(gt=0, lt=1)
+    split_seed: int
+    synthetic_cap: float = Field(ge=0, le=1)
+    quote_match: float = Field(gt=0, le=1)
+
+    @model_validator(mode="after")
+    def _answerable_within_size(self) -> Self:
+        if self.answerable > self.size:
+            raise ValueError("answerable must not exceed size")
+        return self
+
+
+class EvalsConfig(_Settings):
+    """Evaluation datasets and, later, the runner (#13)."""
+
+    golden: GoldenConfig
+
+
 class Settings(_Settings):
     """All settings in a config file."""
 
@@ -120,6 +146,7 @@ class Settings(_Settings):
     embedding: EmbeddingConfig
     retrieval: RetrievalConfig
     generation: GenerationConfig
+    evals: EvalsConfig
 
     @model_validator(mode="after")
     def _generation_role_exists(self) -> Self:

@@ -1,0 +1,149 @@
+"""`python -m verity_rag.evals`: golden-set tools (`make check-golden`, `make golden-template`,
+`make page`, `make find`). None of them writes a label.
+"""
+
+import argparse
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+from verity_rag.config import DEFAULT_CONFIG_PATH, Settings, load_settings
+from verity_rag.evals.golden import (
+    check,
+    labelled,
+    load_golden,
+    load_seeds,
+    summary,
+    template,
+    write_jsonl,
+)
+from verity_rag.evals.labeling import (
+    Candidate,
+    ParsedCorpus,
+    dense_candidates,
+    keyword_candidates,
+)
+
+EXCERPT_CHARS = 160
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = _parser().parse_args(sys.argv[1:] if argv is None else argv)
+    root = Path.cwd()
+    settings = load_settings(root / DEFAULT_CONFIG_PATH)
+    command: int = args.run(args, settings, root)
+    return command
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Golden-set tools; none writes a label.")
+    commands = parser.add_subparsers(required=True)
+
+    check_cmd = commands.add_parser("check", help="check a golden file against §12.1")
+    check_cmd.add_argument("path", nargs="?", help="default: evals.golden.path in the config")
+    check_cmd.add_argument("--no-quotes", action="store_true", help="skip the quote check")
+    check_cmd.set_defaults(run=_check)
+
+    template_cmd = commands.add_parser("template", help="write a blank golden file")
+    template_cmd.add_argument("out", help="where to write it, e.g. .scratch/golden_v0.jsonl")
+    template_cmd.set_defaults(run=_template)
+
+    page_cmd = commands.add_parser("page", help="print one PDF page's parsed text")
+    page_cmd.add_argument("document", help="a source ID from corpus/sources.yaml")
+    page_cmd.add_argument("page", type=int, help="PDF page number, from 1")
+    page_cmd.set_defaults(run=_page)
+
+    search_cmd = commands.add_parser("search", help="find a phrase in the parsed pages")
+    search_cmd.add_argument("phrase")
+    search_cmd.set_defaults(run=_search)
+
+    find_cmd = commands.add_parser("find", help="list pages that may answer a question")
+    find_cmd.add_argument("question")
+    find_cmd.add_argument("--limit", type=int, default=10)
+    find_cmd.set_defaults(run=_find)
+    return parser
+
+
+def _check(args: argparse.Namespace, settings: Settings, root: Path) -> int:
+    config = settings.evals.golden
+    path = Path(args.path) if args.path else root / config.path
+    if not path.is_file():
+        sys.stderr.write(f"No golden file at {path}\n")
+        return 2
+    records, problems = load_golden(path)
+    corpus = ParsedCorpus(root / settings.ingest.data_dir)
+    page_text = None if args.no_quotes else corpus.page_text
+    problems += check(records, config, page_text)
+    lines = [f"{path}: {len(records)} questions, {labelled(records)} fully labelled"]
+    for field, counts in summary(records).items():
+        lines.append(f"  {field}: " + ", ".join(f"{key} {value}" for key, value in counts.items()))
+    lines.append(f"{len(problems)} problems" + (":" if problems else ""))
+    lines.extend(f"  {problem}" for problem in problems)
+    sys.stdout.write("\n".join(lines) + "\n")
+    return 1 if problems else 0
+
+
+def _template(args: argparse.Namespace, settings: Settings, root: Path) -> int:
+    config = settings.evals.golden
+    out = Path(args.out)
+    if out.exists():
+        sys.stderr.write(f"{out} exists; not overwriting it\n")
+        return 2
+    records = template(load_seeds(root / config.seed_questions), config)
+    write_jsonl(records, out)
+    test = sum(1 for record in records if record.split == "test")
+    sys.stdout.write(f"Wrote {len(records)} blank questions to {out} ({test} test)\n")
+    return 0
+
+
+def _page(args: argparse.Namespace, settings: Settings, root: Path) -> int:
+    page = ParsedCorpus(root / settings.ingest.data_dir).page(args.document, args.page)
+    if page is None:
+        sys.stderr.write(f"No parsed page {args.document} p. {args.page}\n")
+        return 2
+    image = f"Image: {page.image}\n" if page.image else ""
+    sys.stdout.write(f"{page.document} p. {page.page}\n{image}\n{page.text}\n")
+    return 0
+
+
+def _search(args: argparse.Namespace, settings: Settings, root: Path) -> int:
+    hits = ParsedCorpus(root / settings.ingest.data_dir).search(args.phrase)
+    lines = [f"{document} p. {page}: ...{excerpt}..." for document, page, excerpt in hits]
+    lines.append(f"{len(hits)} pages")
+    sys.stdout.write("\n".join(lines) + "\n")
+    return 0
+
+
+def _find(args: argparse.Namespace, settings: Settings, root: Path) -> int:
+    from verity_rag.db.session import connect
+    from verity_rag.ingest.embed import SentenceTransformerEmbedder
+
+    embedder = SentenceTransformerEmbedder(settings.embedding)
+    with connect() as connection:
+        keyword = keyword_candidates(connection, args.question, args.limit)
+        dense = dense_candidates(connection, embedder, args.question, args.limit)
+    sys.stdout.write(_format_candidates(keyword, dense))
+    return 0
+
+
+def _format_candidates(keyword: Sequence[Candidate], dense: Sequence[Candidate]) -> str:
+    lines = []
+    for title, candidates in (("Keyword matches", keyword), ("Nearest chunks", dense)):
+        lines.append(f"{title}:")
+        if not candidates:
+            lines.append("  (none)")
+        for candidate in candidates:
+            pages = (
+                f"p. {candidate.page_start}"
+                if candidate.page_start == candidate.page_end
+                else f"pp. {candidate.page_start}-{candidate.page_end}"
+            )
+            excerpt = " ".join(candidate.excerpt.split())[:EXCERPT_CHARS]
+            lines.append(f"  {candidate.score:.3f}  {candidate.document} {pages}: {excerpt}")
+        lines.append("")
+    lines.append("Then: make page DOC=[document] PAGE=[page] to read a page and copy a quote.")
+    return "\n".join(lines) + "\n"
+
+
+if __name__ == "__main__":
+    sys.exit(main())

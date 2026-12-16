@@ -1,4 +1,4 @@
-.PHONY: setup up down migrate lint test test-integration ingest ask eval report run
+.PHONY: setup up down migrate lint test test-integration ingest ask check-golden golden-template page search find eval report run
 
 setup: ## Install dependencies and the git hooks
 	uv sync
@@ -27,6 +27,21 @@ ingest: ## Fetch, parse and index the corpus, then print the ingestion report (E
 
 ask: ## Answer a question from the index: make ask Q="..." (E=E0 for an experiment)
 	@uv run python -m verity_rag.ask $(if $(E),--experiment $(E)) "$(Q)"
+
+check-golden: ## Check the golden set (FILE=... for another file; quotes need data/parsed/)
+	@uv run python -m verity_rag.evals check $(FILE)
+
+golden-template: ## Write a blank golden file to OUT, labels empty: make golden-template OUT=.scratch/golden_v0.jsonl
+	@uv run python -m verity_rag.evals template "$(OUT)"
+
+page: ## Print one PDF page's parsed text, to copy a quote: make page DOC=employees-provident-fund-act PAGE=12
+	@uv run python -m verity_rag.evals page "$(DOC)" "$(PAGE)"
+
+search: ## Find a phrase in the parsed pages, ignoring case: make search W="fifty-five years"
+	@uv run python -m verity_rag.evals search "$(W)"
+
+find: ## List pages that may answer a question (needs the index): make find Q="..."
+	@uv run python -m verity_rag.evals find "$(Q)"
 
 eval report:
 	@echo "make $@: not implemented yet (see #13)" && exit 1

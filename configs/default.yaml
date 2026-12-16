@@ -62,3 +62,15 @@ retrieval:
 generation:
   role: generator # a role in llm.roles
   prompt: src/verity_rag/generation/prompts/answer_v1.md
+
+evals:
+  golden:
+    path: evals/datasets/golden_v0.jsonl # written by hand by the maintainer (#12)
+    seed_questions: evals/datasets/seed_questions.yaml
+    dataset_version: v0
+    size: 50 # v0: 40 answerable + 10 unanswerable (docs/design.md §12.1)
+    answerable: 40
+    test_fraction: 0.3 # dev 70%, test 30%; a question never changes split
+    split_seed: 12 # fixed, so the proposed split can be reproduced
+    synthetic_cap: 0.3 # at most 30% synthetic questions
+    quote_match: 0.9 # normalized fuzzy match for gold quotes (§12.1)
