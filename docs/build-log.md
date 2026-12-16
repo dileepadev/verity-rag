@@ -16,6 +16,17 @@ Entry template:
 
 ---
 
+## 2026-12-16: E0 baseline run (#13)
+
+- Asked: run E0 on golden set v0, write the report and the error analysis, and set the generator's token limits from the numbers.
+- Agent got wrong:
+  - The judge ran with `reasoning_effort: low`. On `qwen/qwen3.8-27b` one judge call used 700 to 1,003 output tokens, and the free plan allows this model 1,000 output tokens a minute, so the first dev run stopped at question 22 with a `429` that no retry could clear.
+  - The test split was started on the same day as two dev runs. The generator's free plan allows 200,000 tokens a day, about 44 E0 questions, so the test run stopped at question 8 and resumed as the budget refilled.
+  - The report tagged q004 as a retrieval miss (R1). Reading the chunks showed the evidence was retrieved but split by a chunk boundary, and the generator answered from the second half of the sentence.
+- Caught by: the run's `429` errors; reading each failure's 50 retrieved chunks.
+- Verified: with `reasoning_effort: none` the judge returns a valid JSON verdict in about 40 output tokens; the resumed runs kept every finished result and their run IDs; the q004 split was checked in the database.
+- Lesson: check every model's per-minute and per-day token limits against one call's real usage before a full run, and leave a day's budget for the test split.
+
 ## 2026-12-16: Post-2008 amendment Acts (#62)
 
 - Asked: add the labour Acts passed since the 2008 Labour Code compilation to `corpus/sources.yaml`, with effective dates from the Acts, and link the National Minimum Wage chain with `supersedes`.
