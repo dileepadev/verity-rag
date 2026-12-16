@@ -16,6 +16,14 @@ Entry template:
 
 ---
 
+## 2026-12-16: Judge and small-task models (#67)
+
+- Asked: re-choose the judge and small-task models after Groq retired its Llama 3.x models, record the decision in an ADR, and remove the retired IDs from the design and configs. The maintainer chose the judge.
+- Agent got wrong: the first plan put ADR-011 in the §25 table, which lists only the initial decisions 001–009; later ADRs are files in `docs/adr/`, as ADR-010 is.
+- Caught by: reading the §25 introduction before editing.
+- Verified: Groq's live `/models` list and each candidate's free limits from the response headers; one live judge-shaped call with `qwen/qwen3.8-27b` (3,970 input tokens, 8 real EPF chunks) returned valid JSON in 1.8 seconds and correctly marked an unsupported citation as unfaithful; config tests for the `judge` role and that it differs from the generator; `grep` finds no Llama 3.x ID in `docs/design/` or `configs/`.
+- Lesson: check a model's free limits and context window live, from the response headers, before choosing it; the docs page showed the Developer plan's limits, not the free plan's.
+
 ## 2026-12-16: Golden-set tools and labelling guide (#12)
 
 - Asked: the agent's part of #12: tools to label golden set v0 by hand and check it, a blank template from the seed questions, a draft labelling guide and a draft datasheet. The labels and every file in `evals/datasets/` stay with the maintainer.

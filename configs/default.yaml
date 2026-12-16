@@ -11,16 +11,20 @@ llm:
     enabled: true
     dir: .cache/llm # every call cached on disk by hash(prompt + model + params)
   roles:
-    # Active Groq models only. The judge role is added by #67, which re-chooses it
-    # after Groq's 2026-08-16 shutdown of the Llama 3.x models.
+    # Active Groq models only (ADR-011). Each model has its own free daily limit.
     generator:
       model: openai/gpt-oss-120b
       reasoning_effort: medium # Groq's default for gpt-oss; E6 measures it
       temperature: 0.0
       max_completion_tokens: null # set by the maintainer after the E0 baseline (§17.5)
     small: # query rewrite and verifier
-      model: openai/gpt-oss-20b # Groq's replacement for llama-3.1-8b-instant
+      model: openai/gpt-oss-20b
       reasoning_effort: medium
+      temperature: 0.0
+      max_completion_tokens: null
+    judge: # evals only; a different model family from the generator (§12.3)
+      model: qwen/qwen3.8-27b # a Groq preview model; fallback openai/gpt-oss-120b (ADR-011)
+      reasoning_effort: low
       temperature: 0.0
       max_completion_tokens: null
 

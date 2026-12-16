@@ -49,7 +49,7 @@ Report **95% bootstrap confidence intervals** for headline metrics. With about 4
 
 1. **Rubric, not vibes.** Use binary or ternary decisions per criterion, not 1–10 scores, which are unreliable. Prompt in Appendix B.
 2. **Inputs:** question, gold answer, system answer, cited passages. **Output:** JSON with `correct`, `faithful`, `unsupported_sentences`, `notes`.
-3. **Judge model:** a strong model from a different family than the generator (`llama-3.3-70b-versatile` judging `openai/gpt-oss-120b` answers). A judge from the same family can favor its own style, which is one more reason the calibration below is required. A separate model also has its own free daily limit. Record the judge model ID in every result.
+3. **Judge model:** a strong model from a different family than the generator (`qwen/qwen3.8-27b` judging `openai/gpt-oss-120b` answers; [ADR-011](../adr/011-judge-and-small-task-models.md)). A judge from the same family can favor its own style, which is one more reason the calibration below is required. A separate model also has its own free daily limit. Record the judge model ID in every result.
 4. **Calibrate:**
    1. Hand-label 100 answers (mixed quality) yourself, blind to the judge.
    2. Compute Cohen's κ and the confusion matrix.
@@ -68,7 +68,7 @@ Report **95% bootstrap confidence intervals** for headline metrics. With about 4
 | E3 | + keyword search + RRF (hybrid) | Better on exact terms and section numbers |
 | E4 | + reranker | Better MRR; lets you send fewer passages to the LLM |
 | E5 | + query rewrite | Better on paraphrase questions; costs latency |
-| E6 | Generator swap (`gpt-oss-120b` / `gpt-oss-20b` / `llama-3.1-8b-instant`) | Quality vs speed and tokens |
+| E6 | Generator swap (`gpt-oss-120b` / `gpt-oss-20b`, each at reasoning effort low / medium / high) | Quality vs speed and tokens |
 | E7 | Context budget (top 5 / 8 / 12) | More context isn't always better |
 | E8 | Abstention thresholds sweep | PR curve; choose the operating point |
 | E9 | Fixed pipeline vs agentic retrieval mode ([§8.12](03-components.md#812-agentic-retrieval-mode-should-have)) | Where agentic search wins (multi-hop), and what it costs in tokens, latency and variance |
