@@ -109,6 +109,7 @@ class GenerationConfig(_Settings):
 
     role: str = Field(min_length=1)
     prompt: Path
+    no_answer: str = Field(min_length=1)  # the exact reply that means "abstained"
 
 
 class GoldenConfig(_Settings):
@@ -131,10 +132,39 @@ class GoldenConfig(_Settings):
         return self
 
 
+class BootstrapConfig(_Settings):
+    """Percentile bootstrap intervals over questions (§12.2)."""
+
+    resamples: int = Field(gt=0)
+    confidence: float = Field(gt=0, lt=1)
+    seed: int
+
+
+class RunConfig(_Settings):
+    """The eval runner and its report (#13)."""
+
+    retrieval_depth: int = Field(gt=0)
+    recall_at: list[int] = Field(min_length=1)
+    rank_cutoff: int = Field(gt=0)
+    judge_role: str = Field(min_length=1)
+    judge_prompt: Path
+    partial_credit: float = Field(ge=0, le=1)
+    out_dir: Path
+    reports_dir: Path
+    bootstrap: BootstrapConfig
+
+    @model_validator(mode="after")
+    def _cutoffs_within_depth(self) -> Self:
+        if max([*self.recall_at, self.rank_cutoff]) > self.retrieval_depth:
+            raise ValueError("recall_at and rank_cutoff must not exceed retrieval_depth")
+        return self
+
+
 class EvalsConfig(_Settings):
-    """Evaluation datasets and, later, the runner (#13)."""
+    """Evaluation datasets and the runner."""
 
     golden: GoldenConfig
+    run: RunConfig
 
 
 class Settings(_Settings):
@@ -152,6 +182,10 @@ class Settings(_Settings):
     def _generation_role_exists(self) -> Self:
         if self.generation.role not in self.llm.roles:
             raise ValueError(f"generation.role {self.generation.role!r} is not in llm.roles")
+        if self.evals.run.judge_role not in self.llm.roles:
+            raise ValueError(
+                f"evals.run.judge_role {self.evals.run.judge_role!r} is not in llm.roles"
+            )
         return self
 
 

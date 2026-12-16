@@ -102,3 +102,19 @@ def test_judge_is_not_the_generator_model() -> None:
     roles = load_settings(REPO_ROOT / DEFAULT_CONFIG_PATH).llm.roles
 
     assert roles["judge"].model != roles["generator"].model
+
+
+def test_eval_cutoffs_must_fit_the_retrieval_depth(tmp_path: Path) -> None:
+    override = tmp_path / "deep.yaml"
+    override.write_text("evals: {run: {retrieval_depth: 5}}\n", encoding="utf-8")
+
+    with pytest.raises(ValidationError, match="retrieval_depth"):
+        load_settings(REPO_ROOT / DEFAULT_CONFIG_PATH, override)
+
+
+def test_the_judge_role_must_exist(tmp_path: Path) -> None:
+    override = tmp_path / "judge.yaml"
+    override.write_text("evals: {run: {judge_role: oracle}}\n", encoding="utf-8")
+
+    with pytest.raises(ValidationError, match="oracle"):
+        load_settings(REPO_ROOT / DEFAULT_CONFIG_PATH, override)

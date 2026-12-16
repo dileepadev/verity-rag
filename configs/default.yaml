@@ -65,7 +65,8 @@ retrieval:
 
 generation:
   role: generator # a role in llm.roles
-  prompt: src/verity_rag/generation/prompts/answer_v1.md
+  prompt: src/verity_rag/generation/prompts/answer_v2.md
+  no_answer: NO_ANSWER # the exact reply that means the model abstained (§8.7 gate 2)
 
 evals:
   golden:
@@ -78,3 +79,16 @@ evals:
     split_seed: 12 # fixed, so the proposed split can be reproduced
     synthetic_cap: 0.3 # at most 30% synthetic questions
     quote_match: 0.9 # normalized fuzzy match for gold quotes (§12.1)
+  run:
+    retrieval_depth: 50 # chunks kept per question: R1 vs R2 in error analysis (§12.6)
+    recall_at: [5, 10] # Recall@k (§12.2)
+    rank_cutoff: 10 # MRR@10 and nDCG@10
+    judge_role: judge # a role in llm.roles (ADR-011)
+    judge_prompt: evals/judges/judge_v1.md
+    partial_credit: 0.5 # a "partial" verdict's score in answer correctness
+    out_dir: evals/out # git-ignored: one folder per run
+    reports_dir: evals/reports # committed
+    bootstrap:
+      resamples: 1000
+      confidence: 0.95
+      seed: 13
