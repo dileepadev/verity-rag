@@ -44,10 +44,39 @@ class LLMConfig(_Settings):
     roles: dict[str, RoleConfig] = Field(min_length=1)
 
 
+class OcrConfig(_Settings):
+    """OCR for scanned pages; Tesseract with the corpus language packs (ADR-010)."""
+
+    enabled: bool = True
+    engine: Literal["tesseract"] = "tesseract"
+    languages: list[str] = Field(min_length=1)
+
+
+class PageImageConfig(_Settings):
+    """Page images for the citation viewer (docs/design.md §8.2, §17.4)."""
+
+    scale: float = Field(gt=0, le=4)
+    format: Literal["webp", "jpeg"] = "webp"
+    quality: int = Field(ge=1, le=100)
+
+
+class IngestConfig(_Settings):
+    """Fetching and parsing the corpus."""
+
+    sources: Path
+    data_dir: Path
+    allowed_hosts: list[str] = Field(min_length=1)
+    timeout_s: float = Field(gt=0)
+    ocr: OcrConfig
+    table_mode: Literal["accurate", "fast"] = "accurate"
+    page_images: PageImageConfig
+
+
 class Settings(_Settings):
     """All settings in a config file."""
 
     llm: LLMConfig
+    ingest: IngestConfig
 
 
 def load_settings(path: Path = DEFAULT_CONFIG_PATH) -> Settings:

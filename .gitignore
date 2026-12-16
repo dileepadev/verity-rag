@@ -25,3 +25,6 @@ evals/out/
 # Node (web app)
 node_modules/
 .next/
+
+# Ingestion outputs (PDFs are not redistributed, ADR-010)
+data/

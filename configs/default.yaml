@@ -23,3 +23,20 @@ llm:
       reasoning_effort: medium
       temperature: 0.0
       max_completion_tokens: null
+
+ingest:
+  sources: corpus/sources.yaml
+  data_dir: data # git-ignored: PDFs, parsed output, page images, reports
+  allowed_hosts: # the fetcher refuses any other host (source allowlist, design §14)
+    - labourdept.gov.lk
+    - documents.gov.lk # Acts and amendments (#62)
+  timeout_s: 60
+  ocr:
+    enabled: true
+    engine: tesseract # Tesseract CLI; only bitmap areas are OCR'd
+    languages: [eng] # ADR-010
+  table_mode: accurate # Docling TableFormer mode
+  page_images:
+    scale: 1.5 # about 108 dpi
+    format: webp
+    quality: 75
