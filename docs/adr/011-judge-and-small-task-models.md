@@ -31,6 +31,8 @@ Chosen options, by the maintainer:
 - **Small tasks:** `openai/gpt-oss-20b`, Groq's own replacement, in production status. Keeping Qwen for the judge alone also keeps the judge's daily limit for evals.
 - **Fallback judge:** `openai/gpt-oss-120b`, if Groq retires `qwen/qwen3.8-27b`. It is the generator's own model, so a same-family bias is possible; the switch needs a new ADR, and the judge must pass calibration again (κ ≥ 0.70) before its results are used.
 
+**Update, 2026-12-16 (#13):** the judge runs with `reasoning_effort: none`. On the free plan `qwen/qwen3.8-27b` allows 1,000 output tokens a minute, and with `low` one judge call used 700 to 1,000 of them, nearly all reasoning; the first E0 run stopped when Groq refused a single call as larger than the limit. Without reasoning a judge reply is about 40 to 50 tokens of JSON. Calibration (#20) measures whether the judge is good enough without reasoning.
+
 A live judge-shaped call on 2026-12-16 (question, gold answer, system answer and 8 real EPF Act chunks: 3,970 input tokens) returned valid JSON in 1.8 seconds, with 603 output tokens, 489 of them reasoning. It marked an answer whose citation did not support it as unfaithful, which was correct.
 
 ### Consequences

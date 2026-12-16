@@ -24,7 +24,7 @@ llm:
       max_completion_tokens: null
     judge: # evals only; a different model family from the generator (§12.3)
       model: qwen/qwen3.8-27b # a Groq preview model; fallback openai/gpt-oss-120b (ADR-011)
-      reasoning_effort: low
+      reasoning_effort: none # the free plan allows this model 1,000 output tokens a minute (ADR-011)
       temperature: 0.0
       max_completion_tokens: null
 

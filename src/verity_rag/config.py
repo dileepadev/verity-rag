@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 DEFAULT_CONFIG_PATH = Path("configs/default.yaml")
 EXPERIMENTS_DIR = Path("configs/experiments")
 
-ReasoningEffort = Literal["low", "medium", "high"]
+ReasoningEffort = Literal["none", "low", "medium", "high"]  # "none": Groq's Qwen models only
 
 
 class _Settings(BaseModel):
