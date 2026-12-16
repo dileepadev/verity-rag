@@ -16,6 +16,17 @@ Entry template:
 
 ---
 
+## 2026-12-16: Baseline index and `make ask` (#11)
+
+- Asked: build the E0 baseline (#11): fixed 512-token chunks, local `bge-m3` embeddings in Postgres with pgvector, Alembic migrations, superseded documents left out, and `make ask` with naive generation and listed sources.
+- Agent got wrong:
+  - The first chunker added a newline after every item. The last chunk could be a stray newline repeating the previous chunk's tail, and a separator token gave a chunk the next item's page.
+  - The integration tests' `conftest.py` clashed with the LLM tests' `conftest.py` in mypy.
+  - The embedding estimate: 15–30 minutes guessed, 43 minutes measured on CPU.
+- Caught by: the chunker's unit tests (the overlap and page-range cases); mypy in `make lint`; timing the real run.
+- Verified: unit tests with a character tokenizer and fake LLM; integration tests against real Postgres in a separate `_test` database (ranking, skip and replace, superseded documents, no model load on a second run). Real run on 2026-12-16: 45 of 45 documents, 890 chunks (443,337 tokens), 24 MB database, 58 minutes including the first model download, 3.4 GB peak memory; a second run took 4.9 seconds and skipped every document. Two seed questions through `make ask`: the false-premise question about a 30% withdrawal was handled correctly; the EPF retirement-age question was a retrieval miss, since the "BENEFIT" chunk did not reach the top 8.
+- Lesson: test the edges of a windowing loop (the last window, separators, overlap) with a tokenizer whose counts are obvious, such as one token per character.
+
 ## 2026-12-15: Fetch and parse the corpus (#10)
 
 - Asked: download the 45 registered PDFs and parse them with Docling and Tesseract (#10): idempotent fetching, a normalized JSON per document, page images, an ingestion report and a spot-check.

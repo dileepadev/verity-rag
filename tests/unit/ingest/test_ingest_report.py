@@ -54,3 +54,18 @@ def test_total_is_skipped_when_nothing_was_parsed() -> None:
     skipped = [DocumentReport("act-a", "not_modified", "skipped", pages=3)]
 
     assert total(skipped).parse == "skipped"
+
+
+def test_index_columns_and_totals() -> None:
+    rows = [
+        DocumentReport("act-a", "new", "parsed", pages=2, index="indexed", chunks=4),
+        DocumentReport("act-b", "not_modified", "skipped", pages=3, index="skipped", chunks=6),
+    ]
+
+    summary = total(rows)
+    text = format_report(rows)
+
+    assert (summary.index, summary.chunks) == ("indexed", 10)
+    assert text.splitlines()[0].split()[-2:] == ["index", "chunks"]
+    assert text.splitlines()[-1].split()[-2:] == ["indexed", "10"]
+    assert total([DocumentReport("x", "failed", "failed")]).index == "-"

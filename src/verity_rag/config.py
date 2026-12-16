@@ -1,12 +1,13 @@
 """Typed, read-only settings loaded from `configs/` (12-factor: no values in code)."""
 
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal, Self
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 DEFAULT_CONFIG_PATH = Path("configs/default.yaml")
+EXPERIMENTS_DIR = Path("configs/experiments")
 
 ReasoningEffort = Literal["low", "medium", "high"]
 
@@ -72,15 +73,88 @@ class IngestConfig(_Settings):
     page_images: PageImageConfig
 
 
+class ChunkingConfig(_Settings):
+    """How parsed documents are cut into chunks (docs/design.md §8.3, §12.4)."""
+
+    strategy: Literal["fixed"] = "fixed"
+    max_tokens: int = Field(gt=0)
+    overlap_tokens: int = Field(ge=0)
+    chunker_version: str = Field(min_length=1)  # stored on every chunk row (§8.4)
+
+    @model_validator(mode="after")
+    def _overlap_below_size(self) -> Self:
+        if self.overlap_tokens >= self.max_tokens:
+            raise ValueError("overlap_tokens must be smaller than max_tokens")
+        return self
+
+
+class EmbeddingConfig(_Settings):
+    """The local embedding model (ADR-004)."""
+
+    model: str = Field(min_length=1)
+    dimensions: int = Field(gt=0)
+    batch_size: int = Field(gt=0)
+    device: str = Field(min_length=1)
+
+
+class RetrievalConfig(_Settings):
+    """How chunks are found for a question."""
+
+    mode: Literal["dense"] = "dense"
+    dense_top_k: int = Field(gt=0)
+
+
+class GenerationConfig(_Settings):
+    """How the answer is written."""
+
+    role: str = Field(min_length=1)
+    prompt: Path
+
+
 class Settings(_Settings):
     """All settings in a config file."""
 
     llm: LLMConfig
     ingest: IngestConfig
+    chunking: ChunkingConfig
+    embedding: EmbeddingConfig
+    retrieval: RetrievalConfig
+    generation: GenerationConfig
+
+    @model_validator(mode="after")
+    def _generation_role_exists(self) -> Self:
+        if self.generation.role not in self.llm.roles:
+            raise ValueError(f"generation.role {self.generation.role!r} is not in llm.roles")
+        return self
 
 
-def load_settings(path: Path = DEFAULT_CONFIG_PATH) -> Settings:
-    """Read and validate a YAML config file."""
+def load_settings(path: Path = DEFAULT_CONFIG_PATH, experiment: Path | None = None) -> Settings:
+    """Read and validate a YAML config file, with an experiment file merged over it."""
+    data = _read_yaml(path)
+    if experiment is not None:
+        data = merge(data, _read_yaml(experiment))
+    return Settings.model_validate(data)
+
+
+def experiment_path(name: str, root: Path = Path()) -> Path:
+    """`E0` → `configs/experiments/E0.yaml`."""
+    return root / EXPERIMENTS_DIR / f"{name}.yaml"
+
+
+def merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+    """Merge nested mappings: values in `override` win, mappings merge key by key."""
+    merged = dict(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = merge(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def _read_yaml(path: Path) -> dict[str, Any]:
     with path.open(encoding="utf-8") as config_file:
         data = yaml.safe_load(config_file)
-    return Settings.model_validate(data)
+    if not isinstance(data, dict):
+        raise ValueError(f"{path} must hold a mapping")
+    return data
