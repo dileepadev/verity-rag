@@ -1,9 +1,16 @@
 from pathlib import Path
 
 import pytest
+import yaml
 from pydantic import ValidationError
 
-from verity_rag.config import DEFAULT_CONFIG_PATH, load_settings
+from verity_rag.config import (
+    DEFAULT_CONFIG_PATH,
+    ChunkingConfig,
+    experiment_path,
+    load_settings,
+    merge,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -44,6 +51,7 @@ def test_no_provider_url_or_model_id_in_source_code() -> None:
     settings = load_settings(REPO_ROOT / DEFAULT_CONFIG_PATH)
     forbidden = {settings.llm.base_url, "groq.com"}
     forbidden |= {role.model for role in settings.llm.roles.values()}
+    forbidden.add(settings.embedding.model)
 
     offenders = [
         f"{path.relative_to(REPO_ROOT)}: {value}"
@@ -53,3 +61,38 @@ def test_no_provider_url_or_model_id_in_source_code() -> None:
     ]
 
     assert offenders == []
+
+
+def test_e0_experiment_pins_the_baseline() -> None:
+    settings = load_settings(REPO_ROOT / DEFAULT_CONFIG_PATH, experiment_path("E0", REPO_ROOT))
+
+    assert settings.chunking.strategy == "fixed"
+    assert settings.chunking.max_tokens == 512
+    assert settings.chunking.overlap_tokens == 0
+    assert settings.retrieval.mode == "dense"
+    assert settings.embedding.model == "BAAI/bge-m3"
+    assert settings.embedding.dimensions == 1024  # the vector(1024) column
+    assert (REPO_ROOT / settings.generation.prompt).is_file()
+
+
+def test_e0_spells_out_every_pipeline_setting() -> None:
+    with experiment_path("E0", REPO_ROOT).open(encoding="utf-8") as e0_file:
+        e0 = yaml.safe_load(e0_file)
+
+    assert set(e0) == {"chunking", "embedding", "retrieval", "generation"}
+    assert e0["chunking"].keys() == ChunkingConfig.model_fields.keys()
+
+
+def test_merge_overrides_nested_values_only() -> None:
+    base = {"a": {"x": 1, "y": 2}, "b": 3}
+
+    assert merge(base, {"a": {"y": 5}}) == {"a": {"x": 1, "y": 5}, "b": 3}
+    assert base == {"a": {"x": 1, "y": 2}, "b": 3}
+
+
+def test_generation_role_must_exist(tmp_path: Path) -> None:
+    override = tmp_path / "bad.yaml"
+    override.write_text("generation: {role: narrator}\n", encoding="utf-8")
+
+    with pytest.raises(ValidationError, match="narrator"):
+        load_settings(REPO_ROOT / DEFAULT_CONFIG_PATH, override)

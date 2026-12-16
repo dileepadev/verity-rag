@@ -22,6 +22,8 @@ class DocumentReport:
     tables: int = 0
     characters: int = 0
     seconds: float = 0.0
+    index: str = "-"  # indexed, skipped, failed; "-" when not indexed
+    chunks: int = 0
     error: str | None = None
 
     @property
@@ -45,6 +47,8 @@ def total(rows: Sequence[DocumentReport]) -> DocumentReport:
         tables=sum(row.tables for row in rows),
         characters=sum(row.characters for row in rows),
         seconds=sum(row.seconds for row in rows),
+        index=_overall_index(rows),
+        chunks=sum(row.chunks for row in rows),
     )
 
 
@@ -56,7 +60,18 @@ def _overall_parse(rows: Sequence[DocumentReport]) -> ParseStatus:
     return "parsed" if "parsed" in statuses else "skipped"
 
 
-_COLUMNS = ("source", "fetch", "parse", "pages", "text %", "ocr", "tables", "chars/pg", "sec")
+def _overall_index(rows: Sequence[DocumentReport]) -> str:
+    statuses = {row.index for row in rows}
+    for status in ("failed", "indexed", "skipped"):
+        if status in statuses:
+            return status
+    return "-"
+
+
+_COLUMNS = (
+    "source", "fetch", "parse", "pages", "text %", "ocr", "tables", "chars/pg", "sec",
+    "index", "chunks",
+)  # fmt: skip
 
 
 def format_report(rows: Sequence[DocumentReport]) -> str:
@@ -75,6 +90,8 @@ def format_report(rows: Sequence[DocumentReport]) -> str:
                     str(row.tables),
                     f"{row.average_characters:.0f}",
                     f"{row.seconds:.1f}",
+                    row.index,
+                    str(row.chunks),
                 )
             )
         )

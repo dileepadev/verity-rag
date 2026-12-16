@@ -40,3 +40,25 @@ ingest:
     scale: 1.5 # about 108 dpi
     format: webp
     quality: 75
+
+# The pipeline settings below are the E0 baseline for now (docs/design.md §12.4);
+# configs/experiments/E0.yaml pins them, so E0 stays reproducible when these move on.
+chunking:
+  strategy: fixed # E0: fixed windows; structure-aware chunking is E1 (#17)
+  max_tokens: 512 # counted with the embedding model's tokenizer
+  overlap_tokens: 0
+  chunker_version: fixed-512-v1 # stored on every chunk; bump it when chunking changes
+
+embedding:
+  model: BAAI/bge-m3 # local and free (ADR-004)
+  dimensions: 1024 # must match vector(1024) in the chunks table
+  batch_size: 16
+  device: cpu
+
+retrieval:
+  mode: dense # E0: dense only; keyword search and fusion are E3
+  dense_top_k: 8 # chunks sent to the generator
+
+generation:
+  role: generator # a role in llm.roles
+  prompt: src/verity_rag/generation/prompts/answer_v1.md

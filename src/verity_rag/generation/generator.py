@@ -1,0 +1,75 @@
+"""Naive generation for E0: label the retrieved chunks S1…Sn and ask the generator role.
+
+The prompt is a versioned file in `prompts/` (prompts as code). Verification and
+abstention gates come later (design §8.7).
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+from openai.types.chat import ChatCompletionMessageParam
+
+from verity_rag.config import GenerationConfig
+from verity_rag.llm import Completion
+from verity_rag.retrieval.dense import RetrievedChunk
+
+
+class CompletionClient(Protocol):
+    """The part of `LLMClient` the generator uses."""
+
+    def complete(self, role: str, messages: Sequence[ChatCompletionMessageParam]) -> Completion: ...
+
+
+@dataclass(frozen=True, slots=True)
+class Answer:
+    """The model's answer and the sources it was given, in label order."""
+
+    text: str
+    sources: list[RetrievedChunk]
+    completion: Completion
+
+
+def source_label(position: int) -> str:
+    """The marker the model cites: 1 → `S1`."""
+    return f"S{position}"
+
+
+def pages(chunk: RetrievedChunk) -> str:
+    """`p. 4` or `pp. 4-5`."""
+    if chunk.page_start == chunk.page_end:
+        return f"p. {chunk.page_start}"
+    return f"pp. {chunk.page_start}-{chunk.page_end}"
+
+
+def format_sources(chunks: Sequence[RetrievedChunk]) -> str:
+    """Each source with its label, title, section path and pages, then its text."""
+    blocks = []
+    for position, chunk in enumerate(chunks, start=1):
+        heading = " | ".join(
+            part for part in (chunk.title, chunk.section_path, pages(chunk)) if part
+        )
+        blocks.append(f"[{source_label(position)}] {heading}\n{chunk.content}")
+    return "\n\n".join(blocks)
+
+
+def build_prompt(template: str, question: str, chunks: Sequence[RetrievedChunk]) -> str:
+    """Fill the prompt file. `str.replace`, not `format`: sources may contain braces."""
+    return template.replace("{sources}", format_sources(chunks)).replace(
+        "{question}", question.strip()
+    )
+
+
+def generate(
+    client: CompletionClient,
+    config: GenerationConfig,
+    question: str,
+    chunks: Sequence[RetrievedChunk],
+    root: Path = Path(),
+) -> Answer:
+    """Ask the configured role to answer from the given chunks."""
+    template = (root / config.prompt).read_text(encoding="utf-8")
+    prompt = build_prompt(template, question, chunks)
+    completion = client.complete(config.role, [{"role": "user", "content": prompt}])
+    return Answer(text=completion.text.strip(), sources=list(chunks), completion=completion)

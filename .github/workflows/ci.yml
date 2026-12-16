@@ -13,6 +13,20 @@ jobs:
     runs-on: ubuntu-latest
     env:
       UV_NO_GROUP: ingest # Docling and PyTorch: ingestion runs locally (docs/design.md §17.4)
+    services:
+      db: # the same image as docker-compose.yml, for the integration tests
+        image: pgvector/pgvector:0.8.7-pg17
+        env:
+          POSTGRES_DB: verity_rag
+          POSTGRES_USER: verity_rag
+          POSTGRES_PASSWORD: verity_rag # throwaway CI container, not a secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U verity_rag -d verity_rag"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -31,5 +45,10 @@ jobs:
       - name: Lint (ruff, mypy, gitleaks, markdownlint)
         run: uv run pre-commit run --all-files --show-diff-on-failure
 
-      - name: Test
-        run: uv run pytest
+      - name: Unit tests
+        run: uv run pytest -m "not integration"
+
+      - name: Integration tests (Postgres with pgvector)
+        run: uv run pytest -m integration --no-cov
+        env:
+          DATABASE_URL: postgresql://verity_rag:verity_rag@localhost:5432/verity_rag

@@ -1,4 +1,4 @@
-.PHONY: setup up down lint test ingest ask eval report run
+.PHONY: setup up down migrate lint test test-integration ingest ask eval report run
 
 setup: ## Install dependencies and the git hooks
 	uv sync
@@ -10,17 +10,23 @@ up: ## Start Postgres with pgvector
 down: ## Stop Postgres (data is kept in the volume)
 	docker compose down
 
+migrate: ## Create or update the database tables (needs DATABASE_URL)
+	uv run alembic upgrade head
+
 lint: ## Run every pre-commit check on all files
 	uv run pre-commit run --all-files
 
-test: ## Run the tests with coverage
-	uv run pytest
+test: ## Run the unit tests with coverage
+	uv run pytest -m "not integration"
 
-ingest: ## Fetch and parse the corpus, then print the ingestion report (#10; #11 adds indexing)
-	uv run python -m verity_rag.ingest
+test-integration: ## Run the integration tests against Postgres (make up first; needs DATABASE_URL)
+	uv run pytest -m integration --no-cov
 
-ask:
-	@echo "make ask: not implemented yet (see #11)" && exit 1
+ingest: ## Fetch, parse and index the corpus, then print the ingestion report (E=E0 for an experiment)
+	uv run python -m verity_rag.ingest $(if $(E),--experiment $(E))
+
+ask: ## Answer a question from the index: make ask Q="..." (E=E0 for an experiment)
+	@uv run python -m verity_rag.ask $(if $(E),--experiment $(E)) "$(Q)"
 
 eval report:
 	@echo "make $@: not implemented yet (see #13)" && exit 1

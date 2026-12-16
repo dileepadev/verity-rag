@@ -1,0 +1,22 @@
+# E0, the baseline (docs/design.md §12.4): fixed 512-token chunks, dense retrieval
+# only, no rerank, naive generation. Merged over configs/default.yaml.
+# Every pipeline setting is spelled out, so E0 stays E0 when the defaults change.
+chunking:
+  strategy: fixed
+  max_tokens: 512
+  overlap_tokens: 0
+  chunker_version: fixed-512-v1
+
+embedding:
+  model: BAAI/bge-m3
+  dimensions: 1024
+  batch_size: 16
+  device: cpu
+
+retrieval:
+  mode: dense
+  dense_top_k: 8
+
+generation:
+  role: generator
+  prompt: src/verity_rag/generation/prompts/answer_v1.md

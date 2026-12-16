@@ -9,8 +9,11 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "docling-core>=2.109.0",
     "openai>=3.69.0",
+    "pgvector>=0.5.1",
+    "psycopg[binary]>=3.3.10",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.3",
 ]
@@ -26,6 +29,7 @@ dev = [
 ]
 ingest = [
     "docling>=2.159.0",
+    "sentence-transformers>=6.3.0",
     "torch>=2.15.0",
     "torchvision>=0.29.2",
 ]
@@ -63,8 +67,9 @@ strict = true
 files = ["src", "tests"]
 
 [[tool.mypy.overrides]]
-# Docling and pypdfium2 are in the `ingest` group, which CI does not install.
-module = ["docling.*", "pypdfium2.*"]
+# Docling, pypdfium2 and sentence-transformers are in the `ingest` group, which CI does
+# not install; pgvector ships no type hints.
+module = ["docling.*", "pypdfium2.*", "sentence_transformers.*", "pgvector.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
@@ -75,3 +80,4 @@ implicit_reexport = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --cov=verity_rag --cov-report=term-missing"
+markers = ["integration: needs Postgres with pgvector (make up) and DATABASE_URL"]
