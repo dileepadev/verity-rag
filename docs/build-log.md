@@ -16,6 +16,18 @@ Entry template:
 
 ---
 
+## 2026-12-16: Eval runner v0 and report (#13)
+
+- Asked: the eval runner and report for E0 (§12.2): retrieval metrics against the gold evidence, abstention, a simple correctness judge, latency and tokens, bootstrap intervals and reproducible run metadata, with `make eval` and `make report`. The E0 run itself waits for the maintainer's golden set (#12).
+- Agent got wrong:
+  - The first nDCG counted every chunk that held the same quote, so a question could score above 1; gains now count only evidence not found higher up.
+  - A placeholder function returned 0 seconds for the judge instead of timing it.
+  - Test helpers were imported across test files, which fails without packages; the CLI test builds its own data.
+  - The plan said "retry once on unreadable judge JSON", but the disk cache would return the same reply; an unreadable reply is recorded as a judge error instead.
+- Caught by: a hand-computed nDCG test with a repeated quote; review of the runner; pytest's import error; reading the cache code.
+- Verified: unit tests for every metric, the bootstrap, the judge, resuming, the report and the commands (154 tests); an integration test running retrieval on Postgres with a fake LLM through to the report; a live 3-question smoke run on the real index with Groq (agent-written test questions, not golden labels): retrieval found the EPF evidence at rank 7, the generator replied `NO_ANSWER` to an out-of-scope question, the judge returned valid JSON, and the report passes markdownlint.
+- Lesson: on the free plan, two generator calls of about 4,400 tokens each hit the 8,000 tokens-a-minute limit, so measured latency includes retry waits (7 and 32 seconds in the smoke run); the report says so.
+
 ## 2026-12-16: Judge and small-task models (#67)
 
 - Asked: re-choose the judge and small-task models after Groq retired its Llama 3.x models, record the decision in an ADR, and remove the retired IDs from the design and configs. The maintainer chose the judge.

@@ -19,4 +19,5 @@ retrieval:
 
 generation:
   role: generator
-  prompt: src/verity_rag/generation/prompts/answer_v1.md
+  prompt: src/verity_rag/generation/prompts/answer_v2.md
+  no_answer: NO_ANSWER

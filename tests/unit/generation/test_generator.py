@@ -1,11 +1,19 @@
 from collections.abc import Sequence
 from pathlib import Path
 
+import pytest
 from openai.types.chat import ChatCompletionMessageParam
 
 from verity_rag.ask import format_answer
-from verity_rag.config import GenerationConfig
-from verity_rag.generation.generator import Answer, build_prompt, format_sources, generate, pages
+from verity_rag.config import DEFAULT_CONFIG_PATH, GenerationConfig, load_settings
+from verity_rag.generation.generator import (
+    Answer,
+    build_prompt,
+    format_sources,
+    generate,
+    is_no_answer,
+    pages,
+)
 from verity_rag.llm import Completion, Usage
 from verity_rag.retrieval.dense import RetrievedChunk
 
@@ -44,7 +52,9 @@ def test_prompt_keeps_braces_in_sources() -> None:
 
 def test_generate_uses_the_prompt_file_and_the_configured_role() -> None:
     config = GenerationConfig(
-        role="generator", prompt=Path("src/verity_rag/generation/prompts/answer_v1.md")
+        role="generator",
+        prompt=Path("src/verity_rag/generation/prompts/answer_v2.md"),
+        no_answer="NO_ANSWER",
     )
     client = FakeClient(" Ten days [S1]. ")
 
@@ -57,6 +67,7 @@ def test_generate_uses_the_prompt_file_and_the_configured_role() -> None:
     assert "[S1] Shop Act | Part II | p. 3\nten days" in content
     assert "{sources}" not in content
     assert answer.text == "Ten days [S1]."
+    assert not answer.abstained
 
 
 def test_answer_output_lists_sources_model_and_tokens() -> None:
@@ -65,7 +76,7 @@ def test_answer_output_lists_sources_model_and_tokens() -> None:
         "generator", "model-x", "Ten days [S1].", "stop", Usage(100, 20, 5), True
     )
 
-    text = format_answer(Answer("Ten days [S1].", sources, completion))
+    text = format_answer(Answer("Ten days [S1].", sources, completion, abstained=False))
 
     assert text.splitlines() == [
         "Ten days [S1].",
@@ -81,4 +92,24 @@ def test_answer_output_lists_sources_model_and_tokens() -> None:
 def test_answer_output_without_usage() -> None:
     completion = Completion("generator", "model-x", "Hi", "stop", None, False)
 
-    assert format_answer(Answer("Hi", [], completion)).endswith("Tokens: unknown.\n")
+    assert format_answer(Answer("Hi", [], completion, abstained=False)).endswith(
+        "Tokens: unknown.\n"
+    )
+
+
+@pytest.mark.parametrize("text", ["NO_ANSWER", " `NO_ANSWER` ", "NO_ANSWER."])
+def test_the_no_answer_marker_means_abstained(text: str) -> None:
+    assert is_no_answer(text, "NO_ANSWER")
+
+
+@pytest.mark.parametrize("text", ["NO_ANSWER, but ten days [S1].", "Ten days [S1].", ""])
+def test_other_replies_are_answers(text: str) -> None:
+    assert not is_no_answer(text, "NO_ANSWER")
+
+
+def test_the_prompt_tells_the_model_the_marker() -> None:
+    settings = load_settings(REPO_ROOT / DEFAULT_CONFIG_PATH)
+
+    prompt = (REPO_ROOT / settings.generation.prompt).read_text(encoding="utf-8")
+
+    assert f"`{settings.generation.no_answer}`" in prompt

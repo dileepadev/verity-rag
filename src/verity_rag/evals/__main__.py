@@ -1,13 +1,15 @@
 """`python -m verity_rag.evals`: golden-set tools (`make check-golden`, `make golden-template`,
-`make page`, `make find`). None of them writes a label.
+`make page`, `make find`), none of which writes a label, and the eval runner and report
+(`make eval`, `make report`).
 """
 
 import argparse
+import logging
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from verity_rag.config import DEFAULT_CONFIG_PATH, Settings, load_settings
+from verity_rag.config import DEFAULT_CONFIG_PATH, Settings, experiment_path, load_settings
 from verity_rag.evals.golden import (
     check,
     labelled,
@@ -30,13 +32,16 @@ EXCERPT_CHARS = 160
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(sys.argv[1:] if argv is None else argv)
     root = Path.cwd()
-    settings = load_settings(root / DEFAULT_CONFIG_PATH)
+    experiment = getattr(args, "experiment", None)
+    settings = load_settings(
+        root / DEFAULT_CONFIG_PATH, experiment_path(experiment, root) if experiment else None
+    )
     command: int = args.run(args, settings, root)
     return command
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Golden-set tools; none writes a label.")
+    parser = argparse.ArgumentParser(description="Golden-set tools and the eval runner.")
     commands = parser.add_subparsers(required=True)
 
     check_cmd = commands.add_parser("check", help="check a golden file against §12.1")
@@ -61,6 +66,16 @@ def _parser() -> argparse.ArgumentParser:
     find_cmd.add_argument("question")
     find_cmd.add_argument("--limit", type=int, default=10)
     find_cmd.set_defaults(run=_find)
+
+    eval_cmd = commands.add_parser("run", help="evaluate a split; resumes a stopped run")
+    eval_cmd.add_argument("--split", choices=["dev", "test"], default="dev")
+    eval_cmd.add_argument("--experiment", "-e", help="e.g. E0: merge configs/experiments/E0.yaml")
+    eval_cmd.add_argument("--golden", help="default: evals.golden.path in the config")
+    eval_cmd.set_defaults(run=_eval)
+
+    report_cmd = commands.add_parser("report", help="write the Markdown report of a run")
+    report_cmd.add_argument("run_dir", nargs="?", help="default: the latest run")
+    report_cmd.set_defaults(run=_report)
     return parser
 
 
@@ -123,6 +138,59 @@ def _find(args: argparse.Namespace, settings: Settings, root: Path) -> int:
         keyword = keyword_candidates(connection, args.question, args.limit)
         dense = dense_candidates(connection, embedder, args.question, args.limit)
     sys.stdout.write(_format_candidates(keyword, dense))
+    return 0
+
+
+def _eval(args: argparse.Namespace, settings: Settings, root: Path) -> int:
+    from verity_rag.db.session import connect
+    from verity_rag.evals.run import build_meta, git_state, run_eval
+    from verity_rag.ingest.embed import SentenceTransformerEmbedder
+    from verity_rag.llm import LLMClient
+    from verity_rag.retrieval.dense import RetrievedChunk, dense_search
+
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    path = Path(args.golden) if args.golden else root / settings.evals.golden.path
+    if not path.is_file():
+        sys.stderr.write(f"No golden file at {path}: label and commit it first (#12)\n")
+        return 2
+    records, problems = load_golden(path)
+    problems += check(records, settings.evals.golden)
+    if problems:
+        sys.stderr.write(f"{path} has {len(problems)} problems: run make check-golden\n")
+        return 1
+    split = [record for record in records if record.split == args.split]
+    meta = build_meta(settings, root, args.experiment, args.split, path, split, git_state(root))
+    embedder = SentenceTransformerEmbedder(settings.embedding)
+    with connect() as connection:
+
+        def retrieve(question: str, depth: int) -> list[RetrievedChunk]:
+            return dense_search(connection, embedder, question, depth)
+
+        run_dir = run_eval(split, settings, root, meta, retrieve, LLMClient(settings.llm))
+    sys.stdout.write(f"Run finished: {run_dir}\nThen: make report\n")
+    return 0
+
+
+def _report(args: argparse.Namespace, settings: Settings, root: Path) -> int:
+    from verity_rag.evals.report import render, report_name
+    from verity_rag.evals.run import META_FILE, load_meta, load_results
+
+    run_config = settings.evals.run
+    if args.run_dir:
+        run_dir = Path(args.run_dir)
+    else:
+        runs = sorted(
+            (root / run_config.out_dir).glob(f"*/{META_FILE}"), key=lambda p: p.stat().st_mtime
+        )
+        if not runs:
+            sys.stderr.write("No runs yet: make eval SPLIT=dev\n")
+            return 2
+        run_dir = runs[-1].parent
+    meta = load_meta(run_dir)
+    out = root / run_config.reports_dir / report_name(meta)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(render(meta, load_results(run_dir), run_config), encoding="utf-8")
+    sys.stdout.write(f"Wrote {out}\n")
     return 0
 
 

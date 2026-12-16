@@ -1,0 +1,329 @@
+"""The eval report (`make report`): a Markdown table of a run's metrics.
+
+Headline metrics carry 95% bootstrap intervals over questions (§12.2). The
+failure list feeds error analysis (§12.6); only R1, R2, A1 and A2 can be told
+from the numbers, so other failures are left for the maintainer to tag.
+"""
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+
+from verity_rag.config import RunConfig
+from verity_rag.evals.metrics import (
+    Interval,
+    abstention_precision,
+    abstention_recall,
+    bootstrap,
+    f1,
+    false_refusal_rate,
+    first_evidence_rank,
+    mean,
+    ndcg_at,
+    percentile,
+    recall_at,
+    reciprocal_rank,
+    verdict_score,
+)
+from verity_rag.evals.run import QuestionResult, RunMeta
+
+Statistic = Callable[[Sequence[QuestionResult]], float | None]
+
+
+@dataclass(frozen=True, slots=True)
+class Row:
+    """One line of the metrics table."""
+
+    name: str
+    interval: Interval
+    unit: str = "share"  # "share", "seconds" or "tokens"
+
+
+def hits(result: QuestionResult) -> list[list[int]]:
+    return [chunk.hits for chunk in result.retrieved]
+
+
+def with_evidence(results: Sequence[QuestionResult]) -> list[QuestionResult]:
+    """Answerable questions with gold evidence: the ones retrieval is scored on."""
+    return [result for result in results if result.answerable and result.evidence_count]
+
+
+def recall_score(k: int) -> Callable[[QuestionResult], float]:
+    def score(result: QuestionResult) -> float:
+        return recall_at(hits(result), result.evidence_count, k)
+
+    return score
+
+
+def retrieval_statistic(score: Callable[[QuestionResult], float]) -> Statistic:
+    def statistic(results: Sequence[QuestionResult]) -> float | None:
+        return mean([score(result) for result in with_evidence(results)])
+
+    return statistic
+
+
+def abstention_statistic(
+    rate: Callable[[Sequence[bool], Sequence[bool]], float | None],
+) -> Statistic:
+    def statistic(results: Sequence[QuestionResult]) -> float | None:
+        return rate([r.answerable for r in results], [r.abstained for r in results])
+
+    return statistic
+
+
+def abstention_f1(results: Sequence[QuestionResult]) -> float | None:
+    answerable = [r.answerable for r in results]
+    abstained = [r.abstained for r in results]
+    return f1(abstention_precision(answerable, abstained), abstention_recall(answerable, abstained))
+
+
+def correctness_statistic(partial_credit: float) -> Statistic:
+    def statistic(results: Sequence[QuestionResult]) -> float | None:
+        return mean(
+            [verdict_score(r.verdict, partial_credit) for r in results if r.verdict is not None]
+        )
+
+    return statistic
+
+
+def latencies(results: Sequence[QuestionResult]) -> list[float]:
+    """Retrieval plus generation, for answers the LLM cache didn't serve."""
+    return [
+        r.retrieval_seconds + r.generator.seconds
+        for r in results
+        if r.generator is not None and not r.generator.cached
+    ]
+
+
+def generator_tokens(results: Sequence[QuestionResult]) -> list[float]:
+    return [
+        float(r.generator.input_tokens + r.generator.output_tokens)
+        for r in results
+        if r.generator is not None
+        and r.generator.input_tokens is not None
+        and r.generator.output_tokens is not None
+    ]
+
+
+def total_tokens(results: Sequence[QuestionResult], judge: bool) -> int:
+    calls = [r.judge if judge else r.generator for r in results]
+    return sum(
+        (call.input_tokens or 0) + (call.output_tokens or 0) for call in calls if call is not None
+    )
+
+
+def metric_rows(results: Sequence[QuestionResult], config: RunConfig) -> list[Row]:
+    """Every headline metric with its bootstrap interval."""
+    boot = config.bootstrap
+    cutoff = config.rank_cutoff
+
+    def interval(statistic: Statistic, n: int) -> Interval:
+        found = bootstrap(results, statistic, boot.resamples, boot.confidence, boot.seed)
+        return Interval(found.value, found.low, found.high, n)
+
+    scored = len(with_evidence(results))
+    answerable = sum(r.answerable for r in results)
+    rows = [
+        Row(
+            f"Recall@{k}",
+            interval(retrieval_statistic(recall_score(k)), scored),
+        )
+        for k in config.recall_at
+    ]
+    rows += [
+        Row(
+            f"MRR@{cutoff}",
+            interval(retrieval_statistic(lambda r: reciprocal_rank(hits(r), cutoff)), scored),
+        ),
+        Row(
+            f"nDCG@{cutoff}",
+            interval(
+                retrieval_statistic(lambda r: ndcg_at(hits(r), r.evidence_count, cutoff)), scored
+            ),
+        ),
+        Row(
+            "Answer correctness (uncalibrated judge)",
+            interval(
+                correctness_statistic(config.partial_credit),
+                sum(r.verdict is not None for r in results),
+            ),
+        ),
+        Row(
+            "Abstention precision",
+            interval(abstention_statistic(abstention_precision), sum(r.abstained for r in results)),
+        ),
+        Row(
+            "Abstention recall",
+            interval(abstention_statistic(abstention_recall), len(results) - answerable),
+        ),
+        Row("Abstention F1", interval(abstention_f1, len(results))),
+        Row("False-refusal rate", interval(abstention_statistic(false_refusal_rate), answerable)),
+    ]
+    seconds = latencies(results)
+    tokens = generator_tokens(results)
+    rows += [
+        Row("Latency p50", Interval(percentile(seconds, 50), None, None, len(seconds)), "seconds"),
+        Row("Latency p95", Interval(percentile(seconds, 95), None, None, len(seconds)), "seconds"),
+        Row("Tokens per query, mean", Interval(mean(tokens), None, None, len(tokens)), "tokens"),
+        Row(
+            "Tokens per query, p95",
+            Interval(percentile(tokens, 95), None, None, len(tokens)),
+            "tokens",
+        ),
+        Row(
+            "Tokens per query, max",
+            Interval(max(tokens, default=None), None, None, len(tokens)),
+            "tokens",
+        ),
+    ]
+    return rows
+
+
+def failure_tag(result: QuestionResult, cutoff: int) -> str:
+    """The error-analysis code the numbers can tell (§12.6), or `?` for the maintainer."""
+    if not result.answerable:
+        return "A2" if not result.abstained else ""
+    if result.abstained:
+        return "A1"
+    if result.evidence_count:
+        rank = first_evidence_rank(hits(result))
+        if rank is None:
+            return "R1"
+        if rank > cutoff:
+            return "R2"
+    return "?"
+
+
+def failures(results: Sequence[QuestionResult]) -> list[QuestionResult]:
+    """Questions not fully right: verdict below `yes`, or no verdict at all."""
+    return [r for r in results if r.verdict != "yes"]
+
+
+def render(meta: RunMeta, results: Sequence[QuestionResult], config: RunConfig) -> str:
+    """The whole report as Markdown."""
+    lines = [
+        f"# Eval report: {meta.experiment or 'default'}, {meta.split} split",
+        "",
+        f"Run `{meta.run_id}`, started {meta.started_at}.",
+        "",
+        "## Metrics",
+        "",
+        f"{len(results)} of {meta.question_count} questions. Intervals: "
+        f"{config.bootstrap.confidence:.0%} bootstrap, {config.bootstrap.resamples} resamples "
+        "of questions. Retrieval is scored on answerable questions with gold evidence.",
+        "",
+        "| Metric | Value | 95% interval | n |",
+        "| --- | --- | --- | --- |",
+    ]
+    lines += [_row(row) for row in metric_rows(results, config)]
+    lines += [
+        "",
+        "Latency counts only answers the LLM cache didn't serve, and includes any wait for "
+        "the free plan's rate-limit retries. Eval run tokens: "
+        f"generator {total_tokens(results, judge=False):,}, "
+        f"judge {total_tokens(results, judge=True):,}.",
+        "",
+        "## Answer verdicts",
+        "",
+        "| Verdict | Questions |",
+        "| --- | --- |",
+    ]
+    for verdict in ("yes", "partial", "no"):
+        lines.append(f"| {verdict} | {sum(r.verdict == verdict for r in results)} |")
+    judge_errors = sum(r.verdict is None for r in results)
+    lines += [f"| no verdict (judge error) | {judge_errors} |", ""]
+    lines += _by_category(results, config)
+    lines += _failures(results, config.rank_cutoff)
+    lines += _metadata(meta)
+    return "\n".join(lines) + "\n"
+
+
+def _count(n: int, noun: str) -> str:
+    return f"{n} {noun}" + ("" if n == 1 else "s")
+
+
+def _format(value: float | None, unit: str) -> str:
+    if value is None:
+        return "n/a"
+    if unit == "seconds":
+        return f"{value:.2f} s"
+    if unit == "tokens":
+        return f"{value:,.0f}"
+    return f"{value:.3f}"
+
+
+def _row(row: Row) -> str:
+    interval = row.interval
+    spread = (
+        f"{_format(interval.low, row.unit)} to {_format(interval.high, row.unit)}"
+        if interval.low is not None
+        else "n/a"
+    )
+    return f"| {row.name} | {_format(interval.value, row.unit)} | {spread} | {interval.n} |"
+
+
+def _by_category(results: Sequence[QuestionResult], config: RunConfig) -> list[str]:
+    lines = [
+        "## By category",
+        "",
+        f"| Category | Questions | Recall@{config.recall_at[-1]} | Answer correctness |",
+        "| --- | --- | --- | --- |",
+    ]
+    k = config.recall_at[-1]
+    for category in sorted({r.category or "none" for r in results}):
+        group = [r for r in results if (r.category or "none") == category]
+        recall = retrieval_statistic(recall_score(k))(group)
+        correct = correctness_statistic(config.partial_credit)(group)
+        lines.append(
+            f"| {category} | {len(group)} | {_format(recall, 'share')} | "
+            f"{_format(correct, 'share')} |"
+        )
+    return [*lines, ""]
+
+
+def _failures(results: Sequence[QuestionResult], cutoff: int) -> list[str]:
+    failed = failures(results)
+    lines = [
+        "## Failures for error analysis",
+        "",
+        f"{_count(len(failed), 'question')} with a verdict other than `yes`. "
+        "The tag is what the numbers "
+        "show (R1: no gold evidence retrieved; R2: retrieved below the cutoff; A1: false "
+        "refusal; A2: answered a question with no answer); `?` is for the maintainer to tag.",
+        "",
+    ]
+    if not failed:
+        return [*lines, "None.", ""]
+    lines += [
+        "| Question | Category | Verdict | Tag | Judge notes |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for r in failed:
+        notes = (r.judge_error or r.generation_error or r.judge_notes).replace("|", "/")
+        lines.append(
+            f"| {r.id} | {r.category or ''} | {r.verdict or 'none'} | "
+            f"{failure_tag(r, cutoff) or '?'} | {notes} |"
+        )
+    return [*lines, ""]
+
+
+def _metadata(meta: RunMeta) -> list[str]:
+    prompts = ", ".join(f"`{path}` ({digest[:12]})" for path, digest in meta.prompt_hashes.items())
+    models = ", ".join(f"{role} `{model}`" for role, model in meta.models.items())
+    return [
+        "## Run metadata",
+        "",
+        f"- Commit: `{meta.git_sha}`" + (" (uncommitted changes)" if meta.git_dirty else ""),
+        f"- Config hash: `{meta.config_hash[:12]}`; inputs hash: `{meta.inputs_hash[:12]}`",
+        f"- Dataset: `{meta.dataset_path}`, version {meta.dataset_version}, "
+        f"SHA-256 `{meta.dataset_sha256[:12]}`",
+        f"- Models: {models}; embeddings `{meta.embedding_model}`",
+        f"- Chunker: `{meta.chunker_version}`; retrieval depth {meta.retrieval_depth}, "
+        f"top {meta.generator_top_k} sent to the generator",
+        f"- Prompts: {prompts}",
+    ]
+
+
+def report_name(meta: RunMeta) -> str:
+    """`2026-12-20-a1b2c3d-E0-dev.md`: date, commit, experiment, split."""
+    commit = meta.git_sha[:7] + ("-dirty" if meta.git_dirty else "")
+    return f"{meta.started_at[:10]}-{commit}-{meta.experiment or 'default'}-{meta.split}.md"

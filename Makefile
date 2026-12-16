@@ -43,8 +43,11 @@ search: ## Find a phrase in the parsed pages, ignoring case: make search W="fift
 find: ## List pages that may answer a question (needs the index): make find Q="..."
 	@uv run python -m verity_rag.evals find "$(Q)"
 
-eval report:
-	@echo "make $@: not implemented yet (see #13)" && exit 1
+eval: ## Evaluate a split of the golden set: make eval SPLIT=dev (E=E0 by default; resumes)
+	uv run python -m verity_rag.evals run --split $(or $(SPLIT),dev) --experiment $(or $(E),E0)
+
+report: ## Write the Markdown report of the latest run (or RUN=evals/out/[run-id])
+	@uv run python -m verity_rag.evals report $(RUN)
 
 run:
 	@echo "make run: not implemented yet (see #25)" && exit 1

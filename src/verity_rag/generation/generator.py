@@ -29,6 +29,7 @@ class Answer:
     text: str
     sources: list[RetrievedChunk]
     completion: Completion
+    abstained: bool  # the model replied with the configured `no_answer` marker
 
 
 def source_label(position: int) -> str:
@@ -72,4 +73,15 @@ def generate(
     template = (root / config.prompt).read_text(encoding="utf-8")
     prompt = build_prompt(template, question, chunks)
     completion = client.complete(config.role, [{"role": "user", "content": prompt}])
-    return Answer(text=completion.text.strip(), sources=list(chunks), completion=completion)
+    text = completion.text.strip()
+    return Answer(
+        text=text,
+        sources=list(chunks),
+        completion=completion,
+        abstained=is_no_answer(text, config.no_answer),
+    )
+
+
+def is_no_answer(text: str, marker: str) -> bool:
+    """True when the whole reply is the marker, allowing code quotes and a full stop."""
+    return text.strip().strip("`").strip().rstrip(".") == marker
