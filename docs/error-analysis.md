@@ -100,7 +100,9 @@ Small-capital headings OCR badly ("HourRS", "NiGHT WorK", "Tue SHop"), and the s
 | trade-unions-ordinance p10 | no | margin notes grouped |
 | workmens-compensation-ordinance p16 | no | false table; citation as list item |
 
-### Open for the maintainer
+### Decisions
 
-- Whether to fix false tables and margin notes in #10, or to keep #10's output as Docling gives it and fix both with structure-aware chunking (#17), with E0 measuring their cost first.
-- Whether the OCR errors are acceptable for 74 of 665 pages, or need a better OCR setting.
+The maintainer decided on 2026-12-16:
+
+- False tables and margin notes stay as Docling gives them in #10. E0 (#13) measures their cost first, and #69 fixes them with structure-aware chunking (#17).
+- The OCR errors are accepted for now; they affect 74 of the 665 pages.
