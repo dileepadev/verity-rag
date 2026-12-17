@@ -16,6 +16,17 @@ Entry template:
 
 ---
 
+## 2026-12-16: Post-2008 amendment Acts (#62)
+
+- Asked: add the labour Acts passed since the 2008 Labour Code compilation to `corpus/sources.yaml`, with effective dates from the Acts, and link the National Minimum Wage chain with `supersedes`.
+- Agent got wrong:
+  - The plan first followed the issue and chained the amendments with `supersedes`. The retriever leaves out every superseded document, so the 2016 National Minimum Wage Act's other sections would have vanished from search; a new `amends` field links an amendment without hiding anything.
+  - The Department of Labour's 2025 "minimum wages amendment" PDF looked like the 2025 Act; it is a press notice.
+  - The EPF amendment (No. 23 of 2021) first got its certification date as the effective date; section 1 says it comes into operation on a date the Minister appoints, so it is left empty.
+- Caught by: reading the version filter in the retriever; reading each PDF's text; reading section 1 of every Act.
+- Verified: all 13 English PDFs download from `labourdept.gov.lk` with a text layer; unit tests reject an `amends` that names an unknown ID or the source itself, and confirm `amends` hides nothing; `make ingest` parsed and indexed the 13 new documents (58 documents, 923 chunks) and skipped the 45 unchanged ones.
+- Lesson: documents.gov.lk can't be reached from the command line, so the 2024 and 2025 minimum wage Acts and the 2021 retirement-age Act moved to #75 with the three-language Gazette notices; check the issuing department's own copy of an Act first.
+
 ## 2026-12-16: Eval runner v0 and report (#13)
 
 - Asked: the eval runner and report for E0 (§12.2): retrieval metrics against the gold evidence, abstention, a simple correctness judge, latency and tokens, bootstrap intervals and reproducible run metadata, with `make eval` and `make report`. The E0 run itself waits for the maintainer's golden set (#12).
