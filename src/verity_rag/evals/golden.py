@@ -1,7 +1,7 @@
 """The golden dataset: its record format, its checks, and a blank template (design §12.1, App. A).
 
-Labels are written by hand by the maintainer (AGENTS.md). This module only reads
-and checks them, and writes a blank template with every label field empty.
+The golden set is human-labelled data (AGENTS.md). This module only reads and
+checks the labels, and writes a blank template with every label field empty.
 """
 
 import json

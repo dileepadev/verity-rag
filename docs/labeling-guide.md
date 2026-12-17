@@ -2,9 +2,7 @@
 
 How to label the golden set (`evals/datasets/golden_v0.jsonl`) so that every label means the same thing ([design §12.1](design/05-evaluation.md#121-golden-dataset)). Consistency matters more than volume.
 
-Labels are written by hand by the maintainer, never by a coding agent ([AGENTS.md](../AGENTS.md)). The tools below help you find and check evidence; none of them writes a label.
-
-> **Draft by a coding agent (#12), for the maintainer to edit.** The rules for correct, partial and wrong answers are the maintainer's decision.
+The golden set is human-labelled data ([AGENTS.md](../AGENTS.md)). The tools below help you find and check evidence; none of them writes a label.
 
 ## Workflow
 
@@ -15,7 +13,7 @@ Labels are written by hand by the maintainer, never by a coding agent ([AGENTS.m
    - `make page DOC=employees-provident-fund-act PAGE=10` prints one page's text and the path of its page image.
 3. **Fill in the labels** described below.
 4. **Check the file:** `make check-golden FILE=.scratch/golden_v0.jsonl`. It lists every question that isn't fully labelled, every rule that's broken, and every quote it can't find on its page.
-5. **When it reports no problems,** move the file to `evals/datasets/golden_v0.jsonl` and commit it yourself, with the datasheet.
+5. **When it reports no problems,** move the file to `evals/datasets/golden_v0.jsonl` and commit it with the datasheet, as `eval(datasets): ...` and apart from any code change.
 
 ## Fields
 
@@ -28,7 +26,7 @@ Labels are written by hand by the maintainer, never by a coding agent ([AGENTS.m
 | `gold_answer` | A short answer taken from the evidence (see below). `null` when `answerable` is `false`. |
 | `evidence` | One or more `{"document", "page", "quote"}` items (see below). Empty when `answerable` is `false`. |
 | `difficulty` | `easy`, `medium` or `hard` (see below). |
-| `source` | `human` (your own), `faq-paraphrase`, `forum-paraphrase`, `synthetic` or `production`. |
+| `source` | `human` (written after reading a section), `faq-paraphrase`, `forum-paraphrase`, `synthetic` or `production`. |
 | `source_url` | The page a paraphrased question came from, or `null`. |
 | `split` | `dev` or `test`. Proposed by the template; you may change it before the first commit, never after. |
 | `dataset_version` | `v0`. |
@@ -66,7 +64,8 @@ If two categories fit, choose the one that makes the question hardest for the sy
 
 - **Short:** one or two sentences, in plain English, the way a careful reader of the law would put it.
 - **Exact numbers, with units and conditions:** "55 for men and 50 for women", not "around retirement age".
-- **Only what the evidence says.** No advice and no outside knowledge, even if you know it to be true; if the corpus is out of date (#62), the gold answer follows the corpus.
+- **Only what the evidence says.** No advice and no outside knowledge, even if you know it to be true. Every claim in the gold answer needs an evidence item; drop a detail rather than leave it unquoted.
+- **Amendments:** the gold answer follows the corpus, including its amendment Acts. Where an amendment changed a rule, follow the amendment and quote it; quote the amended Act too when the amendment only replaces words in it. If the corpus is behind the real law (#75), the gold answer still follows the corpus.
 - **False premise:** first correct the premise, then answer the real question.
 
 ## Unanswerable questions
