@@ -60,7 +60,7 @@ absolute:
   abstention_recall_min: 0.80
   false_refusal_max: 0.12
   p95_latency_s_max: 10
-  # tokens_per_query_max: set by the maintainer after the E0 baseline run
+  tokens_per_query_max: 6000  # E0 used at most 4,849 (docs/error-analysis.md)
 regression:
   baseline: evals/baseline.json  # smoke-set metrics committed on main
   max_drop: 0.03                 # no quality metric may drop more than 3 points

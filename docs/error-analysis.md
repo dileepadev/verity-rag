@@ -1,12 +1,13 @@
 # Error analysis
 
-Failures found in each major run, tagged with the categories in [design §12.6](design/05-evaluation.md#126-error-analysis), with counts kept across runs. The first entry is the parsing spot-check from #10, which came before any eval run. Every one of its findings is category P1 (parsing error).
+Failures found in each major run, tagged with the categories in [design §12.6](design/05-evaluation.md#126-error-analysis), with counts kept across runs. The first entry is the parsing spot-check from #10, which came before any eval run. Only the dev split is analysed; the test split is never used for tuning. Every one of its findings is category P1 (parsing error).
 
 ## Runs
 
 | Run | Date | What was checked | Main finding |
 | --- | --- | --- | --- |
 | Parsing spot-check (#10) | 2026-12-15 | 30 pages against their page images | No body text lost; margin notes and false tables are the main P1 problems |
+| E0 baseline, dev split (#13) | 2026-12-16 | The 15 failed questions of the 35 dev questions in golden set v0 | 8 of 15 failures come from ranking: the evidence was retrieved but ranked below the 8 chunks sent to the generator |
 
 ## Parsing spot-check (#10), 2026-12-15
 
@@ -106,3 +107,66 @@ The maintainer decided on 2026-12-16:
 
 - False tables and margin notes stay as Docling gives them in #10. E0 (#13) measures their cost first, and #69 fixes them with structure-aware chunking (#17).
 - The OCR errors are accepted for now; they affect 74 of the 665 pages.
+
+## E0 baseline, dev split (#13), 2026-12-16
+
+Run `E0-dev-f83ad01-580361df` on the 35 dev questions of golden set v0. Report: [2026-12-16-f83ad01-E0-dev.md](../evals/reports/2026-12-16-f83ad01-E0-dev.md). Settings from `configs/experiments/E0.yaml`: fixed 512-token chunks, dense retrieval with `BAAI/bge-m3` to depth 50, the top 8 chunks sent to `openai/gpt-oss-120b` with prompt `answer_v2`, and answers graded by `qwen/qwen3.8-27b` with `judge_v1`, which is not yet calibrated.
+
+### E0 method
+
+- **Sample:** all 15 dev questions with a verdict other than `yes`: 11 `no` and 4 `partial`.
+- **Check:** for each one, the question, the gold answer and evidence, the system answer, the judge's notes, and the 50 retrieved chunks with the rank of each evidence item. Each failure gets one main tag from §12.6. The report's own tag column is worked out from the numbers alone, so it can differ.
+
+### E0 summary
+
+| Tag | Meaning | Questions | Count |
+| --- | --- | --- | --- |
+| A1 | False refusal | q001, q006, q023 | 3 |
+| R2 | Ranking miss | q007, q015, q016, q045 | 4 |
+| G2 | Wrong number or condition | q004, q017, q042 | 3 |
+| A2 | Answered an unanswerable | q026, q028 | 2 |
+| V1 | Version confusion | q032, q047 | 2 |
+| none | Answer correct, judge too strict | q044 | 1 |
+| R1, P1, G1, C1 | | none | 0 |
+
+| Question | Verdict | Tag | Evidence ranks | Cause |
+| --- | --- | --- | --- | --- |
+| q001 | no | A1 | 21 | declined; the evidence was below the 8 chunks sent |
+| q004 | no | G2 (report: R1) | split across 1 and 12 | a chunk boundary cut the condition in half (see below) |
+| q006 | no | A1 | 10 | declined; the evidence was just below the 8 chunks sent |
+| q007 | partial | R2 | 30 | missed the 30-day limit for the Commissioner of Labour |
+| q015 | partial | R2 | 2, 9, 46, 46 | missed the recovery methods and penalties, which ranked 9th and 46th |
+| q016 | no | R2 | 18, 50 | said every business must pay EPF; the excluded employments ranked 18th |
+| q017 | no | G2 | 6, 6, 6, 6, 10, 43 | read the minimum age of 14 (reg 5) as an exclusion |
+| q023 | no | A1 | 16 | declined; the evidence was below the 8 chunks sent |
+| q026 | no | A2 | none | answered about nominating children to receive a member's benefit |
+| q028 | no | A2 | none | answered about EPF accounts when asked about ETF accounts |
+| q032 | no | V1 | 1 | gave the regulations' three months next to the Act's six |
+| q042 | partial | G2 | 7, 7 | left out the Minister's power to exempt a union by Order |
+| q044 | partial | none | 2 | the question asked only about pregnant workers; the judge wanted nursing mothers too |
+| q045 | no | R2 | 36, 43 | right conclusion for the wrong reason; the minimum-age sections ranked 36th and 43rd |
+| q047 | no | V1 | 4, 18, 18 | answered from the pre-2018 text (28 days); the 2018 amendment ranked 18th |
+
+### E0 findings
+
+**Ranking is the largest cause.** In 8 of the 15 failures the evidence was in the top 50 but ranked below the 8 chunks sent to the generator: the 3 false refusals, the 4 ranking misses, and q047, where the amendment that changes the answer ranked 18th. When the evidence was missing, the generator mostly declined (A1) or answered from what it had (R2). Hybrid search (#18, E3) and a reranker (#19, E4) target these.
+
+**A fixed chunk boundary split a condition (q004).** The 512-token chunker cut section 14(2) of the EPF Act after "during the five". The chunk at rank 1 starts "years immediately preceding his retirement, departure from Sri Lanka or death, as the case may be, was not liable to pay income tax", and the generator read that half-sentence as the rule: "not subject to income tax". The first half, with the exemption itself, ranked 12th. The retrieval metrics count this as R1 because no single chunk holds the whole quote. Structure-aware chunking (#17, E1) keeps sections whole.
+
+**Version confusion.** q032 gave a three-month limit from the Industrial Disputes regulations next to the six months in the Act, without saying which applies. q047 answered from the Shop and Office Employees Act as it read before 2018. The post-2008 amendments added in #62 make this more likely until the current text ranks first.
+
+**Answering a nearby question.** Both A2 failures answered a question close to the one asked: nominating children to receive a dead member's ETF benefit (q026), and EPF accounts instead of ETF accounts (q028). Abstention recall is 0.714 (5 of 7).
+
+**Misread conditions.** q017 read reg 5's minimum age of 14 as an exclusion from the EPF, while the First Schedule's list of excluded employments ranked 10th. q042 left out the Minister's power to exempt a union by Order.
+
+**The judge is too strict on q044.** The answer was correct and complete for the question asked; the judge marked it partial for leaving out nursing mothers, which the gold answer also covers. This is a case for judge calibration (#20).
+
+**Citation markers.** 7 of the 27 answers wrote citations with full-width brackets (`【S1】`) instead of `[S1]`. Nothing parses citations yet; the citation checks in Phase 2 must accept both, or the prompt must fix the format.
+
+### E0 decisions
+
+Decided on 2026-12-16, from the E0 numbers:
+
+- **Generator `max_completion_tokens`: 1,024.** E0's largest generator output was 641 tokens (p95 559, median 305), reasoning included; the longest visible answer was 242 tokens. 1,024 leaves room for longer answers without letting a runaway answer use the free plan's tokens. Set in `configs/default.yaml`.
+- **`tokens_per_query_max`: 6,000.** E0 used at most 4,849 tokens per question (p95 4,846, mean 4,466), close to the §17.5 estimate of about 6,000. The CI eval gate (#16) adds it to `evals/thresholds.yaml`.
+- **No change to the Phase 2 order.** Chunking (#17), hybrid search (#18) and reranking (#19) target the 9 failures traced to chunk boundaries and ranking.
