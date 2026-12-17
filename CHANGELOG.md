@@ -15,7 +15,7 @@ Every release also includes an **Eval results** table measured on the test split
 
 Unreleased changes go here.
 
-## [v0.1.0] - Work in progress
+## [v0.1.0] - 2026-12-17
 
 ### Added - v0.1.0
 
@@ -46,6 +46,27 @@ Unreleased changes go here.
 - Seed questions for the golden set: 40 questions (28 paraphrased from official EPF and ETF FAQs, 12 synthetic) in [evals/datasets/seed_questions.yaml](./evals/datasets/seed_questions.yaml), picked and paraphrased by a coding agent at the maintainer's request (refs #7)
 - Corpus and source registry: Sri Lanka's Labour Code, 45 English documents (665 pages), metadata only, in [corpus/sources.yaml](./corpus/sources.yaml); decision recorded in [ADR-010](./docs/adr/010-corpus-sri-lanka-labour-code.md) (refs #6)
 - Project scaffold: `uv` project with the `verity_rag` package, ruff, mypy, pytest, pre-commit, `Makefile`, `docker-compose.yml` (Postgres + pgvector), `.env.example`, the CI workflow and Dependabot (refs #4)
+
+### Eval results - v0.1.0
+
+Golden set: golden_v0 (test split, 15 questions) · Generator: `openai/gpt-oss-120b` · Judge: `qwen/qwen3.8-27b` · Eval run: 2026-12-16-f83ad01 ([report](./evals/reports/2026-12-16-f83ad01-E0-test.md))
+
+| Metric | Value | 95% CI | v1 target |
+| --- | --- | --- | --- |
+| Recall@10 | 0.562 | 0.292 to 0.817 | ≥ 0.90 |
+| MRR@10 | 0.390 | 0.148 to 0.656 | ≥ 0.70 |
+| Faithfulness | n/a | n/a | ≥ 0.90 |
+| Answer correctness | 0.567 | 0.333 to 0.800 | ≥ 0.85 |
+| Citation precision | n/a | n/a | ≥ 0.90 |
+| Abstention recall | 0.667 | 0.000 to 1.000 | ≥ 0.85 |
+| False-refusal rate | 0.000 | 0.000 to 0.000 | ≤ 0.10 |
+| Latency p95 (TTFT / full) | n/a / 35.08 s | n/a | ≤ 2 s / ≤ 8 s |
+| Tokens per query | 4,480 mean, 4,706 max | n/a | report |
+
+- This is the E0 baseline: fixed 512-token chunks, dense retrieval with `BAAI/bge-m3`, the top 8 chunks sent to the generator.
+- The test split has 15 questions (12 answerable, 3 unanswerable), so the intervals are wide.
+- Answer correctness comes from a judge that isn't calibrated yet (#20). Faithfulness and citation precision come with the Phase 2 metrics.
+- E0 doesn't stream, so there is no time to first token. Full latency includes waits for the free plan's rate limits.
 
 <!-- Release entry template:
 
