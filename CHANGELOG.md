@@ -15,7 +15,7 @@ Every release also includes an **Eval results** table measured on the test split
 
 Unreleased changes go here.
 
-## [v0.1.0] - Work in progress
+## [v0.1.0] - 2026-12-17
 
 ### Added - v0.1.0
 
@@ -35,6 +35,7 @@ Unreleased changes go here.
 - Golden set v0: 50 questions written before tuning (40 answerable, 10 unanswerable; 35 dev, 15 test) with gold answers and `(document, page, quote)` evidence, in [evals/datasets/golden_v0.jsonl](./evals/datasets/golden_v0.jsonl), and its datasheet [evals/datasets/README.md](./evals/datasets/README.md) (refs #12)
 - Post-2008 amendments: 13 amendment Acts from 2018 to 2022 (Shop and Office Employees, Maternity Benefits, Wages Boards, Employment of Women, Young Persons and Children, Minimum Wages (Indian Labour), Factories, National Minimum Wage, EPF, Termination of Employment and Industrial Disputes) in [corpus/sources.yaml](./corpus/sources.yaml), each with the effective date from the Act; a new `amends` field links an amendment to the document it changes in part without hiding that document from search (refs #62)
 - E0 baseline report on the dev split: [evals/reports/2026-12-16-f83ad01-E0-dev.md](./evals/reports/2026-12-16-f83ad01-E0-dev.md), with its error analysis in [docs/error-analysis.md](./docs/error-analysis.md); ranking causes 8 of the 15 failures (refs #13)
+- E0 report on the test split, run once for this release: [evals/reports/2026-12-16-f83ad01-E0-test.md](./evals/reports/2026-12-16-f83ad01-E0-test.md) (refs #13)
 - Token limits from the E0 baseline: the generator's `max_completion_tokens` is 1,024 and `tokens_per_query_max` is 6,000 (refs #13)
 - Eval runner v0 and report: `make eval SPLIT=dev` retrieves the top 50 chunks, answers from the top 8 and judges each golden question, saving every result as it goes so a stopped run resumes; `make report` writes a Markdown table to `evals/reports/` with Recall@5/10, MRR@10, nDCG@10, answer correctness (uncalibrated judge), abstention precision/recall/F1, false-refusal rate, latency and tokens per query, with 95% bootstrap intervals, a failure list for error analysis, and the run's commit, config hash, dataset version and model IDs, in [src/verity_rag/evals/](./src/verity_rag/evals/). The generator prompt v2 replies `NO_ANSWER` to abstain; judge prompt in [evals/judges/judge_v1.md](./evals/judges/judge_v1.md), run without reasoning to stay inside the judge's free 1,000 output tokens a minute (refs #13)
 - Judge model: a `judge` role in [configs/default.yaml](./configs/default.yaml) using `qwen/qwen3.8-27b`, a different family from the generator, with `openai/gpt-oss-120b` as the fallback; small tasks stay on `openai/gpt-oss-20b`; the design docs no longer name retired Llama models. Decision recorded in [ADR-011](./docs/adr/011-judge-and-small-task-models.md) (refs #67)
@@ -45,6 +46,27 @@ Unreleased changes go here.
 - Seed questions for the golden set: 40 questions (28 paraphrased from official EPF and ETF FAQs, 12 synthetic) in [evals/datasets/seed_questions.yaml](./evals/datasets/seed_questions.yaml), picked and paraphrased by a coding agent at the maintainer's request (refs #7)
 - Corpus and source registry: Sri Lanka's Labour Code, 45 English documents (665 pages), metadata only, in [corpus/sources.yaml](./corpus/sources.yaml); decision recorded in [ADR-010](./docs/adr/010-corpus-sri-lanka-labour-code.md) (refs #6)
 - Project scaffold: `uv` project with the `verity_rag` package, ruff, mypy, pytest, pre-commit, `Makefile`, `docker-compose.yml` (Postgres + pgvector), `.env.example`, the CI workflow and Dependabot (refs #4)
+
+### Eval results - v0.1.0
+
+Golden set: golden_v0 (test split, 15 questions) · Generator: `openai/gpt-oss-120b` · Judge: `qwen/qwen3.8-27b` · Eval run: 2026-12-16-f83ad01 ([report](./evals/reports/2026-12-16-f83ad01-E0-test.md))
+
+| Metric | Value | 95% CI | v1 target |
+| --- | --- | --- | --- |
+| Recall@10 | 0.562 | 0.292 to 0.817 | ≥ 0.90 |
+| MRR@10 | 0.390 | 0.148 to 0.656 | ≥ 0.70 |
+| Faithfulness | n/a | n/a | ≥ 0.90 |
+| Answer correctness | 0.567 | 0.333 to 0.800 | ≥ 0.85 |
+| Citation precision | n/a | n/a | ≥ 0.90 |
+| Abstention recall | 0.667 | 0.000 to 1.000 | ≥ 0.85 |
+| False-refusal rate | 0.000 | 0.000 to 0.000 | ≤ 0.10 |
+| Latency p95 (TTFT / full) | n/a / 35.08 s | n/a | ≤ 2 s / ≤ 8 s |
+| Tokens per query | 4,480 mean, 4,706 max | n/a | report |
+
+- This is the E0 baseline: fixed 512-token chunks, dense retrieval with `BAAI/bge-m3`, the top 8 chunks sent to the generator.
+- The test split has 15 questions (12 answerable, 3 unanswerable), so the intervals are wide.
+- Answer correctness comes from a judge that isn't calibrated yet (#20). Faithfulness and citation precision come with the Phase 2 metrics.
+- E0 doesn't stream, so there is no time to first token. Full latency includes waits for the free plan's rate limits.
 
 <!-- Release entry template:
 
