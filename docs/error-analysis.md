@@ -8,6 +8,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | --- | --- | --- | --- |
 | Parsing spot-check (#10) | 2026-12-15 | 30 pages against their page images | No body text lost; margin notes and false tables are the main P1 problems |
 | E0 baseline, dev split (#13) | 2026-12-16 | The 15 failed questions of the 35 dev questions in golden set v0 | 8 of 15 failures come from ranking: the evidence was retrieved but ranked below the 8 chunks sent to the generator |
+| E0 baseline, test split (#13) | 2026-12-16 | Run once on the 15 test questions for the `v0.1.0` release | Not analysed: the test split is never used for tuning |
 
 ## Parsing spot-check (#10), 2026-12-15
 
