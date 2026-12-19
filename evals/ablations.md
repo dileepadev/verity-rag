@@ -11,3 +11,4 @@ Answers: `all` dev questions, the 20-question `smoke` sample, or `none` (retriev
 | E1-clean | E1 + layout cleanup (margin notes, false tables) | none | 0.644 | 0.680 | 0.582 | 0.458 | n/a | n/a | n/a | n/a | n/a | [report](reports/2026-12-20-daeea9d-E1-clean-dev-retrieval.md) |
 | E2 | + contextual headers | none | 0.656 | 0.846 | 0.546 | 0.475 | n/a | n/a | n/a | n/a | n/a | [report](reports/2026-12-19-2d94652-E2-dev-retrieval.md) |
 | E2-clean | E2 + layout cleanup | none | 0.635 | 0.790 | 0.597 | 0.489 | n/a | n/a | n/a | n/a | n/a | [report](reports/2026-12-20-daeea9d-E2-clean-dev-retrieval.md) |
+| E3 | + keyword search + RRF (hybrid) | none | 0.662 | 0.748 | 0.446 | 0.398 | n/a | n/a | n/a | n/a | n/a | [report](reports/2026-12-20-ea45e86-E3-dev-retrieval.md) |
