@@ -6,11 +6,14 @@ from openai.types.chat import ChatCompletionMessageParam
 
 from verity_rag.evals.judge import (
     build_judge_prompt,
+    citation_pairs,
+    format_pairs,
     judge_abstention,
     judge_answer,
     parse_reply,
 )
 from verity_rag.llm import Completion, Usage
+from verity_rag.retrieval.dense import RetrievedChunk
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PROMPT = REPO_ROOT / "evals/judges/judge_v1.md"
@@ -75,3 +78,50 @@ def test_a_question_with_no_answer_is_scored_without_a_call() -> None:
     assert judge_abstention(abstained=True).verdict == "yes"
     assert judge_abstention(abstained=False).verdict == "no"
     assert judge_abstention(abstained=True).completion is None
+
+
+def test_each_sentence_is_paired_with_every_source_it_cites() -> None:
+    answer = "A man retires at 55 [S1]. A woman at 50 [S1][S3]. Ask 【S2】. Uncited end."
+
+    pairs = citation_pairs(answer)
+
+    assert [(pair.sentence, pair.label) for pair in pairs] == [
+        ("A man retires at 55", "S1"),
+        ("A woman at 50", "S1"),
+        ("A woman at 50", "S3"),
+        ("Ask", "S2"),
+    ]
+    assert citation_pairs("No citations.") == []
+    assert format_pairs(pairs[:1]) == 'P1: "A man retires at 55" cites S1'
+    assert format_pairs([]) == "(the answer cites no sources)"
+
+
+def test_judge_v2_grades_faithfulness_and_each_citation() -> None:
+    reply = '{"correct": "partial", "faithful": "no", "citations": {"P1": "yes"}, "notes": "x"}'
+    client = FakeClient(reply)
+    source = RetrievedChunk("c1", "act", "Wages Act", "Section 5", 3, 3, "Leave is ten days.", 0.1)
+
+    judgement = judge_answer(
+        client,
+        "judge",
+        REPO_ROOT / "evals/judges/judge_v2.md",
+        "How much leave?",
+        "Ten days.",
+        "Ten days [S1]. Paid [S1][S2].",
+        [source],
+    )
+
+    prompt = str(client.calls[0][1][0]["content"])
+    assert "[S1] Wages Act | Section 5 | p. 3\nLeave is ten days." in prompt
+    assert 'P3: "Paid" cites S2' in prompt
+    assert (judgement.verdict, judgement.faithful) == ("partial", "no")
+    assert [pair.label for pair in judgement.pairs] == ["S1", "S1", "S2"]
+    assert judgement.supported == ["yes", None, None]  # the judge skipped P2 and P3
+
+
+def test_judge_v1_grades_correctness_only() -> None:
+    judgement = judge_answer(
+        FakeClient('{"correct": "yes"}'), "judge", PROMPT, "q", "gold", "Ten days [S1]."
+    )
+
+    assert (judgement.verdict, judgement.faithful, judgement.pairs) == ("yes", None, [])

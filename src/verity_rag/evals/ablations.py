@@ -25,6 +25,8 @@ COLUMNS: tuple[tuple[str, tuple[str, ...], str], ...] = (
     ("MRR@10", ("MRR@10",), "share"),
     ("nDCG@10", ("nDCG@10",), "share"),
     ("Correctness", ("Answer correctness", "Answer correctness (uncalibrated judge)"), "share"),
+    ("Faithfulness", ("Faithfulness",), "share"),
+    ("Citation precision", ("Citation precision",), "share"),
     ("Abstention F1", ("Abstention F1",), "share"),
     ("False refusal", ("False-refusal rate",), "share"),
     ("Tokens/query", ("Tokens per query, mean",), "tokens"),

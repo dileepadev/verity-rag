@@ -109,6 +109,11 @@ evals:
       resamples: 1000
       confidence: 0.95
       seed: 13
+  calibration: # the judge against hand labels (docs/design.md §12.3): make calibrate
+    judge_prompt: evals/judges/judge_v2.md # adds faithfulness and citation support to v1
+    sheet: evals/judges/calibration/sheet_v2.jsonl # answers and their labels, for judge_v2
+    report: evals/judges/calibration/report_v2.md
+    target_kappa: 0.70 # "substantial" agreement on every criterion (§12.3)
   gate: # the CI eval gate (docs/design.md §12.5): make smoke
     thresholds: evals/thresholds.yaml # limits, baseline and smoke sample; a human sets the limits
     out_dir: evals/out/smoke # git-ignored: smoke.json and smoke.md, the PR comment

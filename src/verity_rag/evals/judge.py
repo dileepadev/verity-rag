@@ -1,21 +1,32 @@
-"""The answer-correctness judge (docs/design.md §12.3), not yet calibrated (#20).
+"""The LLM judge (docs/design.md §12.3): answer correctness, and from judge v2 on,
+faithfulness to the sources and the support of each citation.
 
-The prompt is a versioned file. Questions with no answer are scored without a
-call: correct when the system declined.
+The prompt is a versioned file; a v1 prompt has no `{sources}` or `{citations}`
+and grades correctness only. Each sentence of the answer is paired with every
+source it cites (`[S2]`, or `【S2】` as some answers write it), and the judge
+decides each pair: citation precision is the share it supports (§12.2).
+Questions with no answer are scored without a call: correct when the system
+declined.
 """
 
 import json
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol
+from typing import Literal, Protocol
 
 from openai.types.chat import ChatCompletionMessageParam
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from verity_rag.evals.metrics import Verdict
+from verity_rag.generation.generator import format_sources
 from verity_rag.llm import Completion
+from verity_rag.retrieval.dense import RetrievedChunk
+
+Support = Literal["yes", "no"]
+_MARKERS = re.compile(r"(?:\s*[\[【]\s*S\d+\s*[\]】])+")  # one run: [S1][S3] or 【S2】
+_LABEL = re.compile(r"S\d+")
 
 
 class CompletionClient(Protocol):
@@ -30,7 +41,17 @@ class JudgeReply(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     correct: Verdict
+    faithful: Support | None = None  # judge v2 on
+    citations: dict[str, Support] = {}  # pair id ("P1") -> supported
     notes: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class CitationPair:
+    """One sentence of an answer and one source it cites."""
+
+    sentence: str
+    label: str  # "S2"
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,13 +62,51 @@ class Judgement:
     notes: str
     completion: Completion | None
     error: str | None = None
+    faithful: Support | None = None
+    pairs: list[CitationPair] = field(default_factory=list)
+    supported: list[Support | None] = field(default_factory=list)  # one per pair
 
 
-def build_judge_prompt(template: str, question: str, gold_answer: str, system_answer: str) -> str:
+def citation_pairs(answer: str) -> list[CitationPair]:
+    """Every (sentence, cited source) pair, in order. The text before a run of markers,
+    back to the previous run, is the sentence it cites for; text after the last
+    run cites nothing and makes no pair."""
+    pairs: list[CitationPair] = []
+    start = 0
+    for markers in _MARKERS.finditer(answer):
+        sentence = answer[start : markers.start()].strip(" \t\n.;:,")
+        start = markers.end()
+        if not sentence:
+            continue
+        for label in dict.fromkeys(_LABEL.findall(markers.group(0))):
+            pairs.append(CitationPair(sentence, label))
+    return pairs
+
+
+def format_pairs(pairs: Sequence[CitationPair]) -> str:
+    """`P1: "sentence" cites S2`, one per line, or a note that there are none."""
+    if not pairs:
+        return "(the answer cites no sources)"
+    return "\n".join(
+        f'P{number}: "{pair.sentence}" cites {pair.label}'
+        for number, pair in enumerate(pairs, start=1)
+    )
+
+
+def build_judge_prompt(
+    template: str,
+    question: str,
+    gold_answer: str,
+    system_answer: str,
+    sources: str = "",
+    citations: str = "",
+) -> str:
     """Fill the prompt file. `str.replace`, not `format`: answers may contain braces."""
     return (
         template.replace("{question}", question.strip())
         .replace("{gold_answer}", gold_answer.strip())
+        .replace("{sources}", sources.strip())
+        .replace("{citations}", citations.strip())
         .replace("{system_answer}", system_answer.strip())
     )
 
@@ -67,17 +126,37 @@ def judge_answer(
     question: str,
     gold_answer: str,
     system_answer: str,
+    sources: Sequence[RetrievedChunk] = (),
 ) -> Judgement:
-    """Ask the judge role to grade one answer against the gold answer."""
+    """Ask the judge role to grade one answer against the gold answer and, with a v2
+    prompt, against the sources it was written from (labelled as the generator saw them)."""
     template = prompt_path.read_text(encoding="utf-8")
-    prompt = build_judge_prompt(template, question, gold_answer, system_answer)
+    pairs = citation_pairs(system_answer)
+    prompt = build_judge_prompt(
+        template,
+        question,
+        gold_answer,
+        system_answer,
+        format_sources(sources),
+        format_pairs(pairs),
+    )
     completion = client.complete(role, [{"role": "user", "content": prompt}])
     try:
         reply = parse_reply(completion.text)
     except (ValueError, ValidationError) as error:
         message = str(error).splitlines()[0]
         return Judgement(None, "", completion, error=f"unreadable judge reply: {message}")
-    return Judgement(reply.correct, reply.notes, completion)
+    graded = "{citations}" in template
+    return Judgement(
+        reply.correct,
+        reply.notes,
+        completion,
+        faithful=reply.faithful,
+        pairs=pairs if graded else [],
+        supported=[reply.citations.get(f"P{n}") for n in range(1, len(pairs) + 1)]
+        if graded
+        else [],
+    )
 
 
 def judge_abstention(abstained: bool) -> Judgement:

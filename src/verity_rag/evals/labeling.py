@@ -4,6 +4,7 @@ The maintainer reads the page and picks the quote; nothing here writes a label.
 """
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -12,7 +13,7 @@ import psycopg
 
 from verity_rag.ingest.embed import Embedder
 from verity_rag.ingest.layout import clean_layout
-from verity_rag.retrieval.dense import dense_search
+from verity_rag.retrieval.dense import RetrievedChunk, dense_search
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +122,22 @@ def keyword_candidates(
         {"question": question, "limit": limit, "version": index_version},
     ).fetchall()
     return [Candidate("keyword", row[0], row[1], row[2], float(row[3]), row[4]) for row in rows]
+
+
+def chunks_by_id(
+    connection: psycopg.Connection, chunk_ids: Sequence[str]
+) -> dict[str, RetrievedChunk]:
+    """The stored chunks with these ids, with their document's id and title."""
+    rows = connection.execute(
+        """
+        SELECT c.id::text, d.source_id, d.title, c.section_path, c.page_start, c.page_end,
+               c.content, NULL::float8, c.context_header
+        FROM chunks c JOIN documents d ON d.id = c.document_id
+        WHERE c.id::text = ANY(%(ids)s)
+        """,
+        {"ids": list(chunk_ids)},
+    ).fetchall()
+    return {row[0]: RetrievedChunk(*row) for row in rows}
 
 
 def dense_candidates(
