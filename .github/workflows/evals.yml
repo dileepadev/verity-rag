@@ -1,10 +1,12 @@
 name: evals
 
 # The CI eval gate (docs/design.md §12.5, §21). The job always starts, so it can be a
-# required check, and stops early when a PR changes nothing the smoke run measures.
+# required check, and stops early when a PR changes nothing the smoke run measures or
+# is still a draft: each smoke run spends a day's free LLM tokens on a share of 20 answers.
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -27,10 +29,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
+          DRAFT: ${{ github.event.pull_request.draft }}
           EVAL_DATABASE_URL: ${{ secrets.EVAL_DATABASE_URL }}
         run: |
           pattern='^(src/verity_rag/(retrieval|generation|verification|evals|llm)/|configs/|evals/(thresholds\.yaml|baseline\.json|judges/|datasets/)|\.github/workflows/evals\.yml$)'
-          if ! gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" --name-only | grep -qE "$pattern"; then
+          if [ "$DRAFT" = "true" ]; then
+            echo "Draft PR: the eval gate runs when it is marked ready for review." >> "$GITHUB_STEP_SUMMARY"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          elif ! gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" --name-only | grep -qE "$pattern"; then
             echo "No change to retrieval, generation, prompts, configs or evals: nothing to measure." >> "$GITHUB_STEP_SUMMARY"
             echo "run=false" >> "$GITHUB_OUTPUT"
           elif [ -z "$EVAL_DATABASE_URL" ]; then

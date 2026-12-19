@@ -43,7 +43,7 @@ Verity RAG is evaluation-driven: every change to the pipeline has to show its ef
    ```
 
 6. **Measure the effect**  
-   If you changed retrieval, generation, prompts, configs or eval code, run the eval gate. CI runs the same check on your pull request and posts the numbers as a comment:
+   If you changed retrieval, generation, prompts, configs or eval code, run the eval gate. CI runs the same check on your pull request once it is ready for review (not while it is a draft) and posts the numbers as a comment:
 
    ```bash
    make smoke      # retrieval on every dev question, answers on a 20-question sample
