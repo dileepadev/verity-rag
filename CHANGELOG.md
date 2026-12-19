@@ -36,6 +36,7 @@ Every release also includes an **Eval results** table measured on the test split
 - The embedding model's packages (sentence-transformers, PyTorch) move to a new `embed` dependency group, so the eval gate installs them without Docling; the CI tests skip both groups (refs #16)
 - The LLM client retries a call up to 5 times instead of 2: on the free plan one answer uses most of the generator's 8,000 tokens a minute, and Groq's `retry-after` rounds down (refs #16)
 - The index holds the chunks of several chunker configs side by side, told apart by `chunker_version` (with `+ctx` when headers are on); dense search and the labeling tools read only the configured version, and dense search sets HNSW's iterative scan so the version filter still returns `top_k` chunks (refs #17)
+- The ablation table has one table per golden set version, newest first: runs on different versions score different questions, so they can't share a table (refs #20)
 
 ## [v0.1.0] - 2026-12-17
 

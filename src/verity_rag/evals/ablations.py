@@ -7,6 +7,7 @@ answer mode (all questions, the smoke sample, or retrieval only).
 
 import re
 from collections.abc import Sequence
+from itertools import groupby
 from pathlib import Path
 from typing import Literal
 
@@ -111,23 +112,30 @@ def load_summaries(reports_dir: Path) -> list[ReportSummary]:
 
 
 def latest_rows(summaries: Sequence[ReportSummary]) -> list[ReportSummary]:
-    """Dev-split runs only; the latest per experiment and answer mode, in experiment order."""
-    latest: dict[tuple[str, Answers], ReportSummary] = {}
+    """Dev-split runs only; the latest per golden set version, experiment and answer mode.
+    Newest golden set first, then in experiment order."""
+    latest: dict[tuple[str, str, Answers], ReportSummary] = {}
     for summary in sorted(summaries, key=lambda s: s.started_at):
         if summary.split == "dev":
-            latest[(summary.experiment or "default", summary.answers)] = summary
+            key = (summary.dataset_version, summary.experiment or "default", summary.answers)
+            latest[key] = summary
     return sorted(latest.values(), key=_order)
 
 
-def _order(summary: ReportSummary) -> tuple[int, str, int]:
+def _order(summary: ReportSummary) -> tuple[int, int, str, int]:
+    version = re.fullmatch(r"v(\d+)", summary.dataset_version)
     name = summary.experiment or "default"
     number = re.match(r"E(\d+)", name)
     mode = ("all", "smoke", "none").index(summary.answers)
-    return (int(number.group(1)) if number else 1_000, name, mode)
+    return (
+        -int(version.group(1)) if version else 1,
+        int(number.group(1)) if number else 1_000,
+        name,
+        mode,
+    )
 
 
 def render_ablations(summaries: Sequence[ReportSummary]) -> str:
-    rows = latest_rows(summaries)
     lines = [
         "# Ablations",
         "",
@@ -136,22 +144,30 @@ def render_ablations(summaries: Sequence[ReportSummary]) -> str:
         "[reports/](reports/); each report has the run's 95% intervals and metadata.",
         "",
         "Answers: `all` dev questions, the 20-question `smoke` sample, or `none` (retrieval "
-        "only, no LLM calls). Retrieval metrics always cover every dev question.",
-        "",
-        "| Exp | Change | Answers | "
-        + " | ".join(header for header, _, _ in COLUMNS)
-        + " | Report |",
-        "| " + " | ".join(["---"] * (len(COLUMNS) + 4)) + " |",
+        "only, no LLM calls). Retrieval metrics always cover every dev question. Each golden "
+        "set version has its own table, newest first: runs on different versions score "
+        "different questions, so they can't be compared.",
     ]
-    for summary in rows:
-        values = [_cell(summary, names, unit) for _, names, unit in COLUMNS]
-        lines.append(
-            f"| {summary.experiment or 'default'} | {summary.description or ''} | "
-            f"{summary.answers} | "
-            + " | ".join(values)
-            + f" | [report](reports/{summary.report}) |"
-        )
+    for version, rows in groupby(latest_rows(summaries), key=lambda s: s.dataset_version):
+        lines += [
+            "",
+            f"## Golden set {version}",
+            "",
+            "| Exp | Change | Answers | "
+            + " | ".join(header for header, _, _ in COLUMNS)
+            + " | Report |",
+            "| " + " | ".join(["---"] * (len(COLUMNS) + 4)) + " |",
+        ]
+        lines += [_row(summary) for summary in rows]
     return "\n".join(lines) + "\n"
+
+
+def _row(summary: ReportSummary) -> str:
+    values = [_cell(summary, names, unit) for _, names, unit in COLUMNS]
+    return (
+        f"| {summary.experiment or 'default'} | {summary.description or ''} | "
+        f"{summary.answers} | " + " | ".join(values) + f" | [report](reports/{summary.report}) |"
+    )
 
 
 def _cell(summary: ReportSummary, names: Sequence[str], unit: str) -> str:
