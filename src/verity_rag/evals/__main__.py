@@ -175,7 +175,8 @@ def _eval(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     from verity_rag.ingest.embed import SentenceTransformerEmbedder
     from verity_rag.llm import LLMClient
     from verity_rag.retrieval.dense import RetrievedChunk
-    from verity_rag.retrieval.search import search
+    from verity_rag.retrieval.rerank import CrossEncoderReranker
+    from verity_rag.retrieval.search import retrieve
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     path = Path(args.golden) if args.golden else root / settings.evals.golden.path
@@ -206,14 +207,14 @@ def _eval(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     )
     generate_ids = set() if args.retrieval_only else smoke_ids
     embedder = SentenceTransformerEmbedder(settings.embedding)
-    version = settings.chunking.index_version
+    reranker = CrossEncoderReranker(settings.rerank) if settings.rerank.enabled else None
     with connect() as connection:
 
-        def retrieve(question: str, depth: int) -> list[RetrievedChunk]:
-            return search(connection, embedder, question, depth, settings.retrieval, version)
+        def search(question: str, depth: int) -> list[RetrievedChunk]:
+            return retrieve(connection, embedder, question, depth, settings, reranker)
 
         client: CompletionClient = NoLLM() if args.retrieval_only else LLMClient(settings.llm)
-        run_dir = run_eval(split, settings, root, meta, retrieve, client, generate_ids)
+        run_dir = run_eval(split, settings, root, meta, search, client, generate_ids)
     sys.stdout.write(f"Run finished: {run_dir}\nThen: make report\n")
     return 0
 

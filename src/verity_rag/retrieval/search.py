@@ -1,15 +1,36 @@
 """Retrieval with the configured mode (design §8.5): dense only (E0-E2), or hybrid
 (E3): the dense and keyword lists, each `candidates` deep, merged by Reciprocal
-Rank Fusion (Appendix E), which needs no score normalisation."""
+Rank Fusion (Appendix E), which needs no score normalisation. With a reranker
+(E4), the top `rerank.depth` are then reordered by the cross-encoder."""
 
 from collections.abc import Sequence
 
 import psycopg
 
-from verity_rag.config import RetrievalConfig
+from verity_rag.config import RetrievalConfig, Settings
 from verity_rag.ingest.embed import Embedder
 from verity_rag.retrieval.dense import RetrievedChunk, dense_search
 from verity_rag.retrieval.keyword import keyword_search
+from verity_rag.retrieval.rerank import Reranker, rerank
+
+
+def retrieve(
+    connection: psycopg.Connection,
+    embedder: Embedder,
+    question: str,
+    top_k: int,
+    settings: Settings,
+    reranker: Reranker | None = None,
+) -> list[RetrievedChunk]:
+    """The `top_k` chunks for the question: searched, then reranked if a reranker is
+    given (at least `rerank.depth` are searched for it to choose from)."""
+    depth = max(top_k, settings.rerank.depth) if reranker else top_k
+    chunks = search(
+        connection, embedder, question, depth, settings.retrieval, settings.chunking.index_version
+    )
+    if reranker is not None:
+        chunks = rerank(reranker, question, chunks, settings.rerank.depth)
+    return chunks[:top_k]
 
 
 def search(

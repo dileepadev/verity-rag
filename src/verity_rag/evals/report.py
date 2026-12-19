@@ -181,7 +181,18 @@ def metric_rows(results: Sequence[QuestionResult], config: RunConfig) -> list[Ro
     ]
     seconds = latencies(generated)
     tokens = generator_tokens(generated)
+    searched = [r.retrieval_seconds for r in results]
     rows += [
+        Row(
+            "Retrieval latency p50",
+            Interval(percentile(searched, 50), None, None, len(searched)),
+            "seconds",
+        ),
+        Row(
+            "Retrieval latency p95",
+            Interval(percentile(searched, 95), None, None, len(searched)),
+            "seconds",
+        ),
         Row("Latency p50", Interval(percentile(seconds, 50), None, None, len(seconds)), "seconds"),
         Row("Latency p95", Interval(percentile(seconds, 95), None, None, len(seconds)), "seconds"),
         Row("Tokens per query, mean", Interval(mean(tokens), None, None, len(tokens)), "tokens"),
