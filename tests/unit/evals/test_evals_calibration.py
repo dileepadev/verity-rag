@@ -11,8 +11,9 @@ from verity_rag.evals.calibration import (
     render_calibration,
     sheet_items,
 )
-from verity_rag.evals.judge import CitationPair, Judgement
+from verity_rag.evals.judge import Judgement
 from verity_rag.evals.run import QuestionResult, RetrievedRecord, RunMeta
+from verity_rag.generation.citations import CitationPair
 from verity_rag.retrieval.dense import RetrievedChunk
 
 META = RunMeta.model_construct(run_id="E0-dev-a1b2c3d-12345678")

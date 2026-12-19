@@ -87,7 +87,10 @@ def test_e0_spells_out_every_pipeline_setting() -> None:
         "embedding",
         "retrieval",
         "rerank",
+        "context",
+        "abstention",
         "generation",
+        "verification",
     }
     assert e0["chunking"].keys() == ChunkingConfig.model_fields.keys()
     assert e0["retrieval"].keys() == RetrievalConfig.model_fields.keys()

@@ -79,10 +79,26 @@ rerank:
   max_length: 1024 # tokens per question + chunk pair: a 512-token chunk and its header fit
   device: cpu
 
+context: # how retrieved chunks become the generator's sources (§8.5 step 7)
+  assemble: false # #21: merge adjacent chunks, fit the budget, strongest first and last
+  budget_tokens: 6000
+
+abstention: # gate 1 (§8.7): decline before generation when the reranked chunks look weak
+  enabled: false # needs rerank; the maintainer picks the thresholds from the E8 sweep
+  top_score_min: 0.0 # τ₁: the best rerank score must reach it
+  passage_score_min: 0.0 # τ₂
+  min_passages: 2 # chunks sent to the generator at τ₂ or above
+
 generation:
   role: generator # a role in llm.roles
   prompt: src/verity_rag/generation/prompts/answer_v2.md
   no_answer: NO_ANSWER # the exact reply that means the model abstained (§8.7 gate 2)
+
+verification: # gate 3 (§8.7): a small model checks each cited sentence after generation
+  enabled: false
+  role: small # a role in llm.roles
+  prompt: src/verity_rag/verification/prompts/verify_v1.md
+  max_unsupported: 0.3 # more than 30% of pairs unsupported: the answer becomes an abstention
 
 evals:
   golden:
@@ -109,6 +125,9 @@ evals:
       resamples: 1000
       confidence: 0.95
       seed: 13
+  sweep: # gate 1 thresholds replayed on a run with the reranker on (§8.7, E8): make sweep
+    step: 0.05
+    max_false_refusal: 0.10 # §8.7: "pick the point that meets false refusals <= 10%"
   calibration: # the judge against hand labels (docs/design.md §12.3): make calibrate
     judge_prompt: evals/judges/judge_v2.md # adds faithfulness and citation support to v1
     sheet: evals/judges/calibration/sheet_v2.jsonl # answers and their labels, for judge_v2

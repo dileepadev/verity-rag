@@ -114,6 +114,10 @@ def _parser() -> argparse.ArgumentParser:
         "calibrate", help="judge the labelled answers and report Cohen's kappa"
     )
     calibrate_cmd.set_defaults(run=_calibrate)
+
+    sweep_cmd = commands.add_parser("sweep", help="replay gate 1 thresholds on a run (E8)")
+    sweep_cmd.add_argument("run_dir", nargs="?", help="default: the latest dev run")
+    sweep_cmd.set_defaults(run=_sweep)
     return parser
 
 
@@ -226,7 +230,11 @@ def _eval(args: argparse.Namespace, settings: Settings, root: Path) -> int:
             return retrieve(connection, embedder, question, depth, settings, reranker)
 
         client: CompletionClient = NoLLM() if args.retrieval_only else LLMClient(settings.llm)
-        run_dir = run_eval(split, settings, root, meta, search, client, generate_ids)
+
+        def count_tokens(text: str) -> int:
+            return len(embedder.encode(text))
+
+        run_dir = run_eval(split, settings, root, meta, search, client, generate_ids, count_tokens)
     sys.stdout.write(f"Run finished: {run_dir}\nThen: make report\n")
     return 0
 
@@ -381,6 +389,50 @@ def _calibrate(args: argparse.Namespace, settings: Settings, root: Path) -> int:
         config.target_kappa,
     )
     (root / config.report).write_text(report, encoding="utf-8")
+    sys.stdout.write(report)
+    return 0
+
+
+def _sweep(args: argparse.Namespace, settings: Settings, root: Path) -> int:
+    from verity_rag.evals.charts import scatter_svg
+    from verity_rag.evals.report import report_name
+    from verity_rag.evals.run import load_meta, load_results
+    from verity_rag.evals.sweep import candidates, grid, render_sweep, sweep
+
+    config, run_config = settings.evals.sweep, settings.evals.run
+    run_dir = Path(args.run_dir) if args.run_dir else _latest_run(root / run_config.out_dir, "dev")
+    if run_dir is None:
+        sys.stderr.write("No dev runs yet: make eval E=E8\n")
+        return 2
+    meta = load_meta(run_dir)
+    try:
+        points = sweep(
+            load_results(run_dir),
+            grid(config.step),
+            settings.abstention.min_passages,
+            meta.generator_top_k,
+        )
+    except ValueError as error:
+        sys.stderr.write(f"{error}\n")
+        return 2
+    best = candidates(points, config.max_false_refusal)[:1]
+    chart = scatter_svg(
+        [
+            (p.recall, p.precision)
+            for p in points
+            if p.recall is not None and p.precision is not None
+        ],
+        title="Abstention: precision against recall, gate 1 on a grid",
+        x_label="Abstention recall",
+        y_label="Abstention precision",
+        highlight=[(p.recall or 0.0, p.precision or 0.0) for p in best],
+    )
+    stem = report_name(meta).removesuffix(".md") + "-sweep"
+    reports = root / run_config.reports_dir
+    reports.mkdir(parents=True, exist_ok=True)
+    (reports / f"{stem}.svg").write_text(chart, encoding="utf-8")
+    report = render_sweep(points, meta.run_id, config.max_false_refusal, f"{stem}.svg")
+    (reports / f"{stem}.md").write_text(report, encoding="utf-8")
     sys.stdout.write(report)
     return 0
 

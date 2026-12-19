@@ -6,12 +6,11 @@ from openai.types.chat import ChatCompletionMessageParam
 
 from verity_rag.evals.judge import (
     build_judge_prompt,
-    citation_pairs,
-    format_pairs,
     judge_abstention,
     judge_answer,
     parse_reply,
 )
+from verity_rag.generation.citations import citation_pairs, format_pairs
 from verity_rag.llm import Completion, Usage
 from verity_rag.retrieval.dense import RetrievedChunk
 
