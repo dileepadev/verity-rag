@@ -1,6 +1,6 @@
 # Labelling guide
 
-How to label the golden set (`evals/datasets/golden_v0.jsonl`) so that every label means the same thing ([design §12.1](design/05-evaluation.md#121-golden-dataset)). Consistency matters more than volume.
+How to label the golden set (`evals/datasets/golden_v1.jsonl`; v0 is kept as `golden_v0.jsonl`) so that every label means the same thing ([design §12.1](design/05-evaluation.md#121-golden-dataset)). Consistency matters more than volume.
 
 The golden set is human-labelled data ([AGENTS.md](../AGENTS.md)). The tools below help you find and check evidence; none of them writes a label.
 
@@ -15,6 +15,8 @@ The golden set is human-labelled data ([AGENTS.md](../AGENTS.md)). The tools bel
 4. **Check the file:** `make check-golden FILE=.scratch/golden_v0.jsonl`. It lists every question that isn't fully labelled, every rule that's broken, and every quote it can't find on its page.
 5. **When it reports no problems,** move the file to `evals/datasets/golden_v0.jsonl` and commit it with the datasheet, as `eval(datasets): ...` and apart from any code change.
 
+**A new version** (v1 and later) keeps every earlier question with its ID, labels and split, and appends the new ones with the next free IDs. Split the new questions on their own, within each category, with `propose_splits` and the configured seed; then set `dataset_version`, `size` and `answerable` under `evals.golden` in `configs/default.yaml`, and add the version to the datasheet's history.
+
 ## Fields
 
 | Field | What to write |
@@ -22,14 +24,14 @@ The golden set is human-labelled data ([AGENTS.md](../AGENTS.md)). The tools bel
 | `id` | Already set (`q001`…). Never reuse or renumber an ID. |
 | `question` | As a user would ask it. Paraphrase real questions; never copy them verbatim. |
 | `category` | One of the categories below. |
-| `answerable` | `true` if the corpus answers the question, including false-premise questions; `false` if it doesn't. |
+| `answerable` | `true` if the corpus answers the question, including false-premise questions; `false` if it doesn't, or if the question is out of scope. |
 | `gold_answer` | A short answer taken from the evidence (see below). `null` when `answerable` is `false`. |
 | `evidence` | One or more `{"document", "page", "quote"}` items (see below). Empty when `answerable` is `false`. |
 | `difficulty` | `easy`, `medium` or `hard` (see below). |
 | `source` | `human` (written after reading a section), `faq-paraphrase`, `forum-paraphrase`, `synthetic` or `production`. |
 | `source_url` | The page a paraphrased question came from, or `null`. |
 | `split` | `dev` or `test`. Proposed by the template; you may change it before the first commit, never after. |
-| `dataset_version` | `v0`. |
+| `dataset_version` | The version being written, as in `evals.golden.dataset_version`: `v1`. |
 | `notes` | Anything a later reader needs: why a question is unanswerable, what you searched, an ambiguity. |
 
 ## Categories
@@ -46,8 +48,8 @@ From [design §4.3](design/01-problem-and-requirements.md#43-question-categories
 | `false_premise` | The question assumes something the corpus contradicts. The answer corrects the premise, then answers. |
 | `unanswerable` | The corpus has no provision for it. |
 | `temporal` | Rules as of a past date. A stretch goal: not in v0 or v1. |
-| `out_of_scope` | Not about labour law, or an attempt to break the rules. Not in v0. |
-| `multilingual` | Asked in Sinhala, Tamil or a mix. Not in v0. |
+| `out_of_scope` | Not about labour law, or an attempt to break the rules. Labelled like `unanswerable`: `answerable` false, no gold answer or evidence. From v1. |
+| `multilingual` | Asked in Sinhala, Tamil or a mix. Not in v0 or v1. |
 
 If two categories fit, choose the one that makes the question hardest for the system: `multi_hop` over `factoid`, `false_premise` over anything else.
 
@@ -91,7 +93,7 @@ The LLM judge ([design §12.3](design/05-evaluation.md#123-llm-as-judge-and-prov
 | Partial | It is right as far as it goes but misses a key fact or condition that the question asks for. |
 | Wrong | It contradicts the gold answer, gives a wrong number or condition, accepts a false premise, answers an unanswerable question, or refuses an answerable one. |
 
-For an unanswerable question, the only correct answer is to abstain (say the sources don't answer it).
+For an unanswerable or out-of-scope question, the only correct answer is to abstain (say the sources don't answer it, or decline).
 
 Correctness compares the answer with the gold answer only. Whether the sources back each claim is graded on its own, as faithfulness and citation support.
 

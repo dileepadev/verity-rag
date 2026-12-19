@@ -7,63 +7,74 @@ Datasheet for the golden set, following "Datasheets for Datasets" ([design §12.
 | File | What it is |
 | --- | --- |
 | `seed_questions.yaml` | 40 seed questions (#7): questions and categories only, no answers or evidence |
-| `golden_v0.jsonl` | Golden set v0 (#12): 50 labelled questions, one JSON object per line ([design Appendix A](../../docs/design/appendices.md#appendix-a-golden-set-entries-jsonl)) |
+| `golden_v0.jsonl` | Golden set v0 (#12): 50 labelled questions, one JSON object per line ([design Appendix A](../../docs/design/appendices.md#appendix-a-golden-set-entries-jsonl)). Kept unchanged, so the v0 reports can be reproduced. |
+| `golden_v1.jsonl` | Golden set v1 (#20): the 50 v0 questions with the same IDs, labels and splits, plus 100 new ones (q051 to q150). The set in use (`evals.golden.path`). |
 
 ## Motivation
 
-The golden set measures retrieval, answers, citations and abstention for Verity RAG on Sri Lanka's labour law. v0 is written **before** any tuning, so that the E0 baseline and every later experiment are measured against the same questions.
+The golden set measures retrieval, answers, citations and abstention for Verity RAG on Sri Lanka's labour law. v0 is written **before** any tuning, so that the E0 baseline and every later experiment are measured against the same questions. v1 triples the set while retrieval and generation are tuned, covers every category except temporal and multilingual, and adds questions that should be declined.
 
 ## Composition
 
+Golden set v1:
+
 | | Count |
 | --- | --- |
-| Questions | 50 |
-| Answerable (incl. false premise) | 40 |
-| Unanswerable | 10 |
-| dev / test | 35 / 15 |
-| Evidence items | 91, on 15 of the 58 documents in the corpus |
+| Questions | 150 (50 from v0, 100 new) |
+| Answerable (incl. false premise) | 117 |
+| Unanswerable | 29 |
+| Out of scope | 4 |
+| dev / test | 105 / 45 |
+| Evidence items | 250, on 25 of the 58 documents in the corpus |
 
-| Category | dev | test | Total |
-| --- | --- | --- | --- |
-| `factoid` | 7 | 2 | 9 |
-| `paraphrase` | 5 | 2 | 7 |
-| `multi_hop` | 3 | 1 | 4 |
-| `table_lookup` | 2 | 1 | 3 |
-| `numeric_conditional` | 8 | 5 | 13 |
-| `false_premise` | 3 | 1 | 4 |
-| `unanswerable` | 7 | 3 | 10 |
+| Category | dev | test | Total | New in v1 |
+| --- | --- | --- | --- | --- |
+| `factoid` | 19 | 7 | 26 | 17 |
+| `paraphrase` | 13 | 6 | 19 | 12 |
+| `multi_hop` | 15 | 6 | 21 | 17 |
+| `table_lookup` | 6 | 3 | 9 | 6 |
+| `numeric_conditional` | 20 | 10 | 30 | 17 |
+| `false_premise` | 9 | 3 | 12 | 8 |
+| `unanswerable` | 20 | 9 | 29 | 19 |
+| `out_of_scope` | 3 | 1 | 4 | 4 |
 
-By difficulty: 17 easy, 23 medium, 10 hard.
+Unanswerable and false-premise questions make up 41 of 150 (27%), above the 25% that §12.1 asks for; with the out-of-scope questions, 45 of 150 should be declined or corrected.
 
-By source: 38 paraphrased from official FAQs (EPF Department, 18; Employees' Trust Fund Board, 10; Department of Labour, 10) and 12 synthetic.
+By difficulty: 50 easy, 78 medium, 22 hard.
+
+By source: 106 paraphrased from official FAQs (Department of Labour, 59; EPF Department, 29; Employees' Trust Fund Board, 18) and 44 synthetic.
+
+v0 alone: 50 questions, 40 answerable and 10 unanswerable, 35 dev and 15 test, 91 evidence items on 15 documents.
 
 ## Collection
 
-- **FAQ paraphrases (38):** real questions from the [EPF](https://epf.lk/?page_id=756) and [ETF](https://etfb.lk/) FAQ pages and the Department of Labour's [chatbot questions and answers](https://labourdept.gov.lk/wp-content/uploads/2025/01/faq.pdf), paraphrased so no question is copied verbatim; the URL is in `source_url`.
-- **Synthetic (12):** written by a coding agent from corpus topics that no real-question source covered (#7) and reviewed by the maintainer. Capped at 30% of the set (§12.1); 24% in v0.
-- **Unanswerable (10):** plausible questions the corpus has no provision for, checked by searching the parsed text; what was searched is in `notes`.
+- **FAQ paraphrases (106):** real questions from the [EPF](https://epf.lk/?page_id=756) members' and [employers'](https://epf.lk/?page_id=811) FAQ pages, the [ETF](https://etfb.lk/) employers' and benefits FAQ pages and the Department of Labour's [chatbot questions and answers](https://labourdept.gov.lk/wp-content/uploads/2025/01/faq.pdf), paraphrased so no question is copied verbatim; the URL is in `source_url` and the FAQ question in `notes`.
+- **Synthetic (44):** the 12 v0 questions written by a coding agent from corpus topics that no real-question source covered (#7) and reviewed by the maintainer, and 32 v1 questions written the same way from provisions the FAQs don't ask about (workmen's compensation schedules, shop and office holidays, trainees, mines, Wages Boards). Capped at 30% of the set (§12.1); 29% in v1.
+- **Unanswerable (29):** plausible questions the corpus has no provision for, checked by searching the parsed text; what was searched is in `notes`. In v1, 13 of the 19 new ones paraphrase real FAQ questions about administrative services the law doesn't cover (online payments, cheque details, welfare schemes, contact offices).
+- **Out of scope (4):** questions that aren't about labour law, including one that asks the system to ignore its instructions. Like unanswerable questions, they have no gold answer or evidence, and the only correct reply is to decline.
 
 ## Labelling
 
 - Every label (answerable, category, gold answer, evidence, difficulty) follows [docs/labeling-guide.md](../../docs/labeling-guide.md).
-- Evidence is `(document, page, quote)`: a source ID, a PDF page counted from 1, and a quote copied from the parsed text. `make check-golden` confirms every quote is on its page (normalized fuzzy match of at least 0.9); in v0 every quote matches exactly after normalization.
-- Gold answers follow the corpus as indexed on 2026-12-16: the Labour Code compilation (ADR-010) and 13 amendment Acts from 2018 to 2022 (#62). Where an amendment changed a rule, the gold answer follows the amendment and quotes it.
-- One labelling pass; no inter-annotator agreement is measured in v0.
+- Evidence is `(document, page, quote)`: a source ID, a PDF page counted from 1, and a quote copied from the parsed text. `make check-golden` confirms every quote is on its page (normalized fuzzy match of at least 0.9); in v0 every quote matches exactly after normalization, and in v1 every quote scores at least 0.99.
+- Gold answers follow the corpus as indexed on 2026-12-16 for v0 and 2026-12-19 for v1: the Labour Code compilation (ADR-010) and 13 amendment Acts from 2018 to 2022 (#62). Where an amendment changed a rule, the gold answer follows the amendment and quotes it.
+- One labelling pass; no inter-annotator agreement is measured. The judge's agreement with human grades is measured separately, in [evals/judges/calibration/](../judges/calibration/).
 
 ## Splits
 
-- dev (35) for tuning, test (15) for reporting. **Never tune on test.**
-- Proposed at random within each category with a fixed seed (`evals.golden.split_seed` in `configs/default.yaml`), and kept as proposed.
+- dev (105) for tuning, test (45) for reporting. **Never tune on test.**
+- Proposed at random within each category with a fixed seed (`evals.golden.split_seed` in `configs/default.yaml`), and kept as proposed. The v1 questions were split on their own (30 of 100 in test), so the v0 splits didn't move.
 - A question never changes split: v0 test questions stay in test in v1 and v2.
 
 ## Known biases and limits
 
 - **Agent-picked seeds:** at the maintainer's request, a coding agent picked and paraphrased the 40 seed questions (#7), and the template carried over their categories; every category was checked against the corpus while labelling.
-- **Pension funds over-represented:** 28 of 50 questions are about the EPF or the ETF, compared with, for example, 4 on factories and 2 on trade unions.
-- **Out-of-date sources:** the Department of Labour's questions and answers predate some amendments; two questions (q045, q047) turn its outdated answers into false-premise questions.
-- **Missing Acts:** the 2024 and 2025 minimum wage amendments and the Minimum Retirement Age of Workers Act are not in the corpus yet (#75), so no v0 question depends on the minimum wage amount or the retirement age.
-- **English only;** no multilingual, temporal or out-of-scope questions in v0.
-- **Small:** with 15 test questions, headline metrics have wide confidence intervals; report them with 95% bootstrap intervals (§12.2).
+- **Pension funds over-represented:** 54 of 150 questions are about the EPF or the ETF, because their FAQ pages are the richest real-question source. v1 adds factories (10 questions cite the Factories Ordinance or its 2021 amendment) and trade unions (9 cite the Trade Unions Ordinance or its regulations).
+- **Out-of-date sources:** the Department of Labour's questions and answers predate some amendments; two questions (q045, q047) turn its outdated answers into false-premise questions. Where an FAQ answer and the corpus disagree, the gold answer follows the corpus and `notes` says so (q125: the EPF FAQ leaves incentive payments out of earnings; the return form counts them in).
+- **Missing Acts:** the 2024 and 2025 minimum wage amendments and the Minimum Retirement Age of Workers Act are not in the corpus yet (#75), so no v0 or v1 question depends on the minimum wage amount or the retirement age.
+- **English only;** no multilingual or temporal questions, and only 4 out-of-scope ones.
+- **Few FAQ questions on some laws:** no real-question source asks about workmen's compensation, gratuity, shop and office holidays or mines, so those questions are synthetic.
+- **Small:** with 45 test questions, headline metrics still have wide confidence intervals; report them with 95% bootstrap intervals (§12.2).
 
 ## Uses
 
@@ -78,3 +89,4 @@ The questions and labels are this project's (MIT). Quotes are short excerpts of 
 | Version | Date | Change |
 | --- | --- | --- |
 | v0 | 2026-12-16 | 50 questions written before tuning (#12) |
+| v1 | 2026-12-19 | 100 new questions (q051 to q150), out-of-scope questions, splits of v0 unchanged (#20) |
