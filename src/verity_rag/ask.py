@@ -54,7 +54,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     settings = load_settings(root / DEFAULT_CONFIG_PATH, experiment)
     embedder = SentenceTransformerEmbedder(settings.embedding)
     with connect() as connection:
-        chunks = dense_search(connection, embedder, args.question, settings.retrieval.dense_top_k)
+        chunks = dense_search(
+            connection,
+            embedder,
+            args.question,
+            settings.retrieval.dense_top_k,
+            settings.chunking.index_version,
+        )
     if not chunks:
         sys.stderr.write("The index is empty: run make migrate and make ingest first.\n")
         return 1

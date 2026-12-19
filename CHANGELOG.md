@@ -19,11 +19,14 @@ Every release also includes an **Eval results** table measured on the test split
 - CI eval gate, CI half: the `evals` workflow runs the smoke set on pull requests that change retrieval, generation, prompts, configs or evals, against the hosted index on Supabase with the read-only role `verity_rag_eval` (migration `0002`), compares it with the base branch's baseline, posts a sticky PR comment and fails on a breach; it caches LLM calls and the embedding model (refs #16)
 - [docs/runbook.md](./docs/runbook.md): the hosted eval index, its roles and secrets, and the gate's token budget (refs #16)
 - Ablation table: `make report` also writes a JSON summary next to each report, and `make ablations` builds [evals/ablations.md](./evals/ablations.md) from the dev-split summaries, one row per experiment; `make eval RETRIEVAL=1` measures retrieval only, with no LLM calls; experiment configs carry a `description` (refs #17)
+- Structure-aware chunking (`chunking.strategy: structure`, experiment E1): a chunk starts at a numbered section; short sections in the same part are merged up to `min_tokens`, long ones are split at sentence ends with overlap, and tables stay whole or are split by rows with the header row repeated (refs #17)
+- Contextual headers (`chunking.contextual_headers`, experiment E2): a header built from the document title, effective date and section path, with no LLM call, is prepended before embedding and stored in `context_header`, which the keyword index includes (refs #17)
 
 ### Changed - Unreleased
 
 - The embedding model's packages (sentence-transformers, PyTorch) move to a new `embed` dependency group, so the eval gate installs them without Docling; the CI tests skip both groups (refs #16)
 - The LLM client retries a call up to 5 times instead of 2: on the free plan one answer uses most of the generator's 8,000 tokens a minute, and Groq's `retry-after` rounds down (refs #16)
+- The index holds the chunks of several chunker configs side by side, told apart by `chunker_version` (with `+ctx` when headers are on); dense search and the labeling tools read only the configured version, and dense search sets HNSW's iterative scan so the version filter still returns `top_k` chunks (refs #17)
 
 ## [v0.1.0] - 2026-12-17
 

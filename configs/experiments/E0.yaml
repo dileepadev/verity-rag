@@ -6,6 +6,8 @@ chunking:
   strategy: fixed
   max_tokens: 512
   overlap_tokens: 0
+  min_tokens: 0
+  contextual_headers: false
   chunker_version: fixed-512-v1
 
 embedding:

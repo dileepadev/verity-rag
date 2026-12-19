@@ -170,7 +170,7 @@ def build_meta(
         dataset_sha256=dataset_hash,
         models={role: settings.llm.roles[role].model for role in sorted(roles)},
         embedding_model=settings.embedding.model,
-        chunker_version=settings.chunking.chunker_version,
+        chunker_version=settings.chunking.index_version,
         retrieval_depth=run_config.retrieval_depth,
         generator_top_k=settings.retrieval.dense_top_k,
         question_count=len(records),

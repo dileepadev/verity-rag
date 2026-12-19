@@ -158,8 +158,9 @@ def _find(args: argparse.Namespace, settings: Settings, root: Path) -> int:
 
     embedder = SentenceTransformerEmbedder(settings.embedding)
     with connect() as connection:
-        keyword = keyword_candidates(connection, args.question, args.limit)
-        dense = dense_candidates(connection, embedder, args.question, args.limit)
+        version = settings.chunking.index_version
+        keyword = keyword_candidates(connection, args.question, args.limit, version)
+        dense = dense_candidates(connection, embedder, args.question, args.limit, version)
     sys.stdout.write(_format_candidates(keyword, dense))
     return 0
 
@@ -200,10 +201,11 @@ def _eval(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     )
     generate_ids = set() if args.retrieval_only else smoke_ids
     embedder = SentenceTransformerEmbedder(settings.embedding)
+    version = settings.chunking.index_version
     with connect() as connection:
 
         def retrieve(question: str, depth: int) -> list[RetrievedChunk]:
-            return dense_search(connection, embedder, question, depth)
+            return dense_search(connection, embedder, question, depth, version)
 
         client: CompletionClient = NoLLM() if args.retrieval_only else LLMClient(settings.llm)
         run_dir = run_eval(split, settings, root, meta, retrieve, client, generate_ids)

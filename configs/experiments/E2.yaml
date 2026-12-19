@@ -1,0 +1,26 @@
+# E2 (docs/design.md §12.4): E1 + contextual headers. Each chunk gets a header line
+# (document title, effective date, heading path, section number), prepended before
+# embedding and indexed for keyword search. Merged over default.yaml.
+description: + contextual headers
+chunking:
+  strategy: structure
+  max_tokens: 512
+  overlap_tokens: 64
+  min_tokens: 300
+  contextual_headers: true
+  chunker_version: structure-512-v1 # stored as structure-512-v1+ctx
+
+embedding:
+  model: BAAI/bge-m3
+  dimensions: 1024
+  batch_size: 16
+  device: cpu
+
+retrieval:
+  mode: dense
+  dense_top_k: 8
+
+generation:
+  role: generator
+  prompt: src/verity_rag/generation/prompts/answer_v2.md
+  no_answer: NO_ANSWER
