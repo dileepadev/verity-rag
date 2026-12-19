@@ -149,9 +149,7 @@ class Check:
     reason: str = ""
 
 
-def check_absolute(
-    metrics: Mapping[str, float | None], limits: Mapping[str, float]
-) -> list[Check]:
+def check_absolute(metrics: Mapping[str, float | None], limits: Mapping[str, float]) -> list[Check]:
     """`recall_at_10_min: 0.88` checks `recall_at_10 >= 0.88`; `_max` checks `<=`."""
     checks = []
     for name, limit in limits.items():

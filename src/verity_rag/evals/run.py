@@ -218,9 +218,8 @@ def run_eval(
             result = evaluate_question(record, settings, root, retrieve, client, answer)
             results.write(result.model_dump_json() + "\n")
             results.flush()
-            logger.info(
-                "%d/%d %s: %s", position, len(todo), record.id, result.verdict or "no verdict"
-            )
+            outcome = result.verdict or ("no verdict" if answer else "retrieval only")
+            logger.info("%d/%d %s: %s", position, len(todo), record.id, outcome)
     return run_dir
 
 
