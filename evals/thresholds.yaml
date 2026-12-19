@@ -1,0 +1,16 @@
+# The CI eval gate's limits (docs/design.md §12.5, Appendix C). A human chooses
+# every value here (AGENTS.md); never weaken one without an ADR.
+#
+# absolute: `[metric]_min` fails a run below the value, `[metric]_max` above it.
+# The metric names are the keys of `smoke.json` (make smoke). Retrieval and
+# abstention limits first; judge-based limits after calibration (#20).
+absolute:
+  tokens_per_query_max: 6000 # E0 used at most 4,849 tokens per dev question (#13)
+
+regression:
+  baseline: evals/baseline.json # smoke-run metrics committed on main (make smoke baseline)
+
+smoke:
+  size: 20 # dev questions that get an answer; retrieval metrics use all of dev
+  stratify_by: category
+  seed: 16 # fixed, so the sample only changes with the golden set

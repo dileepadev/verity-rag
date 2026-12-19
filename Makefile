@@ -1,4 +1,4 @@
-.PHONY: setup up down migrate lint test test-integration ingest ask check-golden golden-template page search find eval report run
+.PHONY: setup up down migrate lint test test-integration ingest ask check-golden golden-template page search find eval report smoke baseline run
 
 setup: ## Install dependencies and the git hooks
 	uv sync
@@ -48,6 +48,13 @@ eval: ## Evaluate a split of the golden set: make eval SPLIT=dev (E=E0 by defaul
 
 report: ## Write the Markdown report of the latest run (or RUN=evals/out/[run-id])
 	@uv run python -m verity_rag.evals report $(RUN)
+
+smoke: ## The CI eval gate: retrieval on all of dev, answers on the smoke sample, checked against evals/thresholds.yaml
+	uv run python -m verity_rag.evals run --split smoke $(if $(E),--experiment $(E))
+	uv run python -m verity_rag.evals gate
+
+baseline: ## Save the latest smoke run's metrics as evals/baseline.json (commit it with the change)
+	cp evals/out/smoke/smoke.json evals/baseline.json
 
 run:
 	@echo "make run: not implemented yet (see #25)" && exit 1

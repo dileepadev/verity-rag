@@ -160,11 +160,19 @@ class RunConfig(_Settings):
         return self
 
 
+class GateConfig(_Settings):
+    """The CI eval gate (docs/design.md §12.5); its limits are in the thresholds file."""
+
+    thresholds: Path
+    out_dir: Path  # git-ignored: smoke.json and the PR comment, smoke.md
+
+
 class EvalsConfig(_Settings):
-    """Evaluation datasets and the runner."""
+    """Evaluation datasets, the runner and the CI gate."""
 
     golden: GoldenConfig
     run: RunConfig
+    gate: GateConfig
 
 
 class Settings(_Settings):

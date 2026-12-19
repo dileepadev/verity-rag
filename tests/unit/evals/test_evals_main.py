@@ -66,11 +66,12 @@ def test_report_without_runs_fails_cleanly(workdir: Path) -> None:
     assert main(["report"]) == 2
 
 
-def test_report_writes_the_latest_run(workdir: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def write_run(workdir: Path, split: str = "dev", **result_fields: object) -> RunMeta:
+    """A finished one-question run in `evals/out`."""
     meta = RunMeta(
-        run_id="E0-dev-a1b2c3d-12345678",
+        run_id=f"E0-{split}-a1b2c3d-12345678",
         experiment="E0",
-        split="dev",
+        split=split,
         started_at="2026-12-20T10:00:00+00:00",
         git_sha="a1b2c3d4e5f6",
         git_dirty=False,
@@ -86,6 +87,7 @@ def test_report_writes_the_latest_run(workdir: Path, capsys: pytest.CaptureFixtu
         retrieval_depth=50,
         generator_top_k=8,
         question_count=1,
+        smoke_ids=["q1"] if split == "smoke" else [],
     )
     hit = RetrievedRecord(
         chunk_id="c1", source_id="act", page_start=1, page_end=1, distance=0.1, hits=[0]
@@ -105,11 +107,16 @@ def test_report_writes_the_latest_run(workdir: Path, capsys: pytest.CaptureFixtu
         judge_notes="",
         judge_error=None,
         judge=None,
-    )
+    ).model_copy(update=result_fields)
     run_dir = workdir / "evals/out" / meta.run_id
     run_dir.mkdir(parents=True)
     (run_dir / "run.json").write_text(meta.model_dump_json(), encoding="utf-8")
     (run_dir / "results.jsonl").write_text(result.model_dump_json() + "\n", "utf-8")
+    return meta
+
+
+def test_report_writes_the_latest_run(workdir: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write_run(workdir)
 
     assert main(["report"]) == 0
 
@@ -117,3 +124,82 @@ def test_report_writes_the_latest_run(workdir: Path, capsys: pytest.CaptureFixtu
     assert out.is_file()
     assert "| Recall@10 | 1.000 |" in out.read_text(encoding="utf-8")
     assert str(out) in capsys.readouterr().out
+
+
+def thresholds(workdir: Path, absolute: dict[str, float]) -> None:
+    (workdir / "evals").mkdir(exist_ok=True)
+    limits = "".join(f"\n  {name}: {value}" for name, value in absolute.items()) or " {}"
+    (workdir / "evals/thresholds.yaml").write_text(
+        f"absolute:{limits}\nregression:\n  baseline: evals/baseline.json\n"
+        "smoke:\n  size: 20\n  seed: 16\n",
+        encoding="utf-8",
+    )
+
+
+def test_gate_without_a_smoke_run_fails_cleanly(workdir: Path) -> None:
+    write_run(workdir, split="dev")
+
+    assert main(["gate"]) == 2
+
+
+def test_gate_passes_writes_smoke_json_and_the_comment(
+    workdir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_run(workdir, split="smoke")
+    thresholds(workdir, {"recall_at_10_min": 0.9})
+
+    assert main(["gate"]) == 0
+
+    out = workdir / "evals/out/smoke"
+    smoke = json.loads((out / "smoke.json").read_text(encoding="utf-8"))
+    assert smoke["smoke_ids"] == ["q1"]
+    assert smoke["metrics"]["recall_at_10"] == 1.0
+    assert (out / "smoke.md").read_text(encoding="utf-8") == capsys.readouterr().out
+    assert "✅ Eval gate passed" in (out / "smoke.md").read_text(encoding="utf-8")
+
+
+def test_gate_fails_a_run_past_a_limit(workdir: Path) -> None:
+    write_run(workdir, split="smoke", abstained=True)  # a false refusal
+    thresholds(workdir, {"false_refusal_max": 0.1})
+
+    assert main(["gate"]) == 1
+    assert "❌ Eval gate failed" in (workdir / "evals/out/smoke/smoke.md").read_text("utf-8")
+
+
+def test_gate_compares_with_the_baseline_it_is_given(workdir: Path) -> None:
+    meta = write_run(workdir, split="smoke")
+    thresholds(workdir, {})
+    yaml_text = (workdir / "evals/thresholds.yaml").read_text(encoding="utf-8")
+    (workdir / "evals/thresholds.yaml").write_text(
+        yaml_text.replace(
+            "  baseline: evals/baseline.json\n",
+            "  baseline: evals/baseline.json\n  max_drop: 0.03\n  metrics: [recall_at_10]\n",
+        ),
+        encoding="utf-8",
+    )
+    base = {
+        "run_id": "base",
+        "git_sha": "0000000",
+        "dataset_sha256": meta.dataset_sha256,
+        "smoke_ids": ["q1"],
+        "retrieval_questions": 1,
+        "answered_questions": 1,
+        "metrics": {"recall_at_10": 1.0},
+    }
+    main_baseline = workdir / "main-baseline.json"
+    main_baseline.write_text(json.dumps(base), encoding="utf-8")
+
+    assert main(["gate", "--baseline", str(main_baseline)]) == 0
+
+    main_baseline.write_text(json.dumps(base | {"metrics": {"recall_at_10": 1.5}}), "utf-8")
+    assert main(["gate", "--baseline", str(main_baseline)]) == 1
+
+
+def test_gate_refuses_an_unfinished_run(workdir: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    meta = write_run(workdir, split="smoke")
+    run_json = workdir / "evals/out" / meta.run_id / "run.json"
+    run_json.write_text(meta.model_copy(update={"question_count": 2}).model_dump_json(), "utf-8")
+    thresholds(workdir, {})
+
+    assert main(["gate"]) == 2
+    assert "unfinished" in capsys.readouterr().err

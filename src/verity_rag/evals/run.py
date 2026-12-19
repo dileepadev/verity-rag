@@ -1,5 +1,9 @@
 """The eval runner (`make eval SPLIT=dev`): retrieve, generate and judge each question.
 
+A smoke run (`make smoke`) retrieves for every dev question but generates and
+judges only the smoke sample (docs/design.md §12.5), so retrieval metrics cost
+no LLM calls.
+
 Each question's result is appended to `results.jsonl` in the run's folder as soon
 as it is done, so a stopped run resumes where it stopped. The run's identity is
 its inputs (code, config, prompts, dataset): the same inputs resume the same run.
@@ -9,11 +13,11 @@ import hashlib
 import logging
 import subprocess
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from verity_rag.config import Settings
 from verity_rag.evals.golden import GoldenRecord
@@ -58,6 +62,7 @@ class QuestionResult(BaseModel):
     """Everything the report needs about one question."""
 
     id: str
+    generated: bool = True  # False: retrieval only (a smoke run's non-sample question)
     category: str | None
     answerable: bool
     evidence_count: int
@@ -94,6 +99,7 @@ class RunMeta(BaseModel):
     retrieval_depth: int
     generator_top_k: int
     question_count: int
+    smoke_ids: list[str] = Field(default_factory=list)  # a smoke run: the answered questions
 
 
 def sha256_file(path: Path) -> str:
@@ -119,6 +125,7 @@ def build_meta(
     dataset: Path,
     records: Sequence[GoldenRecord],
     git: tuple[str, bool],
+    smoke_ids: Collection[str] = (),
 ) -> RunMeta:
     """The run's metadata; its ID hashes every input, so changing one starts a new run."""
     run_config = settings.evals.run
@@ -129,7 +136,9 @@ def build_meta(
     config_hash = hashlib.sha256(settings.model_dump_json().encode()).hexdigest()
     dataset_hash = sha256_file(dataset)
     sha, dirty = git
-    inputs = "|".join([sha, str(dirty), config_hash, *sorted(prompts.values()), dataset_hash])
+    inputs = "|".join(
+        [sha, str(dirty), config_hash, *sorted(prompts.values()), dataset_hash, *sorted(smoke_ids)]
+    )
     inputs_hash = hashlib.sha256(inputs.encode()).hexdigest()
     commit = sha[:7] + ("-dirty" if dirty else "")
     run_id = f"{experiment or 'default'}-{split}-{commit}-{inputs_hash[:8]}"
@@ -153,6 +162,7 @@ def build_meta(
         retrieval_depth=run_config.retrieval_depth,
         generator_top_k=settings.retrieval.dense_top_k,
         question_count=len(records),
+        smoke_ids=sorted(smoke_ids),
     )
 
 
@@ -188,8 +198,12 @@ def run_eval(
     meta: RunMeta,
     retrieve: Retriever,
     client: CompletionClient,
+    generate_ids: Collection[str] | None = None,
 ) -> Path:
-    """Evaluate every record not yet done in this run; return the run's folder."""
+    """Evaluate every record not yet done in this run; return the run's folder.
+
+    With `generate_ids`, only those questions get an answer and a verdict; the
+    rest are retrieval only."""
     run_dir = root / settings.evals.run.out_dir / meta.run_id
     run_dir.mkdir(parents=True, exist_ok=True)
     meta_path = run_dir / META_FILE
@@ -200,7 +214,8 @@ def run_eval(
     logger.info("Run %s: %d done, %d to go", meta.run_id, len(finished), len(todo))
     with (run_dir / RESULTS_FILE).open("a", encoding="utf-8") as results:
         for position, record in enumerate(todo, start=1):
-            result = evaluate_question(record, settings, root, retrieve, client)
+            answer = generate_ids is None or record.id in generate_ids
+            result = evaluate_question(record, settings, root, retrieve, client, answer)
             results.write(result.model_dump_json() + "\n")
             results.flush()
             logger.info(
@@ -215,8 +230,9 @@ def evaluate_question(
     root: Path,
     retrieve: Retriever,
     client: CompletionClient,
+    answer: bool = True,
 ) -> QuestionResult:
-    """Retrieve, generate from the top chunks, and judge one question."""
+    """Retrieve, then (if `answer`) generate from the top chunks and judge one question."""
     run_config = settings.evals.run
     question = record.question or ""
     started = time.perf_counter()
@@ -234,6 +250,24 @@ def evaluate_question(
         )
         for chunk in chunks
     ]
+    if not answer:
+        return QuestionResult(
+            id=record.id,
+            generated=False,
+            category=record.category,
+            answerable=bool(record.answerable),
+            evidence_count=len(record.evidence),
+            retrieved=retrieved,
+            retrieval_seconds=retrieval_seconds,
+            answer="",
+            abstained=False,
+            generation_error=None,
+            generator=None,
+            verdict=None,
+            judge_notes="",
+            judge_error=None,
+            judge=None,
+        )
     answer_text, abstained, generation_error, generator = _generate(
         client, settings, question, chunks[: settings.retrieval.dense_top_k], root
     )

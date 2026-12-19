@@ -92,3 +92,6 @@ evals:
       resamples: 1000
       confidence: 0.95
       seed: 13
+  gate: # the CI eval gate (docs/design.md §12.5): make smoke
+    thresholds: evals/thresholds.yaml # limits, baseline and smoke sample; a human sets the limits
+    out_dir: evals/out/smoke # git-ignored: smoke.json and smoke.md, the PR comment

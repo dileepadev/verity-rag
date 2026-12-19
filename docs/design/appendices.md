@@ -63,11 +63,15 @@ absolute:
   tokens_per_query_max: 6000  # E0 used at most 4,849 (docs/error-analysis.md)
 regression:
   baseline: evals/baseline.json  # smoke-set metrics committed on main
-  max_drop: 0.03                 # no quality metric may drop more than 3 points
+  max_drop: 0.03                 # no metric listed below may drop more than 3 points
+  metrics: [recall_at_10, mrr_at_10, abstention_recall, false_refusal]
 smoke:
   size: 20                       # generated-answer metrics; retrieval metrics use all of dev
   stratify_by: category
+  seed: 16                       # fixed, so the sample only changes with the golden set
 ```
+
+The metric names are the keys of `smoke.json`, which `make smoke` writes: `_min` is a floor and `_max` a ceiling. For `false_refusal`, `p95_latency_s` and `tokens_per_query`, lower is better, so a drop means a rise.
 
 ### Appendix D: PR eval workflow (sketch; pin current action versions)
 
