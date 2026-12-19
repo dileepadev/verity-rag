@@ -33,6 +33,8 @@ Category = Literal[
     "multilingual",
 ]  # docs/design.md §4.3
 Difficulty = Literal["easy", "medium", "hard"]
+# The corpus can't answer these: the only correct reply is to decline (docs/labeling-guide.md).
+_NOT_ANSWERABLE: tuple[Category, ...] = ("unanswerable", "out_of_scope")
 Source = Literal["human", "faq-paraphrase", "forum-paraphrase", "synthetic", "production"]
 Split = Literal["dev", "test"]
 
@@ -259,10 +261,10 @@ def _check_record(
         problems.append(Problem(record.id, "not labelled yet: " + ", ".join(missing)))
     if record.answerable is False and (record.gold_answer or record.evidence):
         problems.append(Problem(record.id, "unanswerable, but has a gold answer or evidence"))
-    if record.answerable is False and record.category not in (None, "unanswerable"):
+    if record.answerable is False and record.category not in (None, *_NOT_ANSWERABLE):
         problems.append(Problem(record.id, f"unanswerable, but category is {record.category}"))
-    if record.answerable is True and record.category == "unanswerable":
-        problems.append(Problem(record.id, "category unanswerable, but answerable is true"))
+    if record.answerable is True and record.category in _NOT_ANSWERABLE:
+        problems.append(Problem(record.id, f"category {record.category}, but answerable is true"))
     if page_text is not None:
         problems.extend(_check_quotes(record, config.quote_match, page_text))
     return problems
