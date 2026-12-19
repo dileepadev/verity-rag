@@ -12,7 +12,7 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     env:
-      UV_NO_GROUP: ingest # Docling and PyTorch: ingestion runs locally (docs/design.md §17.4)
+      UV_NO_GROUP: ingest embed # Docling and PyTorch: the tests use fakes (docs/design.md §17.4)
     services:
       db: # the same image as docker-compose.yml, for the integration tests
         image: pgvector/pgvector:0.8.7-pg17

@@ -1,0 +1,119 @@
+name: evals
+
+# The CI eval gate (docs/design.md §12.5, §21). The job always starts, so it can be a
+# required check, and stops early when a PR changes nothing the smoke run measures.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write # the sticky PR comment
+
+concurrency:
+  group: evals-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  smoke-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      UV_NO_GROUP: ingest # Docling stays out; the embedding model (`embed`) is needed
+      SMOKE_DIR: evals/out/smoke
+    steps:
+      - name: Does this PR change what the smoke run measures?
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          EVAL_DATABASE_URL: ${{ secrets.EVAL_DATABASE_URL }}
+        run: |
+          pattern='^(src/verity_rag/(retrieval|generation|verification|evals|llm)/|configs/|evals/(thresholds\.yaml|baseline\.json|judges/|datasets/)|\.github/workflows/evals\.yml$)'
+          if ! gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" --name-only | grep -qE "$pattern"; then
+            echo "No change to retrieval, generation, prompts, configs or evals: nothing to measure." >> "$GITHUB_STEP_SUMMARY"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$EVAL_DATABASE_URL" ]; then
+            # Dependabot and fork PRs get no secrets; run the gate locally with make smoke.
+            echo "::warning::The eval gate needs the EVAL_DATABASE_URL and GROQ_API_KEY secrets; skipped."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7.0.1
+        if: steps.changes.outputs.run == 'true'
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: steps.changes.outputs.run == 'true'
+        with:
+          version: "0.11.32" # keep in line with ci.yml
+          enable-cache: true
+
+      - if: steps.changes.outputs.run == 'true'
+        run: uv sync --locked
+
+      - name: Restore the LLM call cache
+        if: steps.changes.outputs.run == 'true'
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: .cache/llm # every call keyed by hash(prompt + model + params)
+          key: llm-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: llm-
+
+      - name: Name the local models
+        id: models
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          models=$(uv run python -c 'from verity_rag.config import load_settings; print(load_settings().embedding.model)')
+          echo "key=$(echo "$models" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the local models
+        if: steps.changes.outputs.run == 'true'
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/huggingface
+          key: hf-models-${{ steps.models.outputs.key }}
+
+      - name: Read the base branch's baseline
+        if: steps.changes.outputs.run == 'true'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --depth=1 origin "$BASE_REF"
+          git show FETCH_HEAD:evals/baseline.json > "$RUNNER_TEMP/baseline.json" 2>/dev/null \
+            || rm -f "$RUNNER_TEMP/baseline.json"
+
+      - name: Smoke run on the hosted index (read-only role)
+        if: steps.changes.outputs.run == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.EVAL_DATABASE_URL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: uv run python -m verity_rag.evals run --split smoke
+
+      - name: Gate
+        if: steps.changes.outputs.run == 'true'
+        run: uv run python -m verity_rag.evals gate --baseline "$RUNNER_TEMP/baseline.json"
+
+      - name: Explain a run that stopped before the gate
+        if: failure() && steps.changes.outputs.run == 'true' && hashFiles('evals/out/smoke/smoke.md') == ''
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir -p "$SMOKE_DIR"
+          printf '## ❌ Eval gate did not finish\n\nThe smoke run stopped before the gate; see the [job log](%s).\n' \
+            "$RUN_URL" > "$SMOKE_DIR/smoke.md"
+
+      - name: Post the sticky PR comment
+        if: always() && steps.changes.outputs.run == 'true'
+        uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
+        with:
+          header: eval-gate
+          path: evals/out/smoke/smoke.md
+
+      - name: Save the LLM call cache
+        if: always() && steps.changes.outputs.run == 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: .cache/llm
+          key: llm-${{ github.run_id }}-${{ github.run_attempt }}

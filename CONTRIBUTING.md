@@ -5,7 +5,7 @@ Thank you for your interest in contributing to [Verity RAG](https://github.com/d
 Verity RAG is evaluation-driven: every change to the pipeline has to show its effect on the golden set. Read [docs/design.md](docs/design.md) and [docs/engineering-standards.md](docs/engineering-standards.md) before starting a larger change.
 
 > [!Note]
-> Verity RAG is in early development. `make setup`, `make up`, `make lint` and `make test` work now; `make ingest`, `make ask`, `make eval`, `make report` and `make run` arrive with their issues ([#10](https://github.com/dileepadev/verity-rag/issues/10), [#11](https://github.com/dileepadev/verity-rag/issues/11), [#13](https://github.com/dileepadev/verity-rag/issues/13), [#25](https://github.com/dileepadev/verity-rag/issues/25)).
+> Verity RAG is in early development. Every `make` target works except `make run`, which arrives with the API ([#25](https://github.com/dileepadev/verity-rag/issues/25)).
 
 ## Getting Started
 
@@ -43,12 +43,14 @@ Verity RAG is evaluation-driven: every change to the pipeline has to show its ef
    ```
 
 6. **Measure the effect**  
-   If you changed retrieval, generation, prompts, configs or eval code, run the eval on the dev split and compare it with `main`:
+   If you changed retrieval, generation, prompts, configs or eval code, run the eval gate. CI runs the same check on your pull request and posts the numbers as a comment:
 
    ```bash
-   make eval SPLIT=dev
-   make report
+   make smoke      # retrieval on every dev question, answers on a 20-question sample
+   make baseline   # only if the numbers changed on purpose: commit evals/baseline.json
    ```
+
+   For the full dev split, run `make eval SPLIT=dev` and `make report`. A change to ingestion or chunking needs a new index: re-index locally with `make ingest`, measure, and attach the dev report to the pull request, because CI measures against the hosted index of `main` ([docs/runbook.md](docs/runbook.md)).
 
 7. **Push your changes**  
    Push your changes to your forked repository.

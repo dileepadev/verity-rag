@@ -6,7 +6,10 @@ llm:
   base_url: https://api.groq.com/openai/v1
   api_key_env: GROQ_API_KEY # name of the environment variable, never the key itself
   timeout_s: 60
-  max_retries: 2 # SDK retries with backoff and jitter, honoring retry-after (§18)
+  # SDK retries with backoff and jitter, honoring retry-after (§18). The free plan allows the
+  # generator 8,000 tokens a minute and one answer uses about 4,700, so 429s are routine, and
+  # Groq's retry-after rounds down ("1" for 1.4 s): two retries were not enough in CI (#16).
+  max_retries: 5
   cache:
     enabled: true
     dir: .cache/llm # every call cached on disk by hash(prompt + model + params)

@@ -73,44 +73,47 @@ smoke:
 
 The metric names are the keys of `smoke.json`, which `make smoke` writes: `_min` is a floor and `_max` a ceiling. For `false_refusal`, `p95_latency_s` and `tokens_per_query`, lower is better, so a drop means a rise.
 
-### Appendix D: PR eval workflow (sketch; pin current action versions)
+### Appendix D: PR eval workflow
+
+Abridged from [`.github/workflows/evals.yml`](../../.github/workflows/evals.yml), the source of truth. The job always starts, so it can be a required check, and every step after the first runs only when the PR changes something the smoke run measures (`if: steps.changes.outputs.run == 'true'`, left out below).
 
 ```yaml
 name: evals
 on:
   pull_request:
-    paths:
-      - "src/verity_rag/retrieval/**"
-      - "src/verity_rag/generation/**"
-      - "src/verity_rag/verification/**"
-      - "configs/**"
-      - "evals/**"
+permissions:
+  contents: read
+  pull-requests: write                    # the sticky PR comment
 jobs:
   smoke-eval:
     runs-on: ubuntu-latest
+    env:
+      UV_NO_GROUP: ingest                 # no Docling; the embedding model is needed
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync --frozen
-      - uses: actions/cache@v4          # LLM call cache (§12.5)
-        with:
-          path: .cache/llm
-          key: llm-${{ github.run_id }}
-          restore-keys: llm-
-      - uses: actions/cache@v4          # local embedding and rerank models
-        with:
-          path: ~/.cache/huggingface
-          key: hf-models-${{ hashFiles('configs/default.yaml') }}
-      - run: uv run python -m evals.run --split smoke --out evals/out/smoke.json
+      - id: changes                       # retrieval, generation, verification, evals, llm,
+        run: ...                          # configs, golden set, judge, thresholds, baseline?
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv sync --locked
+      - uses: actions/cache/restore@v6    # LLM call cache (§12.5)
+        with: { path: .cache/llm, key: "llm-${{ github.run_id }}", restore-keys: llm- }
+      - uses: actions/cache@v6            # local embedding (and rerank) models
+        with: { path: ~/.cache/huggingface, key: "hf-models-[hash of the model names]" }
+      - run: git fetch --depth=1 origin "$BASE_REF" && git show FETCH_HEAD:evals/baseline.json > "$RUNNER_TEMP/baseline.json"
+      - run: uv run python -m verity_rag.evals run --split smoke
         env:
           DATABASE_URL: ${{ secrets.EVAL_DATABASE_URL }}   # hosted index, read-only role
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-      - run: uv run python -m evals.gate --results evals/out/smoke.json --thresholds evals/thresholds.yaml --baseline evals/baseline.json
-      - uses: marocchino/sticky-pull-request-comment@v2
+      - run: uv run python -m verity_rag.evals gate --baseline "$RUNNER_TEMP/baseline.json"
+      - uses: marocchino/sticky-pull-request-comment@v4
         if: always()
-        with:
-          path: evals/out/smoke.md
+        with: { header: eval-gate, path: evals/out/smoke/smoke.md }
+      - uses: actions/cache/save@v6
+        if: always()
+        with: { path: .cache/llm, key: "llm-${{ github.run_id }}" }
 ```
+
+The baseline comes from the base branch, not from the PR, because a PR that changes the metrics updates `evals/baseline.json` itself. PRs without secrets (Dependabot, forks) skip the gate with a warning.
 
 ### Appendix E: Reciprocal Rank Fusion
 
