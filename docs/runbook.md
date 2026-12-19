@@ -16,3 +16,13 @@ The CI eval gate ([design §12.5](design/05-evaluation.md#125-ci-gating)) reads 
 ## Eval gate budget
 
 The smoke run answers 20 questions, about 90,000 generator tokens when nothing is cached, out of the generator's free 200,000 a day ([design §17](design/06-operations-and-cost.md#17-cost-model)). Local `make eval` runs share that budget. The LLM call cache only carries over between runs of the same PR, so re-runs of an unchanged PR are free.
+
+## Add a source the fetcher can't download
+
+documents.gov.lk, the Government Printer's site, drops the TLS connection for command-line clients, so the fetcher can't download its Acts. Such a source carries a `sha256` pin in `corpus/sources.yaml`, and the fetcher checks a copy you saved instead of downloading it.
+
+1. Open the source's `url` in a browser and save the PDF as `data/raw/[id].pdf`, where `[id]` is the source's ID. If the URL no longer works, use the archived copy named in the comment above the entry.
+2. For a new source, pin the file's hash: `sha256sum data/raw/[id].pdf`, then add the value as `sha256` to its entry.
+3. Run `make ingest`. The fetcher checks the hash, moves the file to `data/raw/[sha256].pdf` and parses it. A file with another hash fails with both hashes in the ingestion report: compare it with the official PDF before you change the pin.
+
+On a new machine, repeat step 1 for every pinned source before the first `make ingest`.

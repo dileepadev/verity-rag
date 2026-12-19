@@ -16,6 +16,7 @@ from verity_rag.ingest.fetch import (
     SourceRegistryError,
     fetch_source,
     load_sources,
+    manual_path,
     raw_path,
 )
 
@@ -203,6 +204,58 @@ def test_non_pdf_body_is_rejected(tmp_path: Path) -> None:
 def test_download_errors_become_fetch_errors(tmp_path: Path, error: Exception) -> None:
     with pytest.raises(FetchError, match="test-act"):
         fetch_source(SOURCE, None, tmp_path, opener=FakeOpener(error))
+
+
+PINNED = SOURCE.model_copy(update={"sha256": hashlib.sha256(PDF).hexdigest()})
+
+
+def test_pinned_source_without_a_saved_copy_names_where_to_save_it(tmp_path: Path) -> None:
+    opener = FakeOpener()
+
+    with pytest.raises(FetchError, match=str(manual_path(tmp_path, "test-act"))):
+        fetch_source(PINNED, None, tmp_path, opener=opener)
+    assert opener.requests == []
+
+
+def test_pinned_source_moves_the_saved_copy_under_its_hash(tmp_path: Path) -> None:
+    manual_path(tmp_path, "test-act").write_bytes(PDF)
+    opener = FakeOpener()
+
+    result = fetch_source(PINNED, None, tmp_path, opener=opener)
+
+    assert result.status == "new"
+    assert result.entry.sha256 == PINNED.sha256
+    assert raw_path(tmp_path, result.entry.sha256).read_bytes() == PDF
+    assert not manual_path(tmp_path, "test-act").exists()
+    assert opener.requests == []
+
+
+def test_pinned_source_rejects_a_copy_with_another_hash(tmp_path: Path) -> None:
+    saved = manual_path(tmp_path, "test-act")
+    saved.write_bytes(b"%PDF-1.4 another edition")
+
+    with pytest.raises(FetchError, match="pins"):
+        fetch_source(PINNED, None, tmp_path, opener=FakeOpener())
+    assert saved.exists()
+
+
+def test_pinned_source_already_stored_keeps_the_parse_fingerprint(tmp_path: Path) -> None:
+    sha = hashlib.sha256(PDF).hexdigest()
+    raw_path(tmp_path, sha).write_bytes(PDF)
+    previous = ManifestEntry(sha, None, None, "2026-01-01T00:00:00+00:00", "fp-1")
+
+    result = fetch_source(PINNED, previous, tmp_path, opener=FakeOpener())
+
+    assert result.status == "unchanged"
+    assert result.entry.parsed_fingerprint == "fp-1"
+
+
+def test_registry_rejects_a_malformed_pin(tmp_path: Path) -> None:
+    entry = ENTRY.format(id="a", url="https://ok.test/a.pdf", supersedes="null")
+    path = write_registry(tmp_path, entry + '  sha256: "ABC"\n')
+
+    with pytest.raises(ValueError, match="sha256"):
+        load_sources(path, ["ok.test"])
 
 
 def test_manifest_round_trips(tmp_path: Path) -> None:

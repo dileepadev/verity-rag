@@ -33,6 +33,8 @@ class Source(BaseModel):
     supersedes: str | None = None
     amends: list[str] = Field(default_factory=list)  # documents this one changes in part
     license: str = Field(min_length=1)
+    # Pinned: the PDF is saved by hand (see `manual_path`) and checked, not downloaded.
+    sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
 class SourceRegistryError(ValueError):
@@ -126,6 +128,11 @@ def raw_path(raw_dir: Path, sha256: str) -> Path:
     return raw_dir / f"{sha256}.pdf"
 
 
+def manual_path(raw_dir: Path, source_id: str) -> Path:
+    """Where the maintainer saves the PDF of a pinned source."""
+    return raw_dir / f"{source_id}.pdf"
+
+
 def fetch_source(
     source: Source,
     previous: ManifestEntry | None,
@@ -134,7 +141,12 @@ def fetch_source(
     opener: Opener = urllib_opener,
     timeout: float = 60.0,
 ) -> FetchResult:
-    """Download one source unless the server says it hasn't changed (`304`)."""
+    """Download one source unless the server says it hasn't changed (`304`).
+
+    A pinned source is not downloaded: its saved copy is checked instead.
+    """
+    if source.sha256 is not None:
+        return check_pinned(source, source.sha256, previous, raw_dir)
     request = urllib.request.Request(source.url, headers={"User-Agent": USER_AGENT})
     have_file = previous is not None and raw_path(raw_dir, previous.sha256).is_file()
     if previous is not None and have_file:
@@ -163,14 +175,43 @@ def fetch_source(
         sha256=sha256,
         etag=response.getheader("ETag"),
         last_modified=response.getheader("Last-Modified"),
-        fetched_at=datetime.now(UTC).isoformat(timespec="seconds"),
+        fetched_at=_now(),
     )
+    return _result(source.id, previous, entry)
+
+
+def check_pinned(
+    source: Source, pinned: str, previous: ManifestEntry | None, raw_dir: Path
+) -> FetchResult:
+    """Check a pinned source's saved PDF against its SHA-256 and store it under that hash."""
+    stored = raw_path(raw_dir, pinned)
+    saved = manual_path(raw_dir, source.id)
+    path = stored if stored.is_file() else saved
+    if not path.is_file():
+        raise FetchError(f"{source.id}: save {source.url} from a browser as {saved}")
+    body = path.read_bytes()
+    sha256 = hashlib.sha256(body).hexdigest()
+    if sha256 != pinned:
+        raise FetchError(f"{source.id}: {path} has SHA-256 {sha256}; sources.yaml pins {pinned}")
+    if not body.startswith(b"%PDF-"):
+        raise FetchError(f"{source.id}: {path} is not a PDF")
+    if path == saved:
+        os.replace(saved, stored)
+    entry = ManifestEntry(sha256=pinned, etag=None, last_modified=None, fetched_at=_now())
+    return _result(source.id, previous, entry)
+
+
+def _result(source_id: str, previous: ManifestEntry | None, entry: ManifestEntry) -> FetchResult:
     if previous is None:
-        return FetchResult(source.id, "new", entry)
-    if previous.sha256 == sha256:
+        return FetchResult(source_id, "new", entry)
+    if previous.sha256 == entry.sha256:
         kept = replace(entry, parsed_fingerprint=previous.parsed_fingerprint)
-        return FetchResult(source.id, "unchanged", kept)
-    return FetchResult(source.id, "changed", entry)
+        return FetchResult(source_id, "unchanged", kept)
+    return FetchResult(source_id, "changed", entry)
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def _write_atomic(path: Path, data: bytes) -> None:
