@@ -11,6 +11,10 @@ to `overlap_tokens` repeated; a table is its own chunk, split by rows with the
 header row repeated when it is too long. Nothing is ever split mid-sentence unless
 one sentence is longer than `max_tokens`.
 
+With the layout cleanup (#69), an item's margin notes are put before its text,
+and a section's margin title names it in the section path ("Section 5: Short
+title").
+
 Each chunk keeps the pages and bounding boxes of the items it covers. The
 contextual header (E2) is built at indexing time from the document and the chunk's
 section path.
@@ -29,6 +33,7 @@ SECTION_SEPARATOR = " > "
 _SEPARATOR = -1  # owner of the newline tokens between items
 SECTION_START = re.compile(r"^\s*(\d{1,3}[A-Z]{0,2})\s*\.\s+\S")  # "3. (1) The", "5A. Where"
 _SENTENCE_END = re.compile(r"(?<=[.;:])\s+(?=\S)")
+_CITATION_AFTER = re.compile(r"\s*\[[^\]]*\]\s*$")  # "... Board. [§ 3,8 of 1971.]"
 
 
 class Tokenizer(Protocol):
@@ -64,7 +69,7 @@ def fixed_chunks(
     tokens: list[int] = []
     owners: list[int] = []  # for each token, the index of the item it came from
     for item_index, item in enumerate(items):
-        text = item["text"].strip()
+        text = item_text(item)
         if not text:
             continue
         if tokens:  # a newline between items, owned by neither
@@ -140,6 +145,21 @@ def chunk_document(
     return fixed_chunks(items, tokenizer, config)
 
 
+def item_text(item: dict[str, Any]) -> str:
+    """The item's text after the margin notes the layout cleanup attached to it (#69)."""
+    return "\n".join([*item.get("margin_notes", []), item["text"].strip()]).strip()
+
+
+def margin_title(item: dict[str, Any]) -> str | None:
+    """The item's first margin note that is a title, not an amendment citation in
+    brackets, without a citation after it or its final full stop."""
+    for note in item.get("margin_notes", []):
+        title = _CITATION_AFTER.sub("", note).rstrip(". ")
+        if title and not title.startswith("["):
+            return title
+    return None
+
+
 def contextual_header(title: str, effective_date: date | None, section_path: str | None) -> str:
     """The document and where the chunk sits in it, with no LLM call (docs/design.md §8.3,
     E2), e.g. `Factories Ordinance (in force from 2021-03-01) > PART II > Section 12`."""
@@ -164,17 +184,22 @@ class _Section:
     numbers: list[str]  # section numbers covered, e.g. ["5", "5A"]
     units: list[_Unit] = field(default_factory=list)
     table: bool = False
+    titles: dict[str, str] = field(default_factory=dict)  # section number -> margin title
 
     def tokens(self, separator: int) -> int:
         return sum(unit.tokens for unit in self.units) + separator * (len(self.units) - 1)
 
     @property
     def label(self) -> str | None:
-        """`Section 5` or `Sections 5-7`; None before the first numbered section."""
+        """`Section 5`, `Section 5: Short title` or `Sections 5-7`; None before the
+        first numbered section."""
         if not self.numbers:
             return None
         first, last = self.numbers[0], self.numbers[-1]
-        return f"Section {first}" if first == last else f"Sections {first}-{last}"
+        if first != last:
+            return f"Sections {first}-{last}"
+        title = self.titles.get(first)
+        return f"Section {first}: {title}" if title else f"Section {first}"
 
 
 def structure_chunks(
@@ -205,8 +230,9 @@ def _sections(items: Sequence[dict[str, Any]], tokenizer: Tokenizer) -> list[_Se
     changes. Text after a table continues the section it interrupted."""
     sections: list[_Section] = []
     number: str | None = None
+    titles: dict[str, str] = {}  # the margin title of each section number seen so far
     for item in items:
-        text = item["text"].strip()
+        text = item_text(item)
         if not text:
             continue
         unit = _Unit(item, text, len(tokenizer.encode(text)))
@@ -215,10 +241,15 @@ def _sections(items: Sequence[dict[str, Any]], tokenizer: Tokenizer) -> list[_Se
         if item["type"] == "table":
             sections.append(_Section(part, numbers, [unit], table=True))
             continue
-        start = SECTION_START.match(text)
+        start = SECTION_START.match(item["text"])
         if start:
             number = start.group(1)
             numbers = [number]
+            title = margin_title(item)
+            if title:
+                titles[number] = title
+            else:
+                titles.pop(number, None)  # numbering restarts in a schedule
         current = sections[-1] if sections else None
         if (
             current is None
@@ -227,10 +258,14 @@ def _sections(items: Sequence[dict[str, Any]], tokenizer: Tokenizer) -> list[_Se
             or start
             or item["type"] == "section_header"
         ):
-            sections.append(_Section(part, numbers, [unit]))
+            sections.append(_Section(part, numbers, [unit], titles=_titles(numbers, titles)))
         else:
             current.units.append(unit)
     return sections
+
+
+def _titles(numbers: Sequence[str], titles: dict[str, str]) -> dict[str, str]:
+    return {number: titles[number] for number in numbers if number in titles}
 
 
 def _pack(
@@ -258,10 +293,13 @@ def _pack(
         ):
             current.units.extend(section.units)
             current.numbers.extend(n for n in section.numbers if n not in current.numbers)
+            current.titles.update(section.titles)
             continue
         if current is not None:
             pieces.append(current)
-        current = _Section(section.part, list(section.numbers), list(section.units))
+        current = _Section(
+            section.part, list(section.numbers), list(section.units), titles=dict(section.titles)
+        )
     if current is not None:
         pieces.append(current)
     return pieces
@@ -288,7 +326,10 @@ def _split_section(
             back -= 1
             repeated += units[back].tokens
         start = back
-    return [_Section(section.part, list(section.numbers), window) for window in windows]
+    return [
+        _Section(section.part, list(section.numbers), window, titles=dict(section.titles))
+        for window in windows
+    ]
 
 
 def _split_table(section: _Section, config: ChunkingConfig, tokenizer: Tokenizer) -> list[_Section]:

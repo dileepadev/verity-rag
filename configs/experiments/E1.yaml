@@ -8,6 +8,7 @@ chunking:
   overlap_tokens: 64 # 12.5% of max_tokens, repeated when a long section is split (§8.3)
   min_tokens: 300
   contextual_headers: false
+  layout_cleanup: false
   chunker_version: structure-512-v1
 
 embedding:

@@ -56,6 +56,7 @@ chunking:
   overlap_tokens: 0
   min_tokens: 0 # structure only: merge sections while a chunk is smaller
   contextual_headers: false # E2: a header line from the document's structure, no LLM
+  layout_cleanup: false # #69: undo false tables and reattach margin notes before chunking
   chunker_version: fixed-512-v1 # bump it when chunking changes; headers add +ctx (§8.4)
 
 embedding:

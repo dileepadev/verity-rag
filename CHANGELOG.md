@@ -22,6 +22,7 @@ Every release also includes an **Eval results** table measured on the test split
 - Structure-aware chunking (`chunking.strategy: structure`, experiment E1): a chunk starts at a numbered section; short sections in the same part are merged up to `min_tokens`, long ones are split at sentence ends with overlap, and tables stay whole or are split by rows with the header row repeated (refs #17)
 - Contextual headers (`chunking.contextual_headers`, experiment E2): a header built from the document title, effective date and section path, with no LLM call, is prepended before embedding and stored in `context_header`, which the keyword index includes (refs #17)
 - E1 and E2 retrieval-only reports on the dev split of golden set v0, in [evals/reports/](./evals/reports/) and the ablation table: Recall@10 0.662 with structure-aware chunking and 0.846 with contextual headers, against E0's 0.672 (refs #17)
+- Layout cleanup before chunking (`chunking.layout_cleanup`, experiments E1-clean and E2-clean): 2-column false tables (margin notes beside body text) are turned back into text items, and each margin note is reattached to the body item beside it; notes go before the item's text, and a section's margin title names it in the section path (`Section 5: Short title`). `make page CLEAN=1` shows a page after the cleanup (refs #69)
 
 ### Changed - Unreleased
 

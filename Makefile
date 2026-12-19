@@ -34,8 +34,8 @@ check-golden: ## Check the golden set (FILE=... for another file; quotes need da
 golden-template: ## Write a blank golden file to OUT, labels empty: make golden-template OUT=.scratch/golden_v0.jsonl
 	@uv run python -m verity_rag.evals template "$(OUT)"
 
-page: ## Print one PDF page's parsed text, to copy a quote: make page DOC=employees-provident-fund-act PAGE=12
-	@uv run python -m verity_rag.evals page "$(DOC)" "$(PAGE)"
+page: ## Print one PDF page's parsed text, to copy a quote: make page DOC=employees-provident-fund-act PAGE=12 (CLEAN=1: after the layout cleanup)
+	@uv run python -m verity_rag.evals page "$(DOC)" "$(PAGE)" $(if $(CLEAN),--clean)
 
 search: ## Find a phrase in the parsed pages, ignoring case: make search W="fifty-five years"
 	@uv run python -m verity_rag.evals search "$(W)"

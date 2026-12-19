@@ -11,6 +11,7 @@ from typing import Any
 import psycopg
 
 from verity_rag.ingest.embed import Embedder
+from verity_rag.ingest.layout import clean_layout
 from verity_rag.retrieval.dense import dense_search
 
 
@@ -31,14 +32,22 @@ class ParsedCorpus:
         self.data_dir = data_dir
         self._documents: dict[str, dict[str, Any] | None] = {}
 
-    def page(self, document: str, page: int) -> Page | None:
-        """The page's items in reading order, one per line; None if there is no such page."""
+    def page(self, document: str, page: int, clean: bool = False) -> Page | None:
+        """The page's items in reading order, one per line; None if there is no such page.
+        With `clean`, the items after the layout cleanup (#69), each margin note on a
+        `[margin]` line before the item it was attached to."""
         normalized = self._load(document)
         if normalized is None or not 1 <= page <= normalized["page_count"]:
             return None
+        items = normalized["items"]
+        if clean:
+            widths = {entry["page_no"]: entry["width"] for entry in normalized["pages"]}
+            items = clean_layout(items, widths)
         texts = [
-            item["text"]
-            for item in normalized["items"]
+            "\n".join(
+                [*(f"[margin] {note}" for note in item.get("margin_notes", [])), item["text"]]
+            )
+            for item in items
             if any(provenance["page_no"] == page for provenance in item["provenance"])
         ]
         image = next(

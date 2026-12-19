@@ -61,6 +61,9 @@ def _parser() -> argparse.ArgumentParser:
     page_cmd = commands.add_parser("page", help="print one PDF page's parsed text")
     page_cmd.add_argument("document", help="a source ID from corpus/sources.yaml")
     page_cmd.add_argument("page", type=int, help="PDF page number, from 1")
+    page_cmd.add_argument(
+        "--clean", action="store_true", help="after the layout cleanup: margin notes reattached"
+    )
     page_cmd.set_defaults(run=_page)
 
     search_cmd = commands.add_parser("search", help="find a phrase in the parsed pages")
@@ -135,7 +138,8 @@ def _template(args: argparse.Namespace, settings: Settings, root: Path) -> int:
 
 
 def _page(args: argparse.Namespace, settings: Settings, root: Path) -> int:
-    page = ParsedCorpus(root / settings.ingest.data_dir).page(args.document, args.page)
+    corpus = ParsedCorpus(root / settings.ingest.data_dir)
+    page = corpus.page(args.document, args.page, clean=args.clean)
     if page is None:
         sys.stderr.write(f"No parsed page {args.document} p. {args.page}\n")
         return 2
