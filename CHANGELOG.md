@@ -18,6 +18,7 @@ Every release also includes an **Eval results** table measured on the test split
 - CI eval gate, local half: `make smoke` retrieves for every dev question (no LLM calls) and answers and judges a 20-question smoke sample, stratified by category with a fixed seed; `python -m verity_rag.evals gate` checks the metrics against the absolute limits in [evals/thresholds.yaml](./evals/thresholds.yaml) and the largest drop allowed against `evals/baseline.json`, writes `smoke.json` and the PR comment `smoke.md`, and fails on a breach; `make baseline` saves the metrics as the new baseline (refs #16)
 - CI eval gate, CI half: the `evals` workflow runs the smoke set on pull requests that change retrieval, generation, prompts, configs or evals, against the hosted index on Supabase with the read-only role `verity_rag_eval` (migration `0002`), compares it with the base branch's baseline, posts a sticky PR comment and fails on a breach; it caches LLM calls and the embedding model (refs #16)
 - [docs/runbook.md](./docs/runbook.md): the hosted eval index, its roles and secrets, and the gate's token budget (refs #16)
+- Ablation table: `make report` also writes a JSON summary next to each report, and `make ablations` builds [evals/ablations.md](./evals/ablations.md) from the dev-split summaries, one row per experiment; `make eval RETRIEVAL=1` measures retrieval only, with no LLM calls; experiment configs carry a `description` (refs #17)
 
 ### Changed - Unreleased
 

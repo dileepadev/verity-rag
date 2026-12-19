@@ -220,3 +220,14 @@ def test_the_smoke_sample_is_part_of_the_run_id(settings: Settings, dataset: Pat
     two = build_meta(settings, REPO_ROOT, None, "smoke", dataset, records, GIT, {"q002"})
 
     assert one.run_id != two.run_id
+
+
+def test_a_retrieval_only_run_has_its_own_run_id(settings: Settings, dataset: Path) -> None:
+    records = [record("q001", "First?")]
+
+    full = build_meta(settings, REPO_ROOT, "E1", "dev", dataset, records, GIT)
+    retrieval = build_meta(settings, REPO_ROOT, "E1", "dev", dataset, records, GIT, (), True)
+
+    assert retrieval.retrieval_only and not full.retrieval_only
+    assert retrieval.run_id.startswith("E1-dev-retrieval-")
+    assert retrieval.inputs_hash != full.inputs_hash

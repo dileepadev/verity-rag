@@ -1,6 +1,7 @@
 # E0, the baseline (docs/design.md §12.4): fixed 512-token chunks, dense retrieval
 # only, no rerank, naive generation. Merged over configs/default.yaml.
 # Every pipeline setting is spelled out, so E0 stays E0 when the defaults change.
+description: "Baseline: fixed 512-token chunks, dense only, no rerank"
 chunking:
   strategy: fixed
   max_tokens: 512

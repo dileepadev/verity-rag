@@ -100,6 +100,8 @@ class RunMeta(BaseModel):
     generator_top_k: int
     question_count: int
     smoke_ids: list[str] = Field(default_factory=list)  # a smoke run: the answered questions
+    retrieval_only: bool = False  # no answers at all: retrieval metrics without LLM calls
+    description: str | None = None  # the experiment's change (configs/experiments/)
 
 
 def sha256_file(path: Path) -> str:
@@ -126,6 +128,7 @@ def build_meta(
     records: Sequence[GoldenRecord],
     git: tuple[str, bool],
     smoke_ids: Collection[str] = (),
+    retrieval_only: bool = False,
 ) -> RunMeta:
     """The run's metadata; its ID hashes every input, so changing one starts a new run."""
     run_config = settings.evals.run
@@ -137,11 +140,20 @@ def build_meta(
     dataset_hash = sha256_file(dataset)
     sha, dirty = git
     inputs = "|".join(
-        [sha, str(dirty), config_hash, *sorted(prompts.values()), dataset_hash, *sorted(smoke_ids)]
+        [
+            sha,
+            str(dirty),
+            config_hash,
+            *sorted(prompts.values()),
+            dataset_hash,
+            *sorted(smoke_ids),
+            f"retrieval_only={retrieval_only}",
+        ]
     )
     inputs_hash = hashlib.sha256(inputs.encode()).hexdigest()
     commit = sha[:7] + ("-dirty" if dirty else "")
-    run_id = f"{experiment or 'default'}-{split}-{commit}-{inputs_hash[:8]}"
+    mode = "-retrieval" if retrieval_only else ""
+    run_id = f"{experiment or 'default'}-{split}{mode}-{commit}-{inputs_hash[:8]}"
     roles = {settings.generation.role, run_config.judge_role}
     return RunMeta(
         run_id=run_id,
@@ -163,6 +175,8 @@ def build_meta(
         generator_top_k=settings.retrieval.dense_top_k,
         question_count=len(records),
         smoke_ids=sorted(smoke_ids),
+        retrieval_only=retrieval_only,
+        description=settings.description,
     )
 
 

@@ -79,7 +79,7 @@ def test_e0_spells_out_every_pipeline_setting() -> None:
     with experiment_path("E0", REPO_ROOT).open(encoding="utf-8") as e0_file:
         e0 = yaml.safe_load(e0_file)
 
-    assert set(e0) == {"chunking", "embedding", "retrieval", "generation"}
+    assert set(e0) == {"description", "chunking", "embedding", "retrieval", "generation"}
     assert e0["chunking"].keys() == ChunkingConfig.model_fields.keys()
 
 

@@ -231,7 +231,7 @@ def render(meta: RunMeta, results: Sequence[QuestionResult], config: RunConfig) 
         f"{len(results)} of {meta.question_count} questions. Intervals: "
         f"{config.bootstrap.confidence:.0%} bootstrap, {config.bootstrap.resamples} resamples "
         "of questions. Retrieval is scored on answerable questions with gold evidence."
-        + (f" Answers: the {len(meta.smoke_ids)} smoke questions only." if meta.smoke_ids else ""),
+        + _answers_note(meta),
         "",
         "| Metric | Value | 95% interval | n |",
         "| --- | --- | --- | --- |",
@@ -258,6 +258,14 @@ def render(meta: RunMeta, results: Sequence[QuestionResult], config: RunConfig) 
     lines += _failures(results, config.rank_cutoff)
     lines += _metadata(meta)
     return "\n".join(lines) + "\n"
+
+
+def _answers_note(meta: RunMeta) -> str:
+    if meta.retrieval_only:
+        return " Retrieval only: no answers, so no answer metrics."
+    if meta.smoke_ids:
+        return f" Answers: the {len(meta.smoke_ids)} smoke questions only."
+    return ""
 
 
 def _count(n: int, noun: str) -> str:
@@ -347,6 +355,7 @@ def _metadata(meta: RunMeta) -> list[str]:
 
 
 def report_name(meta: RunMeta) -> str:
-    """`2026-12-20-a1b2c3d-E0-dev.md`: date, commit, experiment, split."""
+    """`2026-12-20-a1b2c3d-E0-dev.md`: date, commit, experiment, split (and `-retrieval`)."""
     commit = meta.git_sha[:7] + ("-dirty" if meta.git_dirty else "")
-    return f"{meta.started_at[:10]}-{commit}-{meta.experiment or 'default'}-{meta.split}.md"
+    mode = "-retrieval" if meta.retrieval_only else ""
+    return f"{meta.started_at[:10]}-{commit}-{meta.experiment or 'default'}-{meta.split}{mode}.md"

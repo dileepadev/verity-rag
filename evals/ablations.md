@@ -1,0 +1,9 @@
+# Ablations
+
+One change at a time, on the dev split of the golden set (docs/design.md §12.4). Written by `make ablations` from the reports' JSON summaries in [reports/](reports/); each report has the run's 95% intervals and metadata.
+
+Answers: `all` dev questions, the 20-question `smoke` sample, or `none` (retrieval only, no LLM calls). Retrieval metrics always cover every dev question.
+
+| Exp | Change | Answers | Recall@5 | Recall@10 | MRR@10 | nDCG@10 | Correctness | Abstention F1 | False refusal | Tokens/query | Latency p95 | Report |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| E0 | Baseline: fixed 512-token chunks, dense only, no rerank | all | 0.534 | 0.672 | 0.492 | 0.448 | 0.629 | 0.667 | 0.107 | 4,466 | 36.1 s | [report](reports/2026-12-16-f83ad01-E0-dev.md) |
