@@ -54,7 +54,7 @@ class RetrievedRecord(BaseModel):
     source_id: str
     page_start: int
     page_end: int
-    distance: float
+    distance: float | None  # None: found by keyword search only
     hits: list[int]
 
 

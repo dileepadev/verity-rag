@@ -133,12 +133,18 @@ def reciprocal_rank_fusion(rankings: list[list[str]], k: int = 60) -> list[tuple
 -- Dense: $1 = query embedding
 SELECT id FROM chunks ORDER BY embedding <=> $1 LIMIT 50;
 
--- Keyword: $2 = user query text
-SELECT id FROM chunks
-WHERE tsv @@ websearch_to_tsquery('simple', $2)
-ORDER BY ts_rank_cd(tsv, websearch_to_tsquery('simple', $2)) DESC
+-- Keyword: $2 = user query text, its stemmed words ORed (any word matches)
+WITH q AS (
+  SELECT to_tsquery('simple', string_agg(quote_literal(lexeme), ' | ')) AS query
+  FROM unnest(to_tsvector('english', $2))
+)
+SELECT id FROM chunks, q
+WHERE tsv @@ q.query
+ORDER BY ts_rank_cd(tsv, q.query) DESC
 LIMIT 50;
 ```
+
+Both queries also filter on `chunker_version` and leave out superseded documents; see `src/verity_rag/retrieval/`.
 
 ### Appendix F: `.env.example`
 

@@ -66,8 +66,10 @@ embedding:
   device: cpu
 
 retrieval:
-  mode: dense # E0: dense only; keyword search and fusion are E3
+  mode: dense # E0: dense only; hybrid (keyword search + RRF) is E3
   dense_top_k: 8 # chunks sent to the generator
+  candidates: 50 # hybrid: how deep the dense and keyword lists go before fusion (§8.5)
+  rrf_k: 60 # Reciprocal Rank Fusion's k (Appendix E)
 
 generation:
   role: generator # a role in llm.roles

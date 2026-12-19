@@ -24,6 +24,7 @@ Every release also includes an **Eval results** table measured on the test split
 - E1 and E2 retrieval-only reports on the dev split of golden set v0, in [evals/reports/](./evals/reports/) and the ablation table: Recall@10 0.662 with structure-aware chunking and 0.846 with contextual headers, against E0's 0.672 (refs #17)
 - Layout cleanup before chunking (`chunking.layout_cleanup`, experiments E1-clean and E2-clean): 2-column false tables (margin notes beside body text) are turned back into text items, and each margin note is reattached to the body item beside it; notes go before the item's text, and a section's margin title names it in the section path (`Section 5: Short title`). `make page CLEAN=1` shows a page after the cleanup (refs #69)
 - E1-clean and E2-clean retrieval-only reports on the dev split of golden set v0, and the layout cleanup's section in [docs/error-analysis.md](./docs/error-analysis.md): with the cleanup, Recall@10 is 0.680 against E1's 0.662, and 0.790 against E2's 0.846 (refs #69)
+- Hybrid retrieval (`retrieval.mode: hybrid`, experiment E3): full-text keyword search on the chunks' `tsv` column, matching any of the question's stemmed words and ranked by `ts_rank_cd`, merged with dense search by Reciprocal Rank Fusion (`retrieval.candidates` deep each, `rrf_k` 60); `make ask` and the evals use the configured mode (refs #18)
 
 ### Changed - Unreleased
 

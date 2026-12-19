@@ -116,8 +116,10 @@ class EmbeddingConfig(_Settings):
 class RetrievalConfig(_Settings):
     """How chunks are found for a question."""
 
-    mode: Literal["dense"] = "dense"
-    dense_top_k: int = Field(gt=0)
+    mode: Literal["dense", "hybrid"] = "dense"  # E3: dense + keyword, fused by RRF
+    dense_top_k: int = Field(gt=0)  # chunks sent to the generator, whatever the mode
+    candidates: int = Field(default=50, gt=0)  # hybrid: depth of each list before fusion
+    rrf_k: int = Field(default=60, gt=0)  # RRF's k: higher flattens the rank weights
 
 
 class GenerationConfig(_Settings):

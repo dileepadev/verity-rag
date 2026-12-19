@@ -15,7 +15,7 @@ from verity_rag.db.session import connect
 from verity_rag.generation.generator import Answer, generate, pages, source_label
 from verity_rag.ingest.embed import SentenceTransformerEmbedder
 from verity_rag.llm import LLMClient
-from verity_rag.retrieval.dense import dense_search
+from verity_rag.retrieval.search import search
 
 
 def format_answer(answer: Answer) -> str:
@@ -54,11 +54,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     settings = load_settings(root / DEFAULT_CONFIG_PATH, experiment)
     embedder = SentenceTransformerEmbedder(settings.embedding)
     with connect() as connection:
-        chunks = dense_search(
+        chunks = search(
             connection,
             embedder,
             args.question,
             settings.retrieval.dense_top_k,
+            settings.retrieval,
             settings.chunking.index_version,
         )
     if not chunks:

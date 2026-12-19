@@ -1,0 +1,45 @@
+"""Retrieval with the configured mode (design §8.5): dense only (E0-E2), or hybrid
+(E3): the dense and keyword lists, each `candidates` deep, merged by Reciprocal
+Rank Fusion (Appendix E), which needs no score normalisation."""
+
+from collections.abc import Sequence
+
+import psycopg
+
+from verity_rag.config import RetrievalConfig
+from verity_rag.ingest.embed import Embedder
+from verity_rag.retrieval.dense import RetrievedChunk, dense_search
+from verity_rag.retrieval.keyword import keyword_search
+
+
+def search(
+    connection: psycopg.Connection,
+    embedder: Embedder,
+    question: str,
+    top_k: int,
+    retrieval: RetrievalConfig,
+    index_version: str,
+) -> list[RetrievedChunk]:
+    """The `top_k` chunks for the question, best first."""
+    if retrieval.mode == "dense":
+        return dense_search(connection, embedder, question, top_k, index_version)
+    depth = max(top_k, retrieval.candidates)
+    dense = dense_search(connection, embedder, question, depth, index_version)
+    keyword = keyword_search(connection, question, depth, index_version)
+    return reciprocal_rank_fusion([dense, keyword], retrieval.rrf_k)[:top_k]
+
+
+def reciprocal_rank_fusion(
+    rankings: Sequence[Sequence[RetrievedChunk]], k: int
+) -> list[RetrievedChunk]:
+    """Every chunk once, by the sum of 1 / (k + rank) over the lists it is in. A tie
+    keeps the order of first appearance, and a chunk keeps its first list's fields
+    (the dense distance, when dense is first)."""
+    scores: dict[str, float] = {}
+    chunks: dict[str, RetrievedChunk] = {}
+    for ranking in rankings:
+        for rank, chunk in enumerate(ranking, start=1):
+            scores[chunk.chunk_id] = scores.get(chunk.chunk_id, 0.0) + 1.0 / (k + rank)
+            chunks.setdefault(chunk.chunk_id, chunk)
+    order = sorted(chunks, key=lambda chunk_id: -scores[chunk_id])
+    return [chunks[chunk_id] for chunk_id in order]

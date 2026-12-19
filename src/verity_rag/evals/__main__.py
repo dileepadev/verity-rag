@@ -174,7 +174,8 @@ def _eval(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     from verity_rag.evals.run import build_meta, git_state, run_eval
     from verity_rag.ingest.embed import SentenceTransformerEmbedder
     from verity_rag.llm import LLMClient
-    from verity_rag.retrieval.dense import RetrievedChunk, dense_search
+    from verity_rag.retrieval.dense import RetrievedChunk
+    from verity_rag.retrieval.search import search
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     path = Path(args.golden) if args.golden else root / settings.evals.golden.path
@@ -209,7 +210,7 @@ def _eval(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     with connect() as connection:
 
         def retrieve(question: str, depth: int) -> list[RetrievedChunk]:
-            return dense_search(connection, embedder, question, depth, version)
+            return search(connection, embedder, question, depth, settings.retrieval, version)
 
         client: CompletionClient = NoLLM() if args.retrieval_only else LLMClient(settings.llm)
         run_dir = run_eval(split, settings, root, meta, retrieve, client, generate_ids)

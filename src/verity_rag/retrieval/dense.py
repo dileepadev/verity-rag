@@ -25,7 +25,7 @@ class RetrievedChunk:
     page_start: int
     page_end: int
     content: str
-    distance: float  # cosine distance: 0 is identical
+    distance: float | None  # cosine distance, 0 is identical; None: found by keyword only
 
 
 HNSW_EF_SEARCH_MIN = 40  # pgvector's default

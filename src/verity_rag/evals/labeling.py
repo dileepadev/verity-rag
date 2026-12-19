@@ -137,7 +137,7 @@ def dense_candidates(
             chunk.source_id,
             chunk.page_start,
             chunk.page_end,
-            1 - chunk.distance,
+            1 - (chunk.distance or 0.0),  # dense search always sets it
             chunk.content,
         )
         for chunk in dense_search(connection, embedder, question, limit, index_version)
