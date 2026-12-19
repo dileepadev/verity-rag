@@ -17,6 +17,7 @@ from verity_rag.generation.pipeline import Response, respond
 from verity_rag.ingest.embed import SentenceTransformerEmbedder
 from verity_rag.llm import LLMClient
 from verity_rag.retrieval.rerank import CrossEncoderReranker
+from verity_rag.retrieval.rewrite import Rewriter
 from verity_rag.retrieval.search import retrieve
 
 
@@ -60,9 +61,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     settings = load_settings(root / DEFAULT_CONFIG_PATH, experiment)
     embedder = SentenceTransformerEmbedder(settings.embedding)
     reranker = CrossEncoderReranker(settings.rerank) if settings.rerank.enabled else None
+    client = LLMClient(settings.llm)
+    rewriter = Rewriter(client, settings.rewrite, root) if settings.rewrite.enabled else None
     with connect() as connection:
         chunks = retrieve(
-            connection, embedder, args.question, settings.retrieval.dense_top_k, settings, reranker
+            connection,
+            embedder,
+            args.question,
+            settings.retrieval.dense_top_k,
+            settings,
+            reranker,
+            rewriter,
         )
     if not chunks:
         sys.stderr.write("The index is empty: run make migrate and make ingest first.\n")
@@ -71,7 +80,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     def count_tokens(text: str) -> int:
         return len(embedder.encode(text))
 
-    answer = respond(LLMClient(settings.llm), settings, args.question, chunks, count_tokens, root)
+    answer = respond(client, settings, args.question, chunks, count_tokens, root)
     sys.stdout.write(format_answer(answer))
     return 0
 

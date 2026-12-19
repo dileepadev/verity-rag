@@ -71,6 +71,13 @@ retrieval:
   candidates: 50 # hybrid: how deep the dense and keyword lists go before fusion (§8.5)
   rrf_k: 60 # Reciprocal Rank Fusion's k (Appendix E)
 
+rewrite: # query rewrite with the small model (§8.5 step 1)
+  enabled: false # E5
+  role: small # a role in llm.roles
+  prompt: src/verity_rag/retrieval/prompts/rewrite_v1.md
+  min_words: 4 # shorter questions are keyword queries and are searched as they are
+  max_queries: 3 # rewritten queries, searched with the question and fused by RRF
+
 rerank:
   enabled: false # E4: reorder the retrieved chunks with a local cross-encoder
   model: BAAI/bge-reranker-v2-m3 # ADR-004

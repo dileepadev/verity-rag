@@ -35,6 +35,8 @@ Every release also includes an **Eval results** table measured on the test split
 - Context assembly (`context.assemble`): adjacent chunks of one section merge into one source, sources stay within `context.budget_tokens`, the strongest go first and last, and each source names the date its document came into force (refs #21)
 - Three-gate abstention (docs/design.md §8.7, experiment E8): gate 1 (`abstention`) declines before generation when the best rerank score is below τ₁ or too few sources reach τ₂; gate 2 is the model's `NO_ANSWER`; gate 3 (`verification`) has the small model check each (sentence, cited source) pair and replaces the answer with an abstention when more than 30% are unsupported. Eval results record the gate, the sources and the verifier's decisions; `make ask` names the gate that declined (refs #21)
 - `make sweep` replays gate 1 thresholds on a dev run with the reranker on, without new LLM calls, and writes the abstention PR curve (SVG) and the candidate operating points (refs #21)
+- Query rewrite (`rewrite.enabled`, experiment E5): the small model expands abbreviations, uses the law's words and splits multi-part questions into up to 3 queries; each is searched with the question, the lists are fused by RRF, and the reranker reads the original question; questions under 4 words are searched as they are (refs #22)
+- Experiments E6 (generator `gpt-oss-120b` or `gpt-oss-20b` at reasoning effort low, medium or high) and E7 (top 5 or 12 chunks to the generator); `make ablations` adds a quality-vs-tokens chart, `evals/ablations.svg`, when two or more rows have answers (refs #22)
 
 ### Changed - Unreleased
 

@@ -8,6 +8,8 @@ from verity_rag.evals.ablations import (
     MetricValue,
     ReportSummary,
     latest_rows,
+    quality_chart,
+    quality_points,
     render_ablations,
     summarize,
 )
@@ -160,3 +162,25 @@ def test_each_golden_set_version_has_its_own_table_newest_first() -> None:
     v1_table = table[table.index("## Golden set v1") : table.index("## Golden set v0")]
     assert "| 0.800 |" in v1_table
     assert "| 0.700 |" not in v1_table
+
+
+def test_the_quality_chart_plots_rows_with_answers_on_the_newest_golden_set() -> None:
+    def with_answers(
+        experiment: str, tokens: float, correct: float, version: str = "v1"
+    ) -> ReportSummary:
+        base = summary(experiment, "all", "2026-12-20T10:00:00+00:00", 0.6, version=version)
+        metrics = dict(base.metrics)
+        metrics["Tokens per query, mean"] = MetricValue(value=tokens, low=None, high=None, n=5)
+        metrics["Answer correctness"] = MetricValue(value=correct, low=0.5, high=0.9, n=5)
+        return base.model_copy(update={"metrics": metrics})
+
+    summaries = [
+        with_answers("E0", 4000.0, 0.7),
+        with_answers("E4", 3000.0, 0.8),
+        with_answers("E4", 2000.0, 0.5, version="v0"),
+    ]
+
+    assert quality_points(summaries) == [(4000.0, 0.7, "E0"), (3000.0, 0.8, "E4")]
+    chart = quality_chart(summaries)
+    assert chart is not None and chart.count("<circle") == 2 and ">E4</text>" in chart
+    assert quality_chart(summaries[:1]) is None

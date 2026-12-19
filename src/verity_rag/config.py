@@ -122,6 +122,16 @@ class RetrievalConfig(_Settings):
     rrf_k: int = Field(default=60, gt=0)  # RRF's k: higher flattens the rank weights
 
 
+class RewriteConfig(_Settings):
+    """Query rewrite with the small model (§8.5 step 1, E5)."""
+
+    enabled: bool = False
+    role: str = Field(min_length=1)
+    prompt: Path
+    min_words: int = Field(default=4, ge=1)  # shorter questions are keyword queries: no rewrite
+    max_queries: int = Field(default=3, gt=0)
+
+
 class RerankConfig(_Settings):
     """The local cross-encoder that reorders retrieved chunks (ADR-004, §8.5 step 5)."""
 
@@ -258,6 +268,7 @@ class Settings(_Settings):
     chunking: ChunkingConfig
     embedding: EmbeddingConfig
     retrieval: RetrievalConfig
+    rewrite: RewriteConfig
     rerank: RerankConfig
     context: ContextConfig
     abstention: AbstentionConfig
@@ -269,6 +280,8 @@ class Settings(_Settings):
     def _generation_role_exists(self) -> Self:
         if self.generation.role not in self.llm.roles:
             raise ValueError(f"generation.role {self.generation.role!r} is not in llm.roles")
+        if self.rewrite.role not in self.llm.roles:
+            raise ValueError(f"rewrite.role {self.rewrite.role!r} is not in llm.roles")
         if self.verification.role not in self.llm.roles:
             raise ValueError(f"verification.role {self.verification.role!r} is not in llm.roles")
         if self.abstention.enabled and not self.rerank.enabled:

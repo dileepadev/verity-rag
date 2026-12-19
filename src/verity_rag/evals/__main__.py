@@ -192,6 +192,7 @@ def _eval(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     from verity_rag.llm import LLMClient
     from verity_rag.retrieval.dense import RetrievedChunk
     from verity_rag.retrieval.rerank import CrossEncoderReranker
+    from verity_rag.retrieval.rewrite import Rewriter
     from verity_rag.retrieval.search import retrieve
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -224,10 +225,16 @@ def _eval(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     generate_ids = set() if args.retrieval_only else smoke_ids
     embedder = SentenceTransformerEmbedder(settings.embedding)
     reranker = CrossEncoderReranker(settings.rerank) if settings.rerank.enabled else None
+    # The rewrite is part of retrieval: it calls the small model even in a retrieval-only run.
+    rewriter = (
+        Rewriter(LLMClient(settings.llm), settings.rewrite, root)
+        if settings.rewrite.enabled
+        else None
+    )
     with connect() as connection:
 
         def search(question: str, depth: int) -> list[RetrievedChunk]:
-            return retrieve(connection, embedder, question, depth, settings, reranker)
+            return retrieve(connection, embedder, question, depth, settings, reranker, rewriter)
 
         client: CompletionClient = NoLLM() if args.retrieval_only else LLMClient(settings.llm)
 
@@ -279,11 +286,18 @@ def _report(args: argparse.Namespace, settings: Settings, root: Path) -> int:
 
 
 def _ablations(args: argparse.Namespace, settings: Settings, root: Path) -> int:
-    from verity_rag.evals.ablations import load_summaries, render_ablations
+    from verity_rag.evals.ablations import load_summaries, quality_chart, render_ablations
 
     run_config = settings.evals.run
     out = root / run_config.ablations
-    out.write_text(render_ablations(load_summaries(root / run_config.reports_dir)), "utf-8")
+    summaries = load_summaries(root / run_config.reports_dir)
+    chart = quality_chart(summaries)
+    chart_name = None
+    if chart is not None:
+        chart_path = out.with_suffix(".svg")
+        chart_path.write_text(chart, "utf-8")
+        chart_name = chart_path.name
+    out.write_text(render_ablations(summaries, chart_name), "utf-8")
     sys.stdout.write(f"Wrote {out}\n")
     return 0
 
