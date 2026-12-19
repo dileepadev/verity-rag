@@ -25,8 +25,16 @@ from verity_rag.llm import Completion
 from verity_rag.retrieval.dense import RetrievedChunk
 
 Support = Literal["yes", "no"]
-_MARKERS = re.compile(r"(?:\s*[\[【]\s*S\d+\s*[\]】])+")  # one run: [S1][S3] or 【S2】
-_LABEL = re.compile(r"S\d+")
+# A marker is a bracket that holds a source label: [S2], 【S2】, a run like [S1][S3], and
+# the variants answers write: zero-width spaces around the label ([\u200bS8]\u200b), a
+# section, line range or quote next to it ([S1 § 56(2)], [§ 4 S4], 【S1†L3-L5】), several
+# labels in one bracket ([S1; S7]). Every label in the bracket is cited.
+_ZERO_WIDTH = "\u200b\u200c\u200d\u2060\ufeff"
+_GAP = rf"[\s{_ZERO_WIDTH}]*"
+_TEXT = r"[^\[\]【】\n]{0,200}"  # within one bracket, on one line
+_MARKER = rf"{_GAP}[\[【]{_TEXT}?(?<![A-Za-z0-9])S\d+{_TEXT}[\]】]"
+_MARKERS = re.compile(rf"(?:{_MARKER})+")  # one run of markers
+_LABEL = re.compile(r"(?<![A-Za-z0-9])S\d+")
 
 
 class CompletionClient(Protocol):
@@ -74,7 +82,7 @@ def citation_pairs(answer: str) -> list[CitationPair]:
     pairs: list[CitationPair] = []
     start = 0
     for markers in _MARKERS.finditer(answer):
-        sentence = answer[start : markers.start()].strip(" \t\n.;:,")
+        sentence = answer[start : markers.start()].strip(" \t\n.;:," + _ZERO_WIDTH)
         start = markers.end()
         if not sentence:
             continue
