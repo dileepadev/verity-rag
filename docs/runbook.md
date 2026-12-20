@@ -10,7 +10,7 @@ The CI eval gate ([design §12.5](design/05-evaluation.md#125-ci-gating)) reads 
 - **Migrate and load the index:** `DATABASE_URL="$HOSTED_DATABASE_URL" make migrate ingest`. Ingestion re-embeds only the documents whose file, chunker or embedding model changed.
 - **After merging an ingestion or chunking change:** run the same command from `main`, so the hosted index matches the default config again. Until then, the gate measures PRs against the old index.
 - **Eval role password:** set once, as the owner: `ALTER ROLE verity_rag_eval WITH LOGIN PASSWORD '...'`. The Actions secret `EVAL_DATABASE_URL` holds the role's session pooler URL (`verity_rag_eval.[project-ref]` as the user name), and `GROQ_API_KEY` the provider key.
-- **Data API:** keep it off in the project settings. Verity RAG connects through Postgres only, so the tables are never exposed to the `anon` role.
+- **Data API:** keep it off in the project settings (Integrations, Data API). Verity RAG connects through Postgres only. Supabase grants its API roles `anon` and `authenticated` every privilege on new tables, so migration `0003` revokes them on the index tables as well.
 - **Project paused:** Supabase pauses a free project after a week without activity, and the gate then fails to connect. Restore it from the Supabase dashboard and re-run the job.
 
 ## Eval gate budget
