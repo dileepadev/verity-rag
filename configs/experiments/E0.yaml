@@ -20,6 +20,8 @@ embedding:
 retrieval:
   mode: dense
   dense_top_k: 8
+  candidates: 50
+  rrf_k: 60
 
 generation:
   role: generator

@@ -58,7 +58,7 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
 
 1. **Query rewrite** with a small model: expand abbreviations, add legal synonyms, and split multi-part questions into sub-queries. Skip it for very short keyword queries, and measure its effect in ablation E5.
 2. **Dense search:** top 50 by cosine distance.
-3. **Keyword search:** top 50 by `ts_rank_cd` using `websearch_to_tsquery`.
+3. **Keyword search:** top 50 by `ts_rank_cd`, matching any of the question's stemmed words. `websearch_to_tsquery` would require every word, so a whole question would rarely match.
 4. **Reciprocal Rank Fusion** (k = 60) merges the two lists without needing to normalize their scores (code in Appendix E).
 5. **Rerank** the fused top 50 with a local cross-encoder (`BAAI/bge-reranker-v2-m3`) on CPU. The depth is configurable; lower it if reranking is too slow.
 6. **Version filter:** skip chunks from superseded documents. (Answering as of a past date is a stretch goal.)

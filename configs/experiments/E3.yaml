@@ -1,0 +1,29 @@
+# E3 (docs/design.md §12.4): E2 + keyword search + RRF (hybrid). The dense and
+# keyword lists, 50 deep each, are merged by Reciprocal Rank Fusion (k = 60).
+# Merged over default.yaml.
+description: + keyword search + RRF (hybrid)
+chunking:
+  strategy: structure
+  max_tokens: 512
+  overlap_tokens: 64
+  min_tokens: 300
+  contextual_headers: true
+  layout_cleanup: false
+  chunker_version: structure-512-v1 # stored as structure-512-v1+ctx
+
+embedding:
+  model: BAAI/bge-m3
+  dimensions: 1024
+  batch_size: 16
+  device: cpu
+
+retrieval:
+  mode: hybrid
+  candidates: 50
+  rrf_k: 60
+  dense_top_k: 8
+
+generation:
+  role: generator
+  prompt: src/verity_rag/generation/prompts/answer_v2.md
+  no_answer: NO_ANSWER

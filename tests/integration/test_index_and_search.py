@@ -6,10 +6,12 @@ import psycopg
 import pytest
 
 from integration.fakes import LetterEmbedder
-from verity_rag.config import ChunkingConfig
+from verity_rag.config import ChunkingConfig, RetrievalConfig
 from verity_rag.ingest.fetch import Source
 from verity_rag.ingest.index import document_id, index_corpus, index_document
 from verity_rag.retrieval.dense import dense_search
+from verity_rag.retrieval.keyword import keyword_search
+from verity_rag.retrieval.search import search
 
 pytestmark = pytest.mark.integration
 
@@ -66,6 +68,7 @@ def test_index_stores_chunks_and_search_ranks_the_nearest_first(
     assert [(chunk.page_start, chunk.page_end) for chunk in found] == [(2, 2), (1, 1)]
     assert found[0].title == "Leave Act"
     assert found[0].section_path == "Part I"
+    assert found[0].distance is not None and found[1].distance is not None
     assert found[0].distance < found[1].distance
 
 
@@ -180,3 +183,28 @@ def test_a_new_file_replaces_every_version(connection: psycopg.Connection) -> No
 
     rows = connection.execute("SELECT chunker_version, content FROM chunks").fetchall()
     assert rows == [("test-v1", "bbbb")]
+
+
+def test_keyword_search_finds_exact_terms_and_section_numbers(
+    connection: psycopg.Connection,
+) -> None:
+    doc = normalized("a", "12. Gratuity is paid.", "13. Leave is given.", "14. Wages are paid.")
+    index(connection, source("leave"), doc, STRUCTURE)
+
+    found = keyword_search(connection, "When is a gratuity paid?", 5, "test-s1+ctx")
+
+    assert [chunk.content for chunk in found] == ["12. Gratuity is paid.", "14. Wages are paid."]
+    assert found[0].distance is None
+    assert keyword_search(connection, "section 13", 5, "test-s1+ctx")[0].content.startswith("13.")
+    assert keyword_search(connection, "gratuity", 5, "test-v1") == []  # another version
+    assert keyword_search(connection, "the of", 5, "test-s1+ctx") == []  # stop words only
+
+
+def test_hybrid_search_fuses_dense_and_keyword_results(connection: psycopg.Connection) -> None:
+    doc = normalized("a", "1. Gratuity is paid.", "2. zzzz zzzz.")
+    index(connection, source("leave"), doc, STRUCTURE)
+    hybrid = RetrievalConfig(mode="hybrid", dense_top_k=2, candidates=5)
+
+    found = search(connection, LetterEmbedder(), "zzz gratuity", 2, hybrid, "test-s1+ctx")
+
+    assert {chunk.content for chunk in found} == {"1. Gratuity is paid.", "2. zzzz zzzz."}
