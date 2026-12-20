@@ -122,6 +122,17 @@ class RetrievalConfig(_Settings):
     rrf_k: int = Field(default=60, gt=0)  # RRF's k: higher flattens the rank weights
 
 
+class RerankConfig(_Settings):
+    """The local cross-encoder that reorders retrieved chunks (ADR-004, §8.5 step 5)."""
+
+    enabled: bool = False  # E4
+    model: str = Field(min_length=1)
+    depth: int = Field(gt=0)  # chunks scored per question; lower it if reranking is slow
+    batch_size: int = Field(gt=0)
+    max_length: int = Field(gt=0)  # tokens per (question, chunk) pair
+    device: str = "cpu"
+
+
 class GenerationConfig(_Settings):
     """How the answer is written."""
 
@@ -203,6 +214,7 @@ class Settings(_Settings):
     chunking: ChunkingConfig
     embedding: EmbeddingConfig
     retrieval: RetrievalConfig
+    rerank: RerankConfig
     generation: GenerationConfig
     evals: EvalsConfig
 

@@ -71,7 +71,7 @@ jobs:
         id: models
         if: steps.changes.outputs.run == 'true'
         run: |
-          models=$(uv run python -c 'from verity_rag.config import load_settings; print(load_settings().embedding.model)')
+          models=$(uv run python -c 'from verity_rag.config import load_settings; s = load_settings(); print(*[s.embedding.model] + [s.rerank.model] * s.rerank.enabled)')
           echo "key=$(echo "$models" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
       - name: Cache the local models

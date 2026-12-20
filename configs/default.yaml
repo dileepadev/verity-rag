@@ -71,6 +71,14 @@ retrieval:
   candidates: 50 # hybrid: how deep the dense and keyword lists go before fusion (§8.5)
   rrf_k: 60 # Reciprocal Rank Fusion's k (Appendix E)
 
+rerank:
+  enabled: false # E4: reorder the retrieved chunks with a local cross-encoder
+  model: BAAI/bge-reranker-v2-m3 # ADR-004
+  depth: 50 # chunks scored per question (§8.5 step 5); lower it if reranking is too slow
+  batch_size: 16
+  max_length: 1024 # tokens per question + chunk pair: a 512-token chunk and its header fit
+  device: cpu
+
 generation:
   role: generator # a role in llm.roles
   prompt: src/verity_rag/generation/prompts/answer_v2.md

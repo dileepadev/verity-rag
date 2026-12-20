@@ -7,6 +7,8 @@ from pydantic import ValidationError
 from verity_rag.config import (
     DEFAULT_CONFIG_PATH,
     ChunkingConfig,
+    RerankConfig,
+    RetrievalConfig,
     experiment_path,
     load_settings,
     merge,
@@ -79,8 +81,17 @@ def test_e0_spells_out_every_pipeline_setting() -> None:
     with experiment_path("E0", REPO_ROOT).open(encoding="utf-8") as e0_file:
         e0 = yaml.safe_load(e0_file)
 
-    assert set(e0) == {"description", "chunking", "embedding", "retrieval", "generation"}
+    assert set(e0) == {
+        "description",
+        "chunking",
+        "embedding",
+        "retrieval",
+        "rerank",
+        "generation",
+    }
     assert e0["chunking"].keys() == ChunkingConfig.model_fields.keys()
+    assert e0["retrieval"].keys() == RetrievalConfig.model_fields.keys()
+    assert e0["rerank"].keys() == RerankConfig.model_fields.keys()
 
 
 def test_merge_overrides_nested_values_only() -> None:

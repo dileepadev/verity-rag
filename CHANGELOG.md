@@ -26,6 +26,8 @@ Every release also includes an **Eval results** table measured on the test split
 - E1-clean and E2-clean retrieval-only reports on the dev split of golden set v0, and the layout cleanup's section in [docs/error-analysis.md](./docs/error-analysis.md): with the cleanup, Recall@10 is 0.680 against E1's 0.662, and 0.790 against E2's 0.846 (refs #69)
 - Hybrid retrieval (`retrieval.mode: hybrid`, experiment E3): full-text keyword search on the chunks' `tsv` column, matching any of the question's stemmed words and ranked by `ts_rank_cd`, merged with dense search by Reciprocal Rank Fusion (`retrieval.candidates` deep each, `rrf_k` 60); `make ask` and the evals use the configured mode (refs #18)
 - E3 retrieval-only report on the dev split of golden set v0: hybrid retrieval scores Recall@10 0.748 and MRR@10 0.446, against E2's 0.846 and 0.546 with dense search alone (refs #18)
+- Reranking (`rerank.enabled`, experiment E4): the local cross-encoder `BAAI/bge-reranker-v2-m3` reorders the top `rerank.depth` retrieved chunks on CPU, reading each with the header line it was embedded with, and keeps its 0-1 score on the chunk; reports show retrieval latency (p50, p95) for every run, retrieval-only runs included, and the ablation table a Retrieval p95 column; the CI model cache key names the reranker when it is on (refs #19)
+- E4 retrieval-only report on the dev split of golden set v0: with the reranker, Recall@10 is 0.825 and MRR@10 0.685, against E3's 0.748 and 0.446; reranking 50 chunks on CPU takes 109 s per question at p50 and 129 s at p95 (refs #19)
 
 ### Changed - Unreleased
 

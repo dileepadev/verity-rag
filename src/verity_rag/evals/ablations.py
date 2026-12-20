@@ -29,6 +29,7 @@ COLUMNS: tuple[tuple[str, tuple[str, ...], str], ...] = (
     ("False refusal", ("False-refusal rate",), "share"),
     ("Tokens/query", ("Tokens per query, mean",), "tokens"),
     ("Latency p95", ("Latency p95",), "seconds"),
+    ("Retrieval p95", ("Retrieval latency p95",), "seconds"),
 )
 
 

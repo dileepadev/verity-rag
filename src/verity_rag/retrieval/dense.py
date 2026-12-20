@@ -26,6 +26,8 @@ class RetrievedChunk:
     page_end: int
     content: str
     distance: float | None  # cosine distance, 0 is identical; None: found by keyword only
+    context_header: str | None = None  # the header line embedded with it (E2)
+    rerank_score: float | None = None  # 0 to 1, set by the reranker (E4)
 
 
 HNSW_EF_SEARCH_MIN = 40  # pgvector's default
@@ -49,7 +51,7 @@ def dense_search(
         rows = connection.execute(
             """
             SELECT c.id::text, d.source_id, d.title, c.section_path, c.page_start, c.page_end,
-                   c.content, c.embedding <=> %(query)s AS distance
+                   c.content, c.embedding <=> %(query)s AS distance, c.context_header
             FROM chunks c JOIN documents d ON d.id = c.document_id
             WHERE d.superseded_by IS NULL
               AND c.embedding_model = %(model)s AND c.chunker_version = %(version)s
