@@ -16,6 +16,13 @@ Every release also includes an **Eval results** table measured on the test split
 ### Added - Unreleased
 
 - CI eval gate, local half: `make smoke` retrieves for every dev question (no LLM calls) and answers and judges a 20-question smoke sample, stratified by category with a fixed seed; `python -m verity_rag.evals gate` checks the metrics against the absolute limits in [evals/thresholds.yaml](./evals/thresholds.yaml) and the largest drop allowed against `evals/baseline.json`, writes `smoke.json` and the PR comment `smoke.md`, and fails on a breach; `make baseline` saves the metrics as the new baseline (refs #16)
+- CI eval gate, CI half: the `evals` workflow runs the smoke set on pull requests that change retrieval, generation, prompts, configs or evals, against the hosted index on Supabase with the read-only role `verity_rag_eval` (migration `0002`), compares it with the base branch's baseline, posts a sticky PR comment and fails on a breach; it caches LLM calls and the embedding model (refs #16)
+- [docs/runbook.md](./docs/runbook.md): the hosted eval index, its roles and secrets, and the gate's token budget (refs #16)
+
+### Changed - Unreleased
+
+- The embedding model's packages (sentence-transformers, PyTorch) move to a new `embed` dependency group, so the eval gate installs them without Docling; the CI tests skip both groups (refs #16)
+- The LLM client retries a call up to 5 times instead of 2: on the free plan one answer uses most of the generator's 8,000 tokens a minute, and Groq's `retry-after` rounds down (refs #16)
 
 ## [v0.1.0] - 2026-12-17
 

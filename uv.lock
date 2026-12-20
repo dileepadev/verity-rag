@@ -3528,7 +3528,7 @@ wheels = [
 name = "verity-rag"
 version = "0.1.0"
 source = { editable = "." }
-default-groups = ["dev", "ingest"]
+default-groups = ["dev", "embed", "ingest"]
 dependencies = [
     { name = "alembic" },
     { name = "docling-core" },
@@ -3548,11 +3548,13 @@ dev = [
     { name = "ruff" },
     { name = "types-pyyaml" },
 ]
-ingest = [
-    { name = "docling" },
+embed = [
     { name = "sentence-transformers" },
     { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'darwin'" },
     { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform != 'darwin'" },
+]
+ingest = [
+    { name = "docling" },
     { name = "torchvision", version = "0.29.2", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'darwin'" },
     { name = "torchvision", version = "0.29.2+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform != 'darwin'" },
 ]
@@ -3577,10 +3579,12 @@ dev = [
     { name = "ruff", specifier = ">=0.17.6" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261206" },
 ]
-ingest = [
-    { name = "docling", specifier = ">=2.159.0" },
+embed = [
     { name = "sentence-transformers", specifier = ">=6.3.0" },
     { name = "torch", specifier = ">=2.15.0", index = "https://download.pytorch.org/whl/cpu" },
+]
+ingest = [
+    { name = "docling", specifier = ">=2.159.0" },
     { name = "torchvision", specifier = ">=0.29.2", index = "https://download.pytorch.org/whl/cpu" },
 ]
 

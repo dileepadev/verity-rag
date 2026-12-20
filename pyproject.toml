@@ -27,16 +27,19 @@ dev = [
     "ruff>=0.17.6",
     "types-pyyaml>=6.0.12.20261206",
 ]
-ingest = [
-    "docling>=2.159.0",
+embed = [
     "sentence-transformers>=6.3.0",
     "torch>=2.15.0",
+]
+ingest = [
+    "docling>=2.159.0",
     "torchvision>=0.29.2",
 ]
 
 [tool.uv]
-# `ingest` (Docling, PyTorch) installs locally by default; CI skips it with UV_NO_GROUP=ingest.
-default-groups = ["dev", "ingest"]
+# `embed` (the local embedding model, PyTorch) and `ingest` (Docling) install locally by
+# default. The CI tests skip both; the eval gate needs `embed` only (docs/design.md §12.5).
+default-groups = ["dev", "embed", "ingest"]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
