@@ -7,3 +7,5 @@ Answers: `all` dev questions, the 20-question `smoke` sample, or `none` (retriev
 | Exp | Change | Answers | Recall@5 | Recall@10 | MRR@10 | nDCG@10 | Correctness | Abstention F1 | False refusal | Tokens/query | Latency p95 | Report |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | E0 | Baseline: fixed 512-token chunks, dense only, no rerank | all | 0.534 | 0.672 | 0.492 | 0.448 | 0.629 | 0.667 | 0.107 | 4,466 | 36.1 s | [report](reports/2026-12-16-f83ad01-E0-dev.md) |
+| E1 | Structure-aware chunking | none | 0.570 | 0.662 | 0.450 | 0.395 | n/a | n/a | n/a | n/a | n/a | [report](reports/2026-12-19-2d94652-E1-dev-retrieval.md) |
+| E2 | + contextual headers | none | 0.656 | 0.846 | 0.546 | 0.475 | n/a | n/a | n/a | n/a | n/a | [report](reports/2026-12-19-2d94652-E2-dev-retrieval.md) |

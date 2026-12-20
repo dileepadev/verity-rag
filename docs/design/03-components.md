@@ -52,6 +52,7 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
 - One Postgres database: pgvector `vector` column with an HNSW index (cosine distance), plus a generated `tsvector` column with a GIN index for keyword search.
 - **Text-search configuration:** `english` for English corpora. For other languages, use `simple` plus the `pg_trgm` extension, which helps with spelling variants.
 - Store `embedding_model` and `chunker_version` on every row so you can tell which index produced which result.
+- Chunks of several chunker configs can live side by side: rows are told apart by `chunker_version` (with `+ctx` when contextual headers are on), and retrieval reads only the configured version. Each ablation, and each PR in CI, is then measured against its own chunks without re-indexing the others.
 
 ### 8.5 Retrieval
 

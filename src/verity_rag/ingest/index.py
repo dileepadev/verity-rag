@@ -1,7 +1,11 @@
 """Write documents and their chunks to Postgres; skip what is already indexed (design §8.4, §9).
 
-A document is re-indexed only when its file (SHA-256), `chunker_version` or
-`embedding_model` changed; its old chunks are replaced in the same transaction.
+One index holds the chunks of several chunking configs side by side, one per
+`index_version` (the chunker version, plus `+ctx` with contextual headers), so
+experiments and the CI gate can each read their own. A document is re-indexed for a
+version when its file (SHA-256), that version's chunks or the embedding model
+changed. A new file replaces the chunks of every version, since they all describe
+the old file; otherwise only the version being indexed is replaced.
 """
 
 import json
@@ -16,7 +20,7 @@ import psycopg
 from pgvector import Vector
 
 from verity_rag.config import ChunkingConfig
-from verity_rag.ingest.chunk import Chunk, Tokenizer, fixed_chunks
+from verity_rag.ingest.chunk import Chunk, Tokenizer, chunk_document, contextual_header
 from verity_rag.ingest.embed import Embedder
 from verity_rag.ingest.fetch import Source
 
@@ -51,17 +55,35 @@ def index_document(
     chunking: ChunkingConfig,
 ) -> IndexResult:
     """Chunk, embed and store one parsed document, unless it is already up to date."""
-    stored = _stored_state(connection, source.id)
-    current = (normalized["sha256"], chunking.chunker_version, embedder.model_name)
-    if stored is not None and stored[0] == current:
+    version = chunking.index_version
+    stored = _stored_state(connection, source.id, version, embedder.model_name)
+    if stored is not None and stored[0] == normalized["sha256"]:
         return IndexResult("skipped", stored[1])
-    chunks = fixed_chunks(normalized["items"], tokenizer, chunking)
-    logger.info("Embedding %d chunks of %s", len(chunks), source.id)
-    vectors = embedder.embed([chunk.content for chunk in chunks]) if chunks else []
+    chunks = chunk_document(normalized["items"], tokenizer, chunking)
+    headers = [
+        contextual_header(source.title, source.effective_date, chunk.section_path)
+        if chunking.contextual_headers
+        else None
+        for chunk in chunks
+    ]
+    logger.info("Embedding %d chunks of %s (%s)", len(chunks), source.id, version)
+    texts = [
+        f"{header}\n{chunk.content}" if header else chunk.content
+        for chunk, header in zip(chunks, headers, strict=True)
+    ]
+    vectors = embedder.embed(texts) if chunks else []
     with connection.transaction():
-        doc_id = _upsert_document(connection, source, normalized)
-        connection.execute("DELETE FROM chunks WHERE document_id = %s", (doc_id,))
-        _insert_chunks(connection, doc_id, chunks, vectors, chunking, embedder.model_name)
+        doc_id = document_id(source.id)
+        old = connection.execute("SELECT sha256 FROM documents WHERE id = %s", (doc_id,)).fetchone()
+        _upsert_document(connection, source, normalized)
+        if old is not None and old[0] != normalized["sha256"]:
+            connection.execute("DELETE FROM chunks WHERE document_id = %s", (doc_id,))
+        else:
+            connection.execute(
+                "DELETE FROM chunks WHERE document_id = %s AND chunker_version = %s",
+                (doc_id, version),
+            )
+        _insert_chunks(connection, doc_id, chunks, headers, vectors, version, embedder.model_name)
     return IndexResult("indexed", len(chunks))
 
 
@@ -93,9 +115,8 @@ def index_corpus(
             continue
         normalized = json.loads(path.read_text(encoding="utf-8"))
         try:
-            wanted = (normalized["sha256"], chunking.chunker_version, model_name)
-            stored = _stored_state(connection, source.id)
-            if stored is not None and stored[0] == wanted:
+            stored = _stored_state(connection, source.id, chunking.index_version, model_name)
+            if stored is not None and stored[0] == normalized["sha256"]:
                 results[source.id] = IndexResult("skipped", stored[1])
                 continue
             if model is None:
@@ -123,28 +144,28 @@ def link_superseded(connection: psycopg.Connection, sources: Sequence[Source]) -
 
 
 def _stored_state(
-    connection: psycopg.Connection, source_id: str
-) -> tuple[tuple[str, str, str], int] | None:
-    """((sha256, chunker_version, embedding_model), chunk count) if the document is stored
-    and all its chunks agree; None otherwise."""
+    connection: psycopg.Connection, source_id: str, version: str, model: str
+) -> tuple[str, int] | None:
+    """(sha256, chunk count) if the document has chunks of this version from this
+    embedding model, and none of the version from another model; None otherwise."""
     row = connection.execute(
         """
         SELECT d.sha256,
-               min(c.chunker_version), max(c.chunker_version),
-               min(c.embedding_model), max(c.embedding_model),
-               count(c.id)
-        FROM documents d LEFT JOIN chunks c ON c.document_id = d.id
-        WHERE d.source_id = %s
+               count(c.id) FILTER (WHERE c.embedding_model = %(model)s),
+               count(c.id) FILTER (WHERE c.embedding_model <> %(model)s)
+        FROM documents d
+        LEFT JOIN chunks c ON c.document_id = d.id AND c.chunker_version = %(version)s
+        WHERE d.source_id = %(source)s
         GROUP BY d.sha256
         """,
-        (source_id,),
+        {"source": source_id, "version": version, "model": model},
     ).fetchone()
     if row is None:
         return None
-    sha256, chunker_min, chunker_max, model_min, model_max, count = row
-    if count == 0 or chunker_min != chunker_max or model_min != model_max:
+    sha256, count, other_model = row
+    if count == 0 or other_model:
         return None
-    return (sha256, chunker_min, model_min), count
+    return sha256, count
 
 
 def _upsert_document(
@@ -184,13 +205,14 @@ def _insert_chunks(
     connection: psycopg.Connection,
     doc_id: uuid.UUID,
     chunks: Sequence[Chunk],
+    headers: Sequence[str | None],
     vectors: Sequence[Sequence[float]],
-    chunking: ChunkingConfig,
+    version: str,
     model_name: str,
 ) -> None:
     rows = [
         (
-            uuid.uuid5(doc_id, f"{chunking.chunker_version}:{chunk.index}"),
+            uuid.uuid5(doc_id, f"{version}:{chunk.index}"),
             doc_id,
             chunk.section_path,
             chunk.page_start,
@@ -198,21 +220,22 @@ def _insert_chunks(
             json.dumps(chunk.bboxes),
             chunk.content_type,
             chunk.content,
+            header,
             chunk.token_count,
             Vector(list(vector)),
             chunk.content_sha256,
             model_name,
-            chunking.chunker_version,
+            version,
         )
-        for chunk, vector in zip(chunks, vectors, strict=True)
+        for chunk, header, vector in zip(chunks, headers, vectors, strict=True)
     ]
     with connection.cursor() as cursor:
         cursor.executemany(
             """
             INSERT INTO chunks (id, document_id, section_path, page_start, page_end, bboxes,
-                                content_type, content, token_count, embedding,
-                                content_sha256, embedding_model, chunker_version)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                content_type, content, context_header, token_count,
+                                embedding, content_sha256, embedding_model, chunker_version)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             rows,
         )

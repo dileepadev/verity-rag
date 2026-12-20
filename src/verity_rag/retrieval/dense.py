@@ -1,7 +1,9 @@
 """Dense retrieval: the chunks nearest to the question by cosine distance (design §8.5 step 2).
 
 Superseded documents are left out (step 6). Rows must come from the configured
-embedding model, so a half-migrated index never mixes vector spaces.
+embedding model and index version, so one index can hold several chunking configs
+without mixing them. When Postgres uses the HNSW index, a strict iterative scan
+keeps going until `top_k` rows pass those filters (pgvector 0.8).
 """
 
 from dataclasses import dataclass
@@ -26,20 +28,39 @@ class RetrievedChunk:
     distance: float  # cosine distance: 0 is identical
 
 
+HNSW_EF_SEARCH_MIN = 40  # pgvector's default
+
+
 def dense_search(
-    connection: psycopg.Connection, embedder: Embedder, question: str, top_k: int
+    connection: psycopg.Connection,
+    embedder: Embedder,
+    question: str,
+    top_k: int,
+    index_version: str,
 ) -> list[RetrievedChunk]:
-    """The `top_k` nearest chunks from current (not superseded) documents."""
+    """The `top_k` nearest chunks of `index_version` from current (not superseded) documents."""
     query_vector = Vector(embedder.embed([question])[0])
-    rows = connection.execute(
-        """
-        SELECT c.id::text, d.source_id, d.title, c.section_path, c.page_start, c.page_end,
-               c.content, c.embedding <=> %(query)s AS distance
-        FROM chunks c JOIN documents d ON d.id = c.document_id
-        WHERE d.superseded_by IS NULL AND c.embedding_model = %(model)s
-        ORDER BY c.embedding <=> %(query)s
-        LIMIT %(top_k)s
-        """,
-        {"query": query_vector, "model": embedder.model_name, "top_k": top_k},
-    ).fetchall()
+    with connection.transaction():
+        connection.execute(
+            "SELECT set_config('hnsw.ef_search', %s, true), "
+            "set_config('hnsw.iterative_scan', 'strict_order', true)",
+            (str(max(top_k, HNSW_EF_SEARCH_MIN)),),
+        )
+        rows = connection.execute(
+            """
+            SELECT c.id::text, d.source_id, d.title, c.section_path, c.page_start, c.page_end,
+                   c.content, c.embedding <=> %(query)s AS distance
+            FROM chunks c JOIN documents d ON d.id = c.document_id
+            WHERE d.superseded_by IS NULL
+              AND c.embedding_model = %(model)s AND c.chunker_version = %(version)s
+            ORDER BY c.embedding <=> %(query)s
+            LIMIT %(top_k)s
+            """,
+            {
+                "query": query_vector,
+                "model": embedder.model_name,
+                "version": index_version,
+                "top_k": top_k,
+            },
+        ).fetchall()
     return [RetrievedChunk(*row) for row in rows]

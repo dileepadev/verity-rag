@@ -76,16 +76,26 @@ class IngestConfig(_Settings):
 class ChunkingConfig(_Settings):
     """How parsed documents are cut into chunks (docs/design.md §8.3, §12.4)."""
 
-    strategy: Literal["fixed"] = "fixed"
+    strategy: Literal["fixed", "structure"] = "fixed"  # E0 fixed windows; E1 sections
     max_tokens: int = Field(gt=0)
-    overlap_tokens: int = Field(ge=0)
-    chunker_version: str = Field(min_length=1)  # stored on every chunk row (§8.4)
+    overlap_tokens: int = Field(ge=0)  # fixed: between windows; structure: in long sections
+    min_tokens: int = Field(default=0, ge=0)  # structure: merge sections while below this
+    contextual_headers: bool = False  # E2: a header line, embedded and keyword-indexed
+    chunker_version: str = Field(min_length=1)  # bump it when chunking changes
 
     @model_validator(mode="after")
-    def _overlap_below_size(self) -> Self:
+    def _sizes(self) -> Self:
         if self.overlap_tokens >= self.max_tokens:
             raise ValueError("overlap_tokens must be smaller than max_tokens")
+        if self.min_tokens > self.max_tokens:
+            raise ValueError("min_tokens must not exceed max_tokens")
         return self
+
+    @property
+    def index_version(self) -> str:
+        """What chunk rows store and retrieval filters on (§8.4): headers change the
+        embeddings, so they get their own version. Several versions share one index."""
+        return self.chunker_version + ("+ctx" if self.contextual_headers else "")
 
 
 class EmbeddingConfig(_Settings):

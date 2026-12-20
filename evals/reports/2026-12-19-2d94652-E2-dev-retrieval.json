@@ -1,0 +1,102 @@
+{
+  "run_id": "E2-dev-retrieval-2d94652-a0bc1afa",
+  "experiment": "E2",
+  "description": "+ contextual headers",
+  "split": "dev",
+  "started_at": "2026-12-19T18:54:24+00:00",
+  "git_sha": "2d94652127c29d708972936fb5e1ec31ac7c0a94",
+  "git_dirty": false,
+  "dataset_version": "v0",
+  "answers": "none",
+  "questions": 35,
+  "answered": 0,
+  "report": "2026-12-19-2d94652-E2-dev-retrieval.md",
+  "metrics": {
+    "Recall@5": {
+      "value": 0.655952380952381,
+      "low": 0.48844827586206896,
+      "high": 0.8093380952380953,
+      "n": 28
+    },
+    "Recall@10": {
+      "value": 0.8458333333333333,
+      "low": 0.7227638888888889,
+      "high": 0.9478184523809524,
+      "n": 28
+    },
+    "MRR@10": {
+      "value": 0.5460317460317461,
+      "low": 0.40490575396825396,
+      "high": 0.6922417695473251,
+      "n": 28
+    },
+    "nDCG@10": {
+      "value": 0.47536177737713003,
+      "low": 0.3577041069466426,
+      "high": 0.5897037221619271,
+      "n": 28
+    },
+    "Answer correctness (uncalibrated judge)": {
+      "value": null,
+      "low": null,
+      "high": null,
+      "n": 0
+    },
+    "Abstention precision": {
+      "value": null,
+      "low": null,
+      "high": null,
+      "n": 0
+    },
+    "Abstention recall": {
+      "value": null,
+      "low": null,
+      "high": null,
+      "n": 0
+    },
+    "Abstention F1": {
+      "value": null,
+      "low": null,
+      "high": null,
+      "n": 0
+    },
+    "False-refusal rate": {
+      "value": null,
+      "low": null,
+      "high": null,
+      "n": 0
+    },
+    "Latency p50": {
+      "value": null,
+      "low": null,
+      "high": null,
+      "n": 0
+    },
+    "Latency p95": {
+      "value": null,
+      "low": null,
+      "high": null,
+      "n": 0
+    },
+    "Tokens per query, mean": {
+      "value": null,
+      "low": null,
+      "high": null,
+      "n": 0
+    },
+    "Tokens per query, p95": {
+      "value": null,
+      "low": null,
+      "high": null,
+      "n": 0
+    },
+    "Tokens per query, max": {
+      "value": null,
+      "low": null,
+      "high": null,
+      "n": 0
+    }
+  },
+  "generator_tokens": 0,
+  "judge_tokens": 0
+}

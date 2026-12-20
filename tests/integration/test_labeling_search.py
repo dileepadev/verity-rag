@@ -35,18 +35,18 @@ def test_keyword_candidates_match_any_stemmed_word(connection: psycopg.Connectio
     add(connection, "epf-act", 10, "A male member attains the age of fifty-five years.")
     add(connection, "shop-act", 3, "Every shop shall be closed on Sunday.")
 
-    found = keyword_candidates(connection, "At what ages can members retire?", limit=5)
+    found = keyword_candidates(connection, "At what ages can members retire?", 5, "test-v1")
 
     assert [(c.document, c.page_start) for c in found] == [("epf-act", 10)]
     assert found[0].method == "keyword"
-    assert keyword_candidates(connection, "the of and", limit=5) == []  # stop words only
+    assert keyword_candidates(connection, "the of and", 5, "test-v1") == []  # stop words only
 
 
 def test_dense_candidates_rank_by_similarity(connection: psycopg.Connection) -> None:
     add(connection, "epf-act", 10, "aaaa aaaa")
     add(connection, "shop-act", 3, "zzzz zzzz")
 
-    found = dense_candidates(connection, LetterEmbedder(), "zz", limit=2)
+    found = dense_candidates(connection, LetterEmbedder(), "zz", 2, "test-v1")
 
     assert [c.document for c in found] == ["shop-act", "epf-act"]
     assert found[0].score > found[1].score

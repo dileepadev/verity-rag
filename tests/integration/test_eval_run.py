@@ -92,7 +92,7 @@ def test_eval_run_and_report(connection: psycopg.Connection, tmp_path: Path) -> 
     embedder = LetterEmbedder()
 
     def retrieve(question: str, depth: int) -> list[RetrievedChunk]:
-        return dense_search(connection, embedder, question, depth)
+        return dense_search(connection, embedder, question, depth, CHUNKING.index_version)
 
     client = FakeClient()
     run_dir = run_eval(records, settings, REPO_ROOT, meta, retrieve, client)

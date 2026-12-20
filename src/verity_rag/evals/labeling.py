@@ -92,7 +92,7 @@ class Candidate:
 
 
 def keyword_candidates(
-    connection: psycopg.Connection, question: str, limit: int
+    connection: psycopg.Connection, question: str, limit: int, index_version: str
 ) -> list[Candidate]:
     """Full-text matches on the chunks' `tsv` column, best first (OR of the question's words)."""
     rows = connection.execute(
@@ -105,16 +105,21 @@ def keyword_candidates(
         SELECT d.source_id, c.page_start, c.page_end, ts_rank_cd(c.tsv, q.query), c.content
         FROM chunks c JOIN documents d ON d.id = c.document_id, q
         WHERE c.tsv @@ q.query AND d.superseded_by IS NULL
+          AND c.chunker_version = %(version)s
         ORDER BY 4 DESC
         LIMIT %(limit)s
         """,
-        {"question": question, "limit": limit},
+        {"question": question, "limit": limit, "version": index_version},
     ).fetchall()
     return [Candidate("keyword", row[0], row[1], row[2], float(row[3]), row[4]) for row in rows]
 
 
 def dense_candidates(
-    connection: psycopg.Connection, embedder: Embedder, question: str, limit: int
+    connection: psycopg.Connection,
+    embedder: Embedder,
+    question: str,
+    limit: int,
+    index_version: str,
 ) -> list[Candidate]:
     """The nearest chunks, as `make ask` would retrieve them; score is 1 - cosine distance."""
     return [
@@ -126,5 +131,5 @@ def dense_candidates(
             1 - chunk.distance,
             chunk.content,
         )
-        for chunk in dense_search(connection, embedder, question, limit)
+        for chunk in dense_search(connection, embedder, question, limit, index_version)
     ]

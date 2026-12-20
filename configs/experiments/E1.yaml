@@ -1,0 +1,26 @@
+# E1 (docs/design.md §12.4): structure-aware chunking, one change from E0. Sections
+# are kept whole and merged only while a chunk is under 300 tokens; the 512-token
+# limit is E0's, so chunk boundaries are the only change. Merged over default.yaml.
+description: Structure-aware chunking
+chunking:
+  strategy: structure
+  max_tokens: 512
+  overlap_tokens: 64 # 12.5% of max_tokens, repeated when a long section is split (§8.3)
+  min_tokens: 300
+  contextual_headers: false
+  chunker_version: structure-512-v1
+
+embedding:
+  model: BAAI/bge-m3
+  dimensions: 1024
+  batch_size: 16
+  device: cpu
+
+retrieval:
+  mode: dense
+  dense_top_k: 8
+
+generation:
+  role: generator
+  prompt: src/verity_rag/generation/prompts/answer_v2.md
+  no_answer: NO_ANSWER

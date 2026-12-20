@@ -41,10 +41,15 @@ def normalized(sha: str, *texts: str) -> dict[str, Any]:
     return {"sha256": sha * 64, "page_count": len(texts), "items": items}
 
 
-def index(conn: psycopg.Connection, src: Source, doc: dict[str, Any]) -> str:
+def index(
+    conn: psycopg.Connection,
+    src: Source,
+    doc: dict[str, Any],
+    chunking: ChunkingConfig = CHUNKING,
+) -> str:
     embedder = LetterEmbedder()
     result = index_document(
-        conn, src, doc, tokenizer=embedder, embedder=embedder, chunking=CHUNKING
+        conn, src, doc, tokenizer=embedder, embedder=embedder, chunking=chunking
     )
     conn.commit()
     return result.status
@@ -55,7 +60,7 @@ def test_index_stores_chunks_and_search_ranks_the_nearest_first(
 ) -> None:
     index(connection, source("leave"), normalized("a", "a" * 20, "z" * 20))
 
-    found = dense_search(connection, LetterEmbedder(), "zzz", top_k=2)
+    found = dense_search(connection, LetterEmbedder(), "zzz", 2, "test-v1")
 
     assert [chunk.content for chunk in found] == ["z" * 20, "a" * 20]
     assert [(chunk.page_start, chunk.page_end) for chunk in found] == [(2, 2), (1, 1)]
@@ -98,7 +103,7 @@ def test_superseded_documents_are_left_out(connection: psycopg.Connection, tmp_p
         "leave-1999": "indexed",
         "leave-2024": "indexed",
     }
-    found = dense_search(connection, LetterEmbedder(), "kkkk", top_k=5)
+    found = dense_search(connection, LetterEmbedder(), "kkkk", 5, "test-v1")
     assert [chunk.source_id for chunk in found] == ["leave-2024"]
     superseded_by = connection.execute(
         "SELECT superseded_by FROM documents WHERE id = %s", (document_id(old.id),)
@@ -128,3 +133,50 @@ def test_a_second_corpus_run_loads_no_model(connection: psycopg.Connection, tmp_
         connection.commit()
 
     assert loads == [1]
+
+
+STRUCTURE = ChunkingConfig(
+    strategy="structure",
+    max_tokens=40,
+    overlap_tokens=0,
+    min_tokens=0,
+    contextual_headers=True,
+    chunker_version="test-s1",
+)
+
+
+def test_versions_live_side_by_side_and_search_reads_one(connection: psycopg.Connection) -> None:
+    doc = normalized("a", "1. Leave is ten days.", "2. Wages are paid monthly.")
+    index(connection, source("leave"), doc)
+    index(connection, source("leave"), doc, STRUCTURE)
+
+    rows = connection.execute("SELECT chunker_version, count(*) FROM chunks GROUP BY 1").fetchall()
+    versions: dict[str, int] = dict(rows)
+    assert versions.keys() == {"test-s1+ctx", "test-v1"}
+    assert versions["test-s1+ctx"] == 2  # one chunk per section
+    assert index(connection, source("leave"), doc, STRUCTURE) == "skipped"
+
+    fixed = dense_search(connection, LetterEmbedder(), "wages", 5, "test-v1")
+    structure = dense_search(connection, LetterEmbedder(), "wages", 5, "test-s1+ctx")
+    assert len(fixed) == versions["test-v1"]
+    assert len(structure) == 2
+    assert structure[0].section_path == "Part I > Section 2"
+
+
+def test_headers_are_stored_and_keyword_indexed(connection: psycopg.Connection) -> None:
+    index(connection, source("leave"), normalized("a", "1. Leave is ten days."), STRUCTURE)
+
+    row = connection.execute(
+        "SELECT context_header, tsv @@ to_tsquery('english', 'part') FROM chunks"
+    ).fetchone()
+    assert row == ("Leave Act > Part I > Section 1", True)
+
+
+def test_a_new_file_replaces_every_version(connection: psycopg.Connection) -> None:
+    index(connection, source("leave"), normalized("a", "aaaa"))
+    index(connection, source("leave"), normalized("a", "aaaa"), STRUCTURE)
+
+    index(connection, source("leave"), normalized("b", "bbbb"))
+
+    rows = connection.execute("SELECT chunker_version, content FROM chunks").fetchall()
+    assert rows == [("test-v1", "bbbb")]
