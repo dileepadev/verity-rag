@@ -14,6 +14,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from verity_rag.config import RunConfig
+from verity_rag.evals.charts import scatter_svg
 from verity_rag.evals.report import answered, metric_rows, total_tokens
 from verity_rag.evals.run import QuestionResult, RunMeta
 
@@ -135,7 +136,40 @@ def _order(summary: ReportSummary) -> tuple[int, int, str, int]:
     )
 
 
-def render_ablations(summaries: Sequence[ReportSummary]) -> str:
+CORRECTNESS = ("Answer correctness", "Answer correctness (uncalibrated judge)")
+TOKENS = "Tokens per query, mean"
+
+
+def quality_points(summaries: Sequence[ReportSummary]) -> list[tuple[float, float, str]]:
+    """(tokens per query, correctness, experiment) for each latest row with both, on the
+    newest golden set version only."""
+    rows = latest_rows(summaries)
+    points = []
+    for summary in (row for row in rows if row.dataset_version == rows[0].dataset_version):
+        tokens = summary.metrics.get(TOKENS)
+        correct = next((summary.metrics[n] for n in CORRECTNESS if n in summary.metrics), None)
+        if tokens and tokens.value is not None and correct and correct.value is not None:
+            points.append((tokens.value, correct.value, summary.experiment or "default"))
+    return points
+
+
+def quality_chart(summaries: Sequence[ReportSummary]) -> str | None:
+    """The quality-vs-tokens scatter (§12.4), or None with fewer than two points."""
+    points = quality_points(summaries)
+    if len(points) < 2:
+        return None
+    most = max(tokens for tokens, _, _ in points)
+    return scatter_svg(
+        [(tokens, correct) for tokens, correct, _ in points],
+        title="Answer correctness against tokens per query (dev)",
+        x_label="Tokens per query, mean (generator)",
+        y_label="Answer correctness",
+        x_range=(0.0, most * 1.15),
+        labels=points,
+    )
+
+
+def render_ablations(summaries: Sequence[ReportSummary], chart: str | None = None) -> str:
     lines = [
         "# Ablations",
         "",
@@ -148,7 +182,8 @@ def render_ablations(summaries: Sequence[ReportSummary]) -> str:
         "set version has its own table, newest first: runs on different versions score "
         "different questions, so they can't be compared.",
     ]
-    for version, rows in groupby(latest_rows(summaries), key=lambda s: s.dataset_version):
+    groups = groupby(latest_rows(summaries), key=lambda s: s.dataset_version)
+    for index, (version, rows) in enumerate(groups):
         lines += [
             "",
             f"## Golden set {version}",
@@ -159,6 +194,13 @@ def render_ablations(summaries: Sequence[ReportSummary]) -> str:
             "| " + " | ".join(["---"] * (len(COLUMNS) + 4)) + " |",
         ]
         lines += [_row(summary) for summary in rows]
+        if chart and index == 0:
+            lines += [
+                "",
+                f"Quality against cost on golden set {version}, for rows with answers:",
+                "",
+                f"![Correctness against tokens]({chart})",
+            ]
     return "\n".join(lines) + "\n"
 
 

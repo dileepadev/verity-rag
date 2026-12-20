@@ -1,0 +1,42 @@
+# E6 (docs/design.md §12.4): E4 with the generator `openai/gpt-oss-20b` at reasoning effort
+# medium; E4 itself is gpt-oss-120b at medium. Merged over default.yaml.
+description: generator gpt-oss-20b, reasoning medium
+chunking:
+  strategy: structure
+  max_tokens: 512
+  overlap_tokens: 64
+  min_tokens: 300
+  contextual_headers: true
+  layout_cleanup: false
+  chunker_version: structure-512-v1 # stored as structure-512-v1+ctx
+
+embedding:
+  model: BAAI/bge-m3
+  dimensions: 1024
+  batch_size: 16
+  device: cpu
+
+retrieval:
+  mode: hybrid
+  candidates: 50
+  rrf_k: 60
+  dense_top_k: 8
+
+rerank:
+  enabled: true
+  model: BAAI/bge-reranker-v2-m3
+  depth: 50
+  batch_size: 16
+  max_length: 1024
+  device: cpu
+
+generation:
+  role: generator
+  prompt: src/verity_rag/generation/prompts/answer_v2.md
+  no_answer: NO_ANSWER
+
+llm:
+  roles:
+    generator:
+      model: openai/gpt-oss-20b
+      reasoning_effort: medium

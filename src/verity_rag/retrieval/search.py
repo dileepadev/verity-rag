@@ -12,6 +12,7 @@ from verity_rag.ingest.embed import Embedder
 from verity_rag.retrieval.dense import RetrievedChunk, dense_search
 from verity_rag.retrieval.keyword import keyword_search
 from verity_rag.retrieval.rerank import Reranker, rerank
+from verity_rag.retrieval.rewrite import Rewriter
 
 
 def retrieve(
@@ -21,12 +22,19 @@ def retrieve(
     top_k: int,
     settings: Settings,
     reranker: Reranker | None = None,
+    rewriter: Rewriter | None = None,
 ) -> list[RetrievedChunk]:
-    """The `top_k` chunks for the question: searched, then reranked if a reranker is
-    given (at least `rerank.depth` are searched for it to choose from)."""
+    """The `top_k` chunks for the question: searched (for each rewritten query too,
+    fused by RRF, when a rewriter is given), then reranked against the question if a
+    reranker is given (at least `rerank.depth` are searched for it to choose from)."""
     depth = max(top_k, settings.rerank.depth) if reranker else top_k
-    chunks = search(
-        connection, embedder, question, depth, settings.retrieval, settings.chunking.index_version
+    queries = rewriter.queries(question) if rewriter else [question]
+    version = settings.chunking.index_version
+    lists = [
+        search(connection, embedder, query, depth, settings.retrieval, version) for query in queries
+    ]
+    chunks = (
+        lists[0] if len(lists) == 1 else reciprocal_rank_fusion(lists, settings.retrieval.rrf_k)
     )
     if reranker is not None:
         chunks = rerank(reranker, question, chunks, settings.rerank.depth)

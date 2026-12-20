@@ -2,13 +2,17 @@ from pathlib import Path
 
 import pytest
 import yaml
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from verity_rag.config import (
     DEFAULT_CONFIG_PATH,
+    AbstentionConfig,
     ChunkingConfig,
+    ContextConfig,
     RerankConfig,
     RetrievalConfig,
+    RewriteConfig,
+    VerificationConfig,
     experiment_path,
     load_settings,
     merge,
@@ -86,15 +90,24 @@ def test_e0_spells_out_every_pipeline_setting() -> None:
         "chunking",
         "embedding",
         "retrieval",
+        "rewrite",
         "rerank",
         "context",
         "abstention",
         "generation",
         "verification",
     }
-    assert e0["chunking"].keys() == ChunkingConfig.model_fields.keys()
-    assert e0["retrieval"].keys() == RetrievalConfig.model_fields.keys()
-    assert e0["rerank"].keys() == RerankConfig.model_fields.keys()
+    sections: dict[str, type[BaseModel]] = {
+        "chunking": ChunkingConfig,
+        "retrieval": RetrievalConfig,
+        "rewrite": RewriteConfig,
+        "rerank": RerankConfig,
+        "context": ContextConfig,
+        "abstention": AbstentionConfig,
+        "verification": VerificationConfig,
+    }
+    for section, config in sections.items():
+        assert e0[section].keys() == config.model_fields.keys(), section
 
 
 def test_merge_overrides_nested_values_only() -> None:

@@ -164,10 +164,10 @@ def build_meta(
 ) -> RunMeta:
     """The run's metadata; its ID hashes every input, so changing one starts a new run."""
     run_config = settings.evals.run
-    prompts = {
-        str(path): sha256_file(root / path)
-        for path in (settings.generation.prompt, run_config.judge_prompt)
-    }
+    used = [settings.generation.prompt, run_config.judge_prompt]
+    used += [settings.rewrite.prompt] if settings.rewrite.enabled else []
+    used += [settings.verification.prompt] if settings.verification.enabled else []
+    prompts = {str(path): sha256_file(root / path) for path in used}
     config_hash = hashlib.sha256(settings.model_dump_json().encode()).hexdigest()
     dataset_hash = sha256_file(dataset)
     sha, dirty = git
@@ -187,6 +187,8 @@ def build_meta(
     mode = "-retrieval" if retrieval_only else ""
     run_id = f"{experiment or 'default'}-{split}{mode}-{commit}-{inputs_hash[:8]}"
     roles = {settings.generation.role, run_config.judge_role}
+    roles |= {settings.rewrite.role} if settings.rewrite.enabled else set()
+    roles |= {settings.verification.role} if settings.verification.enabled else set()
     return RunMeta(
         run_id=run_id,
         experiment=experiment,

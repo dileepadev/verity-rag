@@ -23,6 +23,13 @@ retrieval:
   candidates: 50
   rrf_k: 60
 
+rewrite:
+  enabled: false
+  role: small
+  prompt: src/verity_rag/retrieval/prompts/rewrite_v1.md
+  min_words: 4
+  max_queries: 3
+
 rerank:
   enabled: false
   model: BAAI/bge-reranker-v2-m3
