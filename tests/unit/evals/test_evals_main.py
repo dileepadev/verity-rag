@@ -122,6 +122,7 @@ def test_report_writes_the_latest_run(workdir: Path, capsys: pytest.CaptureFixtu
 
     out = workdir / "evals/reports/2026-12-20-a1b2c3d-E0-dev.md"
     assert out.is_file()
+    assert out.with_suffix(".json").is_file()
     assert "| Recall@10 | 1.000 |" in out.read_text(encoding="utf-8")
     assert str(out) in capsys.readouterr().out
 
@@ -203,3 +204,20 @@ def test_gate_refuses_an_unfinished_run(workdir: Path, capsys: pytest.CaptureFix
 
     assert main(["gate"]) == 2
     assert "unfinished" in capsys.readouterr().err
+
+
+def test_ablations_writes_the_table_from_the_summaries(workdir: Path) -> None:
+    write_run(workdir)
+    assert main(["report"]) == 0
+
+    assert main(["ablations"]) == 0
+
+    table = (workdir / "evals/ablations.md").read_text(encoding="utf-8")
+    assert "| E0 | Baseline: fixed 512-token chunks, dense only, no rerank | all | 1.000 |" in table
+
+
+def test_a_retrieval_only_run_never_calls_the_llm() -> None:
+    from verity_rag.evals.__main__ import NoLLM
+
+    with pytest.raises(RuntimeError, match="retrieval-only"):
+        NoLLM().complete("generator", [])

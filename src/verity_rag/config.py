@@ -151,6 +151,7 @@ class RunConfig(_Settings):
     partial_credit: float = Field(ge=0, le=1)
     out_dir: Path
     reports_dir: Path
+    ablations: Path  # the ablation table, from the reports' JSON summaries
     bootstrap: BootstrapConfig
 
     @model_validator(mode="after")
@@ -178,6 +179,7 @@ class EvalsConfig(_Settings):
 class Settings(_Settings):
     """All settings in a config file."""
 
+    description: str | None = None  # an experiment's change, for the ablation table (§12.4)
     llm: LLMConfig
     ingest: IngestConfig
     chunking: ChunkingConfig

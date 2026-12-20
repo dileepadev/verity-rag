@@ -91,6 +91,7 @@ evals:
     partial_credit: 0.5 # a "partial" verdict's score in answer correctness
     out_dir: evals/out # git-ignored: one folder per run
     reports_dir: evals/reports # committed
+    ablations: evals/ablations.md # committed; make ablations (§12.4)
     bootstrap:
       resamples: 1000
       confidence: 0.95

@@ -1,4 +1,4 @@
-.PHONY: setup up down migrate lint test test-integration ingest ask check-golden golden-template page search find eval report smoke baseline run
+.PHONY: setup up down migrate lint test test-integration ingest ask check-golden golden-template page search find eval report ablations smoke baseline run
 
 setup: ## Install dependencies and the git hooks
 	uv sync
@@ -43,11 +43,14 @@ search: ## Find a phrase in the parsed pages, ignoring case: make search W="fift
 find: ## List pages that may answer a question (needs the index): make find Q="..."
 	@uv run python -m verity_rag.evals find "$(Q)"
 
-eval: ## Evaluate a split of the golden set: make eval SPLIT=dev (E=E0 by default; resumes)
-	uv run python -m verity_rag.evals run --split $(or $(SPLIT),dev) --experiment $(or $(E),E0)
+eval: ## Evaluate a split of the golden set: make eval SPLIT=dev (E=E0 by default; resumes; RETRIEVAL=1: no LLM calls)
+	uv run python -m verity_rag.evals run --split $(or $(SPLIT),dev) --experiment $(or $(E),E0) $(if $(RETRIEVAL),--retrieval-only)
 
 report: ## Write the Markdown report of the latest run (or RUN=evals/out/[run-id])
 	@uv run python -m verity_rag.evals report $(RUN)
+
+ablations: ## Write evals/ablations.md from the reports' JSON summaries
+	@uv run python -m verity_rag.evals ablations
 
 smoke: ## The CI eval gate: retrieval on all of dev, answers on the smoke sample, checked against evals/thresholds.yaml
 	uv run python -m verity_rag.evals run --split smoke $(if $(E),--experiment $(E))

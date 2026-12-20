@@ -9,6 +9,8 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from openai.types.chat import ChatCompletionMessageParam
+
 from verity_rag.config import DEFAULT_CONFIG_PATH, Settings, experiment_path, load_settings
 from verity_rag.evals.golden import (
     GoldenRecord,
@@ -20,12 +22,14 @@ from verity_rag.evals.golden import (
     template,
     write_jsonl,
 )
+from verity_rag.evals.judge import CompletionClient
 from verity_rag.evals.labeling import (
     Candidate,
     ParsedCorpus,
     dense_candidates,
     keyword_candidates,
 )
+from verity_rag.llm import Completion
 
 EXCERPT_CHARS = 160
 
@@ -77,11 +81,17 @@ def _parser() -> argparse.ArgumentParser:
     )
     eval_cmd.add_argument("--experiment", "-e", help="e.g. E0: merge configs/experiments/E0.yaml")
     eval_cmd.add_argument("--golden", help="default: evals.golden.path in the config")
+    eval_cmd.add_argument(
+        "--retrieval-only", action="store_true", help="no answers: retrieval metrics only"
+    )
     eval_cmd.set_defaults(run=_eval)
 
     report_cmd = commands.add_parser("report", help="write the Markdown report of a run")
     report_cmd.add_argument("run_dir", nargs="?", help="default: the latest run")
     report_cmd.set_defaults(run=_report)
+
+    ablations_cmd = commands.add_parser("ablations", help="write the ablation table")
+    ablations_cmd.set_defaults(run=_ablations)
 
     gate_cmd = commands.add_parser("gate", help="check a smoke run against the thresholds")
     gate_cmd.add_argument("run_dir", nargs="?", help="default: the latest smoke run")
@@ -178,18 +188,34 @@ def _eval(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     ]
     smoke_ids = _smoke_ids(split, settings, root) if args.split == "smoke" else None
     meta = build_meta(
-        settings, root, args.experiment, args.split, path, split, git_state(root), smoke_ids or ()
+        settings,
+        root,
+        args.experiment,
+        args.split,
+        path,
+        split,
+        git_state(root),
+        smoke_ids or (),
+        args.retrieval_only,
     )
+    generate_ids = set() if args.retrieval_only else smoke_ids
     embedder = SentenceTransformerEmbedder(settings.embedding)
     with connect() as connection:
 
         def retrieve(question: str, depth: int) -> list[RetrievedChunk]:
             return dense_search(connection, embedder, question, depth)
 
-        client = LLMClient(settings.llm)
-        run_dir = run_eval(split, settings, root, meta, retrieve, client, smoke_ids)
+        client: CompletionClient = NoLLM() if args.retrieval_only else LLMClient(settings.llm)
+        run_dir = run_eval(split, settings, root, meta, retrieve, client, generate_ids)
     sys.stdout.write(f"Run finished: {run_dir}\nThen: make report\n")
     return 0
+
+
+class NoLLM:
+    """The client of a retrieval-only run, which must make no LLM calls."""
+
+    def complete(self, role: str, messages: Sequence[ChatCompletionMessageParam]) -> Completion:
+        raise RuntimeError(f"a retrieval-only run made an LLM call ({role})")
 
 
 def _smoke_ids(records: Sequence[GoldenRecord], settings: Settings, root: Path) -> set[str]:
@@ -200,6 +226,7 @@ def _smoke_ids(records: Sequence[GoldenRecord], settings: Settings, root: Path) 
 
 
 def _report(args: argparse.Namespace, settings: Settings, root: Path) -> int:
+    from verity_rag.evals.ablations import summarize
     from verity_rag.evals.report import render, report_name
     from verity_rag.evals.run import load_meta, load_results
 
@@ -208,10 +235,27 @@ def _report(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     if run_dir is None:
         sys.stderr.write("No runs yet: make eval SPLIT=dev\n")
         return 2
-    meta = load_meta(run_dir)
+    meta, results = load_meta(run_dir), load_results(run_dir)
+    if meta.description is None and meta.experiment:  # a run from before descriptions
+        experiment = load_settings(
+            root / DEFAULT_CONFIG_PATH, experiment_path(meta.experiment, root)
+        )
+        meta = meta.model_copy(update={"description": experiment.description})
     out = root / run_config.reports_dir / report_name(meta)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(render(meta, load_results(run_dir), run_config), encoding="utf-8")
+    out.write_text(render(meta, results, run_config), encoding="utf-8")
+    summary = summarize(meta, results, run_config, out.name)
+    out.with_suffix(".json").write_text(summary.model_dump_json(indent=2) + "\n", "utf-8")
+    sys.stdout.write(f"Wrote {out} and its JSON summary\nThen: make ablations\n")
+    return 0
+
+
+def _ablations(args: argparse.Namespace, settings: Settings, root: Path) -> int:
+    from verity_rag.evals.ablations import load_summaries, render_ablations
+
+    run_config = settings.evals.run
+    out = root / run_config.ablations
+    out.write_text(render_ablations(load_summaries(root / run_config.reports_dir)), "utf-8")
     sys.stdout.write(f"Wrote {out}\n")
     return 0
 
