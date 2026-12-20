@@ -1,0 +1,27 @@
+# E1-clean (#69): E1 with the layout cleanup. False 2-column tables (margin notes |
+# body) are turned back into text, and margin notes are reattached to the body item
+# beside them, as section titles. Merged over default.yaml.
+description: "E1 + layout cleanup (margin notes, false tables)"
+chunking:
+  strategy: structure
+  max_tokens: 512
+  overlap_tokens: 64 # 12.5% of max_tokens, repeated when a long section is split (§8.3)
+  min_tokens: 300
+  contextual_headers: false
+  layout_cleanup: true
+  chunker_version: structure-512-v1 # stored as structure-512-v1+clean
+
+embedding:
+  model: BAAI/bge-m3
+  dimensions: 1024
+  batch_size: 16
+  device: cpu
+
+retrieval:
+  mode: dense
+  dense_top_k: 8
+
+generation:
+  role: generator
+  prompt: src/verity_rag/generation/prompts/answer_v2.md
+  no_answer: NO_ANSWER

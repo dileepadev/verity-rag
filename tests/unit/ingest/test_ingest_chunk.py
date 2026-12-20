@@ -9,6 +9,8 @@ from verity_rag.ingest.chunk import (
     chunk_document,
     contextual_header,
     fixed_chunks,
+    item_text,
+    margin_title,
     structure_chunks,
 )
 
@@ -82,7 +84,11 @@ def test_overlap_must_be_smaller_than_the_chunk() -> None:
 
 
 def structure(
-    max_tokens: int, min_tokens: int = 0, overlap: int = 0, headers: bool = False
+    max_tokens: int,
+    min_tokens: int = 0,
+    overlap: int = 0,
+    headers: bool = False,
+    cleanup: bool = False,
 ) -> ChunkingConfig:
     return ChunkingConfig(
         strategy="structure",
@@ -90,6 +96,7 @@ def structure(
         min_tokens=min_tokens,
         overlap_tokens=overlap,
         contextual_headers=headers,
+        layout_cleanup=cleanup,
         chunker_version="s-v1",
     )
 
@@ -219,8 +226,48 @@ def test_the_contextual_header_names_the_document_and_the_section() -> None:
 def test_headers_get_their_own_index_version() -> None:
     assert structure(10).index_version == "s-v1"
     assert structure(10, headers=True).index_version == "s-v1+ctx"
+    assert structure(10, headers=True, cleanup=True).index_version == "s-v1+clean+ctx"
 
 
 def test_min_tokens_must_not_exceed_max_tokens() -> None:
     with pytest.raises(ValueError, match="min_tokens"):
         structure(10, min_tokens=11)
+
+
+def noted(text: str, *notes: str) -> dict[str, Any]:
+    return item(text, 1, ["PART I"]) | {"margin_notes": list(notes)}
+
+
+def test_margin_notes_go_before_the_text_and_title_the_section() -> None:
+    items = [
+        noted("1. This Act may be cited as the Wages Act.", "Short title."),
+        noted("2. Leave is ten days.", "[§ 2, 8 of 1971.]", "Annual leave."),
+        noted("3. Wages are paid monthly.", "[§ 3, 8 of 1971.]"),
+    ]
+
+    chunks = structure_chunks(items, CharTokenizer(), structure(100))
+
+    assert chunks[0].content == "Short title.\n1. This Act may be cited as the Wages Act."
+    assert [chunk.section_path for chunk in chunks] == [
+        "PART I > Section 1: Short title",
+        "PART I > Section 2: Annual leave",
+        "PART I > Section 3",
+    ]
+    assert fixed_chunks(items[:1], CharTokenizer(), config(100))[0].content == chunks[0].content
+
+
+def test_merged_sections_keep_a_plain_label() -> None:
+    items = [noted("1. One.", "Short title."), noted("2. Two.", "Leave.")]
+
+    [chunk] = structure_chunks(items, CharTokenizer(), structure(100, min_tokens=50))
+
+    assert chunk.section_path == "PART I > Sections 1-2"
+
+
+def test_a_margin_title_drops_a_citation_after_it() -> None:
+    assert margin_title(noted("5A. Where", "Employer to inform member. [§ 3,8 of 1971.]")) == (
+        "Employer to inform member"
+    )
+    assert margin_title(noted("5. Text", "[§ 2,1 of 1985.]")) is None
+    assert margin_title(item("5. Text", 1)) is None
+    assert item_text(item(" 5. Text ", 1)) == "5. Text"

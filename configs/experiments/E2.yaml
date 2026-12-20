@@ -8,6 +8,7 @@ chunking:
   overlap_tokens: 64
   min_tokens: 300
   contextual_headers: true
+  layout_cleanup: false
   chunker_version: structure-512-v1 # stored as structure-512-v1+ctx
 
 embedding:

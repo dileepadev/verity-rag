@@ -23,6 +23,7 @@ from verity_rag.config import ChunkingConfig
 from verity_rag.ingest.chunk import Chunk, Tokenizer, chunk_document, contextual_header
 from verity_rag.ingest.embed import Embedder
 from verity_rag.ingest.fetch import Source
+from verity_rag.ingest.layout import clean_layout
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +60,7 @@ def index_document(
     stored = _stored_state(connection, source.id, version, embedder.model_name)
     if stored is not None and stored[0] == normalized["sha256"]:
         return IndexResult("skipped", stored[1])
-    chunks = chunk_document(normalized["items"], tokenizer, chunking)
+    chunks = chunk_document(_items(normalized, chunking), tokenizer, chunking)
     headers = [
         contextual_header(source.title, source.effective_date, chunk.section_path)
         if chunking.contextual_headers
@@ -141,6 +142,15 @@ def link_superseded(connection: psycopg.Connection, sources: Sequence[Source]) -
                     "UPDATE documents SET superseded_by = %s WHERE id = %s",
                     (document_id(source.id), document_id(source.supersedes)),
                 )
+
+
+def _items(normalized: dict[str, Any], chunking: ChunkingConfig) -> list[dict[str, Any]]:
+    """The parsed items, after the layout cleanup when it is switched on (#69)."""
+    items: list[dict[str, Any]] = normalized["items"]
+    if not chunking.layout_cleanup:
+        return items
+    widths = {page["page_no"]: page["width"] for page in normalized["pages"]}
+    return clean_layout(items, widths)
 
 
 def _stored_state(

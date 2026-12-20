@@ -81,6 +81,7 @@ class ChunkingConfig(_Settings):
     overlap_tokens: int = Field(ge=0)  # fixed: between windows; structure: in long sections
     min_tokens: int = Field(default=0, ge=0)  # structure: merge sections while below this
     contextual_headers: bool = False  # E2: a header line, embedded and keyword-indexed
+    layout_cleanup: bool = False  # #69: undo false tables and reattach margin notes first
     chunker_version: str = Field(min_length=1)  # bump it when chunking changes
 
     @model_validator(mode="after")
@@ -93,9 +94,14 @@ class ChunkingConfig(_Settings):
 
     @property
     def index_version(self) -> str:
-        """What chunk rows store and retrieval filters on (§8.4): headers change the
-        embeddings, so they get their own version. Several versions share one index."""
-        return self.chunker_version + ("+ctx" if self.contextual_headers else "")
+        """What chunk rows store and retrieval filters on (§8.4): the cleanup and the
+        headers change the chunks, so each gets its own suffix. Several versions share
+        one index."""
+        return (
+            self.chunker_version
+            + ("+clean" if self.layout_cleanup else "")
+            + ("+ctx" if self.contextual_headers else "")
+        )
 
 
 class EmbeddingConfig(_Settings):

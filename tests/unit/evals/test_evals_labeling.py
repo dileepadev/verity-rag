@@ -18,7 +18,10 @@ def write_document(data_dir: Path) -> None:
         {"type": "text", "text": "Payment of benefit.", "section_path": [],
          "provenance": [{"page_no": 2, "bbox": BOX}]},
     ]  # fmt: skip
-    pages = [{"page_no": 1, "image": "pages/epf-act/0001.webp"}, {"page_no": 2, "image": None}]
+    pages = [
+        {"page_no": 1, "width": 600.0, "image": "pages/epf-act/0001.webp"},
+        {"page_no": 2, "width": 600.0, "image": None},
+    ]
     normalized = {"page_count": 2, "pages": pages, "items": items}
     (folder / "normalized.json").write_text(json.dumps(normalized), encoding="utf-8")
 
@@ -37,6 +40,27 @@ def test_page_text_joins_the_items_on_that_page(tmp_path: Path) -> None:
     assert second.image is None
     assert corpus.page("epf-act", 3) is None
     assert corpus.page_text("other-act", 1) is None
+
+
+def test_a_clean_page_shows_margin_notes_on_the_item_they_belong_to(tmp_path: Path) -> None:
+    folder = tmp_path / "parsed" / "epf-act"
+    folder.mkdir(parents=True)
+    items = [
+        {"type": "text", "text": "Payment of benefit.", "section_path": [],
+         "provenance": [{"page_no": 1, "bbox": [60, 100, 110, 110]}]},
+        {"type": "text", "text": "24. (1) Where a member attains", "section_path": [],
+         "provenance": [{"page_no": 1, "bbox": [130, 98, 520, 140]}]},
+    ]  # fmt: skip
+    pages = [{"page_no": 1, "width": 600.0, "image": None}]
+    normalized = {"page_count": 1, "pages": pages, "items": items}
+    (folder / "normalized.json").write_text(json.dumps(normalized), encoding="utf-8")
+    corpus = ParsedCorpus(tmp_path)
+
+    raw, clean = corpus.page("epf-act", 1), corpus.page("epf-act", 1, clean=True)
+
+    assert raw is not None and clean is not None
+    assert raw.text == "Payment of benefit.\n24. (1) Where a member attains"
+    assert clean.text == "[margin] Payment of benefit.\n24. (1) Where a member attains"
 
 
 def test_search_finds_a_phrase_across_line_breaks_and_case(tmp_path: Path) -> None:
