@@ -32,7 +32,7 @@ embed = [
     "torch>=2.15.0",
 ]
 ingest = [
-    "docling>=2.159.0",
+    "docling>=2.159.1",
     "torchvision>=0.29.2",
 ]
 
