@@ -9,6 +9,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | Parsing spot-check (#10) | 2026-12-15 | 30 pages against their page images | No body text lost; margin notes and false tables are the main P1 problems |
 | E0 baseline, dev split (#13) | 2026-12-16 | The 15 failed questions of the 35 dev questions in golden set v0 | 8 of 15 failures come from ranking: the evidence was retrieved but ranked below the 8 chunks sent to the generator |
 | E0 baseline, test split (#13) | 2026-12-16 | Run once on the 15 test questions for the `v0.1.0` release | Not analysed: the test split is never used for tuning |
+| Layout cleanup (#69) | 2026-12-20 | The five spot-check pages, the corpus, and retrieval on the 35 dev questions of golden set v0 with the cleanup off and on | False tables become text and their evidence ranks higher; with contextual headers, Recall@10 is 0.790 with the cleanup against 0.846 without, and MRR@10 0.597 against 0.546 |
 
 ## Parsing spot-check (#10), 2026-12-15
 
@@ -171,3 +172,71 @@ Decided on 2026-12-16, from the E0 numbers:
 - **Generator `max_completion_tokens`: 1,024.** E0's largest generator output was 641 tokens (p95 559, median 305), reasoning included; the longest visible answer was 242 tokens. 1,024 leaves room for longer answers without letting a runaway answer use the free plan's tokens. Set in `configs/default.yaml`.
 - **`tokens_per_query_max`: 6,000.** E0 used at most 4,849 tokens per question (p95 4,846, mean 4,466), close to the §17.5 estimate of about 6,000. The CI eval gate (#16) adds it to `evals/thresholds.yaml`.
 - **No change to the Phase 2 order.** Chunking (#17), hybrid search (#18) and reranking (#19) target the 9 failures traced to chunk boundaries and ranking.
+
+## Layout cleanup (#69), 2026-12-20
+
+Checked by the coding agent, for the maintainer to review. The cleanup (`chunking.layout_cleanup`, [src/verity_rag/ingest/layout.py](../src/verity_rag/ingest/layout.py)) targets the two P1 problems of the parsing spot-check: it turns 2-column false tables back into text, one item per row, and moves every margin note onto the body item beside it. It runs before chunking, so the parsed files don't change; the cleaned chunks are indexed as `+clean`.
+
+### Spot-check pages
+
+| Page | Problem in #10 | Table rows, off | Table rows, on | Result |
+| --- | --- | --- | --- | --- |
+| employees-councils-act p5 | false table | 7 | 0 | text |
+| industrial-disputes-act p21 | false table | 7 | 0 | text |
+| workmens-compensation-ordinance p16 | false table | 2 | 0 | text |
+| factories-regulations p13 | real table, rows drift | 9 | 9 | stays a table; the row drift is not fixed |
+| medical-wants-ordinance p16 | form | 6 | 6 | stays a table |
+
+### Corpus
+
+Across the 58 documents:
+
+- 63 of the 157 tables are false tables, in 20 documents, and become text; 94 stay tables. A table whose first column is mostly field numbers ("1.", "(3)") is a form and stays a table.
+- 1,428 margin notes are attached to body items.
+- The parsed items go from 11,857 to 11,176.
+
+### Retrieval with the cleanup off and on
+
+Retrieval only, on the 35 dev questions of golden set v0 (28 scored), at `daeea9d`:
+
+| Exp | Cleanup | Recall@5 | Recall@10 | MRR@10 | nDCG@10 | Report |
+| --- | --- | --- | --- | --- | --- | --- |
+| E1 | off | 0.570 | 0.662 | 0.450 | 0.395 | [E1](../evals/reports/2026-12-19-2d94652-E1-dev-retrieval.md) |
+| E1-clean | on | 0.644 | 0.680 | 0.582 | 0.458 | [E1-clean](../evals/reports/2026-12-20-daeea9d-E1-clean-dev-retrieval.md) |
+| E2 | off | 0.656 | 0.846 | 0.546 | 0.475 | [E2](../evals/reports/2026-12-19-2d94652-E2-dev-retrieval.md) |
+| E2-clean | on | 0.635 | 0.790 | 0.597 | 0.489 | [E2-clean](../evals/reports/2026-12-20-daeea9d-E2-clean-dev-retrieval.md) |
+
+With 28 scored questions, one question moves Recall@10 by about 0.036, and the 95% intervals in the reports overlap.
+
+### Evidence on the pages the cleanup changes
+
+45 of the dev questions' evidence items are on a page with a false table or a margin note. The rank of the first chunk that holds each one, out of 50 retrieved ("none": not retrieved):
+
+In the top 10: 27 of the 45 in E1 and 28 in E1-clean; 39 in E2 and 34 in E2-clean.
+
+| Question | Page | Change on the page | E1 | E1-clean | E2 | E2-clean |
+| --- | --- | --- | --- | --- | --- | --- |
+| q045 | shop-and-office-employees-act p5 | false table | 33 | 1 | 19 | 1 |
+| q050 | trade-unions-ordinance p2 | false table | 4 | 1 | 5 | 1 |
+| q023 | employees-trust-fund-act p7 | false table | 4 | 1 | 2 | 2 |
+| q047 | shop-and-office-employees-act p9 | margin notes | 9 | 3 | 14 | 8 |
+| q019 | employees-trust-fund-act p5 | margin notes | 6 | 3 | 2 | 2 |
+| q017 | employees-provident-fund-regulations p2, 1 item | margin notes | 11 | 30 | 4 | 1 |
+| q017 | employees-provident-fund-regulations p2, 3 items | margin notes | 11 | 28 | 4 | 22 |
+| q017 | employees-provident-fund-regulations p15 | margin notes | none | none | 21 | 17 |
+| q012 | employees-provident-fund-act p7, 2 items | margin notes | 9 | 10 | 6 | 9 |
+| q014 | employees-provident-fund-act p7 | margin notes | 5 | 5 | 5 | 12 |
+| q015 | employees-provident-fund-act p18, 2 items | margin notes | none | none | 10 | 16 |
+| q016 | employees-provident-fund-act p21 | margin notes | none | none | 10 | none |
+
+Items not listed kept their rank, or moved by one or two places without crossing the top-10 cutoff.
+
+### Layout cleanup findings
+
+**False tables.** As text, the evidence of q045 on shop-and-office-employees-act p5 ranks first with the cleanup, against 33rd in E1 and 19th in E2. The evidence of q050 moves to first as well, and q023's to first in E1-clean. q042's evidence, in a false table on trade-unions-ordinance p9, stays 10th or 11th.
+
+**Margin notes with contextual headers.** With headers on, four questions on the EPF Act rank their evidence lower after the cleanup: q014 (5th to 12th), q015 (10th to 16th), q016 (10th to outside the top 50) and q012 (6th to 9th). On p21, both versions keep q016's quote in the chunk for section 47. Without the cleanup, that chunk has 404 tokens and starts with four copies of the amendment citation "[§ 9,1 of 1985.]" and the margin titles of sections 48 and 49. With it, the chunk has 507 tokens, starts with its own margin title "Interpretation.", and each citation follows the definition it belongs to. Why it ranks lower was not checked.
+
+**Text that is not a margin note.** On employees-provident-fund-regulations p2, a Gazette citation printed as two short lines ("[Gazette No. 14, 200" and "16th October, 1964.]") and the date line "Colombo, October 29, 1958" sit left of the body column and are as narrow as margin notes. The cleanup attaches them to regulations 2 and 3, splitting the citation between the two, and the chunk boundaries move. Three of q017's four evidence items on that page fall from 11th to 28th in E1, and from 4th to 22nd in E2. How many pages have the same problem was not counted; the maintainer's review of the reattached notes (#69) is the check.
+
+**Not changed by the cleanup.** Notes the parser merged into body text stay where they are, and the row drift in the real table on factories-regulations p13 is not fixed.
