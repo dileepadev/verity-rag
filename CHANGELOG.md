@@ -39,6 +39,7 @@ Every release also includes an **Eval results** table measured on the test split
 - Experiments E6 (generator `gpt-oss-120b` or `gpt-oss-20b` at reasoning effort low, medium or high) and E7 (top 5 or 12 chunks to the generator); `make ablations` adds a quality-vs-tokens chart, `evals/ablations.svg`, when two or more rows have answers (refs #22)
 - Sources the fetcher can't download: an entry in `corpus/sources.yaml` may pin a `sha256`; the fetcher then checks the copy the maintainer saved as `data/raw/[id].pdf` against it instead of downloading, and stores it under its hash. [docs/runbook.md](./docs/runbook.md) has the steps (refs #75)
 - Corpus: the National Minimum Wage of Workers (Amendment) Act No. 11 of 2025 (Rs 27,000 a month from 1 April 2025, Rs 30,000 from 1 January 2026), the Budgetary Relief Allowance of Workers (Amendment) Acts No. 9 and No. 10 of 2025, and the Minimum Retirement Age of Workers Act No. 28 of 2021, all from documents.gov.lk with pinned hashes; the trilingual Gazette notices stay out, because their Sinhala and Tamil text extracts as garbage (refs #75)
+- The eval gate's limits in [evals/thresholds.yaml](./evals/thresholds.yaml), set against the golden set v1 baseline: Recall@10 at least 0.60, MRR@10 at least 0.40, abstention recall at least 0.25, false refusals at most 0.10, and Recall@10 and MRR@10 no more than 0.03 below the baseline; judge-based limits wait for calibration (refs #16)
 
 ### Changed - Unreleased
 
