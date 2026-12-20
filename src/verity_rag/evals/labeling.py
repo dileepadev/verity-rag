@@ -131,7 +131,7 @@ def chunks_by_id(
     rows = connection.execute(
         """
         SELECT c.id::text, d.source_id, d.title, c.section_path, c.page_start, c.page_end,
-               c.content, NULL::float8, c.context_header
+               c.content, NULL::float8, c.context_header, d.effective_date
         FROM chunks c JOIN documents d ON d.id = c.document_id
         WHERE c.id::text = ANY(%(ids)s)
         """,

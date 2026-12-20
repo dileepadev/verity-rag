@@ -1,4 +1,4 @@
-.PHONY: setup up down migrate lint test test-integration ingest ask check-golden golden-template page search find eval report ablations smoke calibration-sheet calibrate baseline run
+.PHONY: setup up down migrate lint test test-integration ingest ask check-golden golden-template page search find eval report ablations smoke calibration-sheet calibrate sweep baseline run
 
 setup: ## Install dependencies and the git hooks
 	uv sync
@@ -61,6 +61,9 @@ calibration-sheet: ## Add eval runs' answers, unlabelled, to the judge calibrati
 
 calibrate: ## Judge the labelled answers in the calibration sheet and write the kappa report
 	uv run python -m verity_rag.evals calibrate
+
+sweep: ## Replay gate 1 thresholds on the latest dev run (RUN=evals/out/[run-id]) and write the PR curve (E8)
+	uv run python -m verity_rag.evals sweep $(RUN)
 
 baseline: ## Save the latest smoke run's metrics as evals/baseline.json (commit it with the change)
 	cp evals/out/smoke/smoke.json evals/baseline.json

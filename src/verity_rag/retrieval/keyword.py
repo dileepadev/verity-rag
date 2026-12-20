@@ -26,7 +26,7 @@ def keyword_search(
           FROM unnest(to_tsvector('english', %(question)s))
         )
         SELECT c.id::text, d.source_id, d.title, c.section_path, c.page_start, c.page_end,
-               c.content, NULL::float8 AS distance, c.context_header
+               c.content, NULL::float8 AS distance, c.context_header, d.effective_date
         FROM chunks c JOIN documents d ON d.id = c.document_id, q
         WHERE c.tsv @@ q.query AND d.superseded_by IS NULL
           AND c.chunker_version = %(version)s

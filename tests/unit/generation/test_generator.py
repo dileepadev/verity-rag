@@ -14,6 +14,7 @@ from verity_rag.generation.generator import (
     is_no_answer,
     pages,
 )
+from verity_rag.generation.pipeline import Response
 from verity_rag.llm import Completion, Usage
 from verity_rag.retrieval.dense import RetrievedChunk
 
@@ -76,7 +77,8 @@ def test_answer_output_lists_sources_model_and_tokens() -> None:
         "generator", "model-x", "Ten days [S1].", "stop", Usage(100, 20, 5), True
     )
 
-    text = format_answer(Answer("Ten days [S1].", sources, completion, abstained=False))
+    answer = Answer("Ten days [S1].", sources, completion, abstained=False)
+    text = format_answer(Response(answer.text, sources, False, None, answer, None))
 
     assert text.splitlines() == [
         "Ten days [S1].",
@@ -92,7 +94,8 @@ def test_answer_output_lists_sources_model_and_tokens() -> None:
 def test_answer_output_without_usage() -> None:
     completion = Completion("generator", "model-x", "Hi", "stop", None, False)
 
-    assert format_answer(Answer("Hi", [], completion, abstained=False)).endswith(
+    answer = Answer("Hi", [], completion, abstained=False)
+    assert format_answer(Response("Hi", [], False, None, answer, None)).endswith(
         "Tokens: unknown.\n"
     )
 

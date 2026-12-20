@@ -14,6 +14,7 @@ import logging
 import subprocess
 import time
 from collections.abc import Callable, Collection, Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -24,7 +25,7 @@ from verity_rag.config import Settings
 from verity_rag.evals.golden import GoldenRecord
 from verity_rag.evals.judge import CompletionClient, Judgement, judge_abstention, judge_answer
 from verity_rag.evals.metrics import Verdict, evidence_hits
-from verity_rag.generation.generator import generate
+from verity_rag.generation.pipeline import respond
 from verity_rag.llm import Completion
 from verity_rag.llm.client import TruncatedOutputError
 from verity_rag.retrieval.dense import RetrievedChunk
@@ -35,6 +36,12 @@ RESULTS_FILE = "results.jsonl"
 META_FILE = "run.json"
 
 Retriever = Callable[[str, int], list[RetrievedChunk]]
+TokenCounter = Callable[[str], int]
+
+
+def approx_tokens(text: str) -> int:
+    """About four characters a token: for tests; runs count with the embedding model."""
+    return len(text) // 4
 
 
 class CallRecord(BaseModel):
@@ -57,6 +64,7 @@ class RetrievedRecord(BaseModel):
     page_end: int
     distance: float | None  # None: found by keyword search only
     hits: list[int]
+    rerank_score: float | None = None  # E4 on: the gate 1 sweep reads it (E8)
 
 
 class CitationRecord(BaseModel):
@@ -65,6 +73,14 @@ class CitationRecord(BaseModel):
     sentence: str
     label: str  # "S2": the source's position in the generator's context
     supported: Literal["yes", "no"] | None  # None: the judge gave no decision
+
+
+class CheckRecord(BaseModel):
+    """One (sentence, cited source) pair and the verifier's decision (gate 3)."""
+
+    sentence: str
+    label: str
+    check: Literal["supported", "partial", "unsupported"] | None
 
 
 class QuestionResult(BaseModel):
@@ -87,6 +103,11 @@ class QuestionResult(BaseModel):
     judge: CallRecord | None
     faithful: Literal["yes", "no"] | None = None  # judge v2 on
     citations: list[CitationRecord] = Field(default_factory=list)
+    sources: list[str] = Field(default_factory=list)  # chunk ids of S1, S2, ...; "a+b" merged
+    gate: Literal["retrieval", "model", "verifier"] | None = None  # the gate that declined
+    draft: str | None = None  # the answer gate 3 replaced
+    checks: list[CheckRecord] = Field(default_factory=list)
+    verifier: CallRecord | None = None  # its time is counted in the generator's seconds
 
 
 class RunMeta(BaseModel):
@@ -224,6 +245,7 @@ def run_eval(
     retrieve: Retriever,
     client: CompletionClient,
     generate_ids: Collection[str] | None = None,
+    count_tokens: TokenCounter = approx_tokens,
 ) -> Path:
     """Evaluate every record not yet done in this run; return the run's folder.
 
@@ -240,7 +262,9 @@ def run_eval(
     with (run_dir / RESULTS_FILE).open("a", encoding="utf-8") as results:
         for position, record in enumerate(todo, start=1):
             answer = generate_ids is None or record.id in generate_ids
-            result = evaluate_question(record, settings, root, retrieve, client, answer)
+            result = evaluate_question(
+                record, settings, root, retrieve, client, answer, count_tokens
+            )
             results.write(result.model_dump_json() + "\n")
             results.flush()
             outcome = result.verdict or ("no verdict" if answer else "retrieval only")
@@ -255,6 +279,7 @@ def evaluate_question(
     retrieve: Retriever,
     client: CompletionClient,
     answer: bool = True,
+    count_tokens: TokenCounter = approx_tokens,
 ) -> QuestionResult:
     """Retrieve, then (if `answer`) generate from the top chunks and judge one question."""
     run_config = settings.evals.run
@@ -271,6 +296,7 @@ def evaluate_question(
             page_end=chunk.page_end,
             distance=chunk.distance,
             hits=evidence_hits(chunk, record.evidence, threshold),
+            rerank_score=chunk.rerank_score,
         )
         for chunk in chunks
     ]
@@ -292,18 +318,17 @@ def evaluate_question(
             judge_error=None,
             judge=None,
         )
-    answer_text, abstained, generation_error, generator = _generate(
-        client, settings, question, chunks[: settings.retrieval.dense_top_k], root
-    )
+    generated = _respond(client, settings, question, chunks, count_tokens, root)
+    answer_text, abstained = generated.text, generated.abstained
+    generation_error, generator = generated.error, generated.generator
     started = time.perf_counter()
-    sources = chunks[: settings.retrieval.dense_top_k]
     judgement = _judge(
         client,
         settings,
         root,
         record,
         answer_text,
-        sources,
+        generated.sources,
         abstained,
         generation_error is not None,
     )
@@ -328,23 +353,60 @@ def evaluate_question(
             CitationRecord(sentence=pair.sentence, label=pair.label, supported=supported)
             for pair, supported in zip(judgement.pairs, judgement.supported, strict=True)
         ],
+        sources=[chunk.chunk_id for chunk in generated.sources],
+        gate=generated.gate,
+        draft=generated.draft,
+        checks=generated.checks,
+        verifier=generated.verifier,
     )
 
 
-def _generate(
+@dataclass(frozen=True, slots=True)
+class _Generated:
+    text: str
+    abstained: bool
+    error: str | None
+    sources: list[RetrievedChunk]
+    generator: CallRecord | None
+    gate: Literal["retrieval", "model", "verifier"] | None = None
+    draft: str | None = None
+    checks: list[CheckRecord] = field(default_factory=list)
+    verifier: CallRecord | None = None
+
+
+def _respond(
     client: CompletionClient,
     settings: Settings,
     question: str,
     chunks: Sequence[RetrievedChunk],
+    count_tokens: TokenCounter,
     root: Path,
-) -> tuple[str, bool, str | None, CallRecord | None]:
+) -> _Generated:
     started = time.perf_counter()
     try:
-        answer = generate(client, settings.generation, question, chunks, root)
+        response = respond(client, settings, question, chunks, count_tokens, root)
     except TruncatedOutputError as error:
-        return error.text, False, str(error), None
+        top = list(chunks[: settings.retrieval.dense_top_k])
+        return _Generated(error.text, False, str(error), top, None)
     seconds = time.perf_counter() - started
-    return answer.text, answer.abstained, None, _call_record(answer.completion, seconds)
+    verification = response.verification
+    completion = response.answer.completion if response.answer else None
+    return _Generated(
+        text=response.text,
+        abstained=response.abstained,
+        error=None,
+        sources=response.sources,
+        generator=_call_record(completion, seconds),
+        gate=response.gate,
+        draft=response.draft,
+        checks=[
+            CheckRecord(sentence=pair.sentence, label=pair.label, check=check)
+            for pair, check in zip(verification.pairs, verification.checks, strict=True)
+        ]
+        if verification
+        else [],
+        verifier=_call_record(verification.completion, 0.0) if verification else None,
+    )
 
 
 def _judge(

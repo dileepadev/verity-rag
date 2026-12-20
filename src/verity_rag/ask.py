@@ -12,20 +12,25 @@ from pathlib import Path
 
 from verity_rag.config import DEFAULT_CONFIG_PATH, experiment_path, load_settings
 from verity_rag.db.session import connect
-from verity_rag.generation.generator import Answer, generate, pages, source_label
+from verity_rag.generation.generator import pages, source_label
+from verity_rag.generation.pipeline import Response, respond
 from verity_rag.ingest.embed import SentenceTransformerEmbedder
 from verity_rag.llm import LLMClient
 from verity_rag.retrieval.rerank import CrossEncoderReranker
 from verity_rag.retrieval.search import retrieve
 
 
-def format_answer(answer: Answer) -> str:
+def format_answer(response: Response) -> str:
     """The answer, then one line per source, then the model and token counts."""
-    lines = [answer.text, "", "Sources:"]
-    for position, chunk in enumerate(answer.sources, start=1):
+    lines = [response.text, "", "Sources:"]
+    for position, chunk in enumerate(response.sources, start=1):
         where = f" > {chunk.section_path}" if chunk.section_path else ""
         lines.append(f"  [{source_label(position)}] {chunk.title}{where}, {pages(chunk)}")
-    completion = answer.completion
+    if response.gate is not None:
+        lines.extend(["", f"Declined at the {response.gate} gate (docs/design.md §8.7)."])
+    if response.answer is None:
+        return "\n".join(lines) + "\n"
+    completion = response.answer.completion
     usage = completion.usage
     tokens = "unknown"
     if usage is not None:
@@ -62,7 +67,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not chunks:
         sys.stderr.write("The index is empty: run make migrate and make ingest first.\n")
         return 1
-    answer = generate(LLMClient(settings.llm), settings.generation, args.question, chunks, root)
+
+    def count_tokens(text: str) -> int:
+        return len(embedder.encode(text))
+
+    answer = respond(LLMClient(settings.llm), settings, args.question, chunks, count_tokens, root)
     sys.stdout.write(format_answer(answer))
     return 0
 

@@ -1,0 +1,50 @@
+# E8 (docs/design.md §12.4, §8.7): E4 with context assembly and gates 2 and 3. Gate 1
+# stays off: make sweep replays its thresholds on this run's rerank scores, and the
+# maintainer picks the operating point. Merged over default.yaml.
+description: + context assembly, verifier (gate 1 swept)
+chunking:
+  strategy: structure
+  max_tokens: 512
+  overlap_tokens: 64
+  min_tokens: 300
+  contextual_headers: true
+  layout_cleanup: false
+  chunker_version: structure-512-v1 # stored as structure-512-v1+ctx
+
+embedding:
+  model: BAAI/bge-m3
+  dimensions: 1024
+  batch_size: 16
+  device: cpu
+
+retrieval:
+  mode: hybrid
+  candidates: 50
+  rrf_k: 60
+  dense_top_k: 8
+
+rerank:
+  enabled: true
+  model: BAAI/bge-reranker-v2-m3
+  depth: 50
+  batch_size: 16
+  max_length: 1024
+  device: cpu
+
+context:
+  assemble: true
+  budget_tokens: 6000
+
+abstention:
+  enabled: false # swept offline by make sweep
+
+generation:
+  role: generator
+  prompt: src/verity_rag/generation/prompts/answer_v2.md
+  no_answer: NO_ANSWER
+
+verification:
+  enabled: true
+  role: small
+  prompt: src/verity_rag/verification/prompts/verify_v1.md
+  max_unsupported: 0.3

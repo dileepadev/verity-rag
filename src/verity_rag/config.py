@@ -133,6 +133,32 @@ class RerankConfig(_Settings):
     device: str = "cpu"
 
 
+class ContextConfig(_Settings):
+    """How retrieved chunks become the generator's sources (§8.5 step 7)."""
+
+    assemble: bool = False  # #21: merge adjacent chunks, fit the budget, strongest at both ends
+    budget_tokens: int = Field(default=6000, gt=0)  # embedding-model tokens of source text
+
+
+class AbstentionConfig(_Settings):
+    """Gate 1 (§8.7): decline before generation when the reranked chunks look weak.
+    The thresholds are chosen by the maintainer from the E8 sweep (make sweep)."""
+
+    enabled: bool = False
+    top_score_min: float = Field(default=0.0, ge=0, le=1)  # τ₁: the best rerank score
+    passage_score_min: float = Field(default=0.0, ge=0, le=1)  # τ₂
+    min_passages: int = Field(default=2, ge=0)  # chunks at τ₂ or above, among those sent
+
+
+class VerificationConfig(_Settings):
+    """Gate 3 (§8.7): a small model checks each (sentence, cited source) pair."""
+
+    enabled: bool = False
+    role: str = Field(min_length=1)
+    prompt: Path
+    max_unsupported: float = Field(default=0.3, ge=0, le=1)  # above this share, abstain
+
+
 class GenerationConfig(_Settings):
     """How the answer is written."""
 
@@ -197,6 +223,13 @@ class GateConfig(_Settings):
     out_dir: Path  # git-ignored: smoke.json and the PR comment, smoke.md
 
 
+class SweepConfig(_Settings):
+    """The gate 1 threshold sweep (docs/design.md §8.7, E8): make sweep."""
+
+    step: float = Field(gt=0, lt=1)  # τ₁ and τ₂ run over 0, step, 2 step, ... below 1
+    max_false_refusal: float = Field(ge=0, le=1)  # §8.7: candidates keep false refusals here
+
+
 class CalibrationConfig(_Settings):
     """Judge calibration against hand labels (docs/design.md §12.3)."""
 
@@ -213,6 +246,7 @@ class EvalsConfig(_Settings):
     run: RunConfig
     gate: GateConfig
     calibration: CalibrationConfig
+    sweep: SweepConfig
 
 
 class Settings(_Settings):
@@ -225,13 +259,20 @@ class Settings(_Settings):
     embedding: EmbeddingConfig
     retrieval: RetrievalConfig
     rerank: RerankConfig
+    context: ContextConfig
+    abstention: AbstentionConfig
     generation: GenerationConfig
+    verification: VerificationConfig
     evals: EvalsConfig
 
     @model_validator(mode="after")
     def _generation_role_exists(self) -> Self:
         if self.generation.role not in self.llm.roles:
             raise ValueError(f"generation.role {self.generation.role!r} is not in llm.roles")
+        if self.verification.role not in self.llm.roles:
+            raise ValueError(f"verification.role {self.verification.role!r} is not in llm.roles")
+        if self.abstention.enabled and not self.rerank.enabled:
+            raise ValueError("abstention (gate 1) reads rerank scores: enable rerank too")
         if self.evals.run.judge_role not in self.llm.roles:
             raise ValueError(
                 f"evals.run.judge_role {self.evals.run.judge_role!r} is not in llm.roles"

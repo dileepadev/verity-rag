@@ -12,7 +12,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from verity_rag.config import RunConfig
-from verity_rag.evals.judge import citation_pairs
 from verity_rag.evals.metrics import (
     Interval,
     abstention_precision,
@@ -29,6 +28,7 @@ from verity_rag.evals.metrics import (
     verdict_score,
 )
 from verity_rag.evals.run import QuestionResult, RunMeta
+from verity_rag.generation.citations import citation_pairs
 
 Statistic = Callable[[Sequence[QuestionResult]], float | None]
 
@@ -106,11 +106,22 @@ def citation_recall(results: Sequence[QuestionResult]) -> float | None:
         cited = {pair.label for pair in citation_pairs(result.answer)}
         found: set[int] = set()
         for label in cited:
-            position = int(label[1:]) - 1
-            if 0 <= position < len(result.retrieved):
-                found.update(result.retrieved[position].hits)
+            found.update(_source_hits(result, int(label[1:]) - 1))
         shares.append(len(found) / result.evidence_count)
     return mean(shares)
+
+
+def _source_hits(result: QuestionResult, position: int) -> set[int]:
+    """The evidence items in the source at `position`: its chunks by id when the run
+    stored its sources (merged sources list several), else the retrieved chunk there."""
+    if not result.sources:
+        if 0 <= position < len(result.retrieved):
+            return set(result.retrieved[position].hits)
+        return set()
+    if not 0 <= position < len(result.sources):
+        return set()
+    ids = set(result.sources[position].split("+"))
+    return {hit for chunk in result.retrieved if chunk.chunk_id in ids for hit in chunk.hits}
 
 
 def correctness_statistic(partial_credit: float) -> Statistic:

@@ -16,9 +16,10 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from verity_rag.evals.judge import Judgement, Support, citation_pairs
+from verity_rag.evals.judge import Judgement, Support
 from verity_rag.evals.metrics import Verdict
 from verity_rag.evals.run import QuestionResult, RunMeta
+from verity_rag.generation.citations import citation_pairs
 from verity_rag.retrieval.dense import RetrievedChunk
 
 Criterion = Literal["correct", "faithful", "citation"]
@@ -108,20 +109,23 @@ def sheet_items(
             continue
         if result.generation_error or not result.answer.strip() or result.id not in questions:
             continue
-        ids = [record.chunk_id for record in result.retrieved[:top_k]]
-        found = chunks(ids)
+        ids = result.sources or [record.chunk_id for record in result.retrieved[:top_k]]
+        found = chunks([part for source in ids for part in source.split("+")])
         sources = [
             SheetSource(
                 label=f"S{position}",
-                chunk_id=chunk.chunk_id,
-                source_id=chunk.source_id,
-                title=chunk.title,
-                section_path=chunk.section_path,
-                page_start=chunk.page_start,
-                page_end=chunk.page_end,
-                content=chunk.content,
+                chunk_id=source,
+                source_id=parts[0].source_id,
+                title=parts[0].title,
+                section_path=parts[0].section_path,
+                page_start=min(part.page_start for part in parts),
+                page_end=max(part.page_end for part in parts),
+                content="\n".join(part.content for part in parts),
             )
-            for position, chunk in enumerate((found[i] for i in ids if i in found), start=1)
+            for position, (source, parts) in enumerate(
+                ((source, _parts(source, found)) for source in ids), start=1
+            )
+            if parts
         ]
         question, gold = questions[result.id]
         items.append(
@@ -140,6 +144,12 @@ def sheet_items(
             )
         )
     return items
+
+
+def _parts(source: str, found: dict[str, RetrievedChunk]) -> list[RetrievedChunk]:
+    """The chunks of a source, in page order as context assembly merged them."""
+    parts = [found[part] for part in source.split("+") if part in found]
+    return sorted(parts, key=lambda part: part.page_start)
 
 
 def cohen_kappa(first: Sequence[str], second: Sequence[str]) -> float | None:
