@@ -1,0 +1,42 @@
+{
+  "run_id": "default-smoke-636fce9-4ad23e74",
+  "git_sha": "636fce94fc6fb30b89aea30fccff326911427928",
+  "dataset_sha256": "42b8528d558fcbb243e888940974371a98017ddac0c350b42a734eb6c8fc479a",
+  "smoke_ids": [
+    "q007",
+    "q009",
+    "q011",
+    "q012",
+    "q015",
+    "q017",
+    "q019",
+    "q022",
+    "q023",
+    "q028",
+    "q029",
+    "q030",
+    "q032",
+    "q035",
+    "q038",
+    "q040",
+    "q041",
+    "q042",
+    "q045",
+    "q048"
+  ],
+  "retrieval_questions": 35,
+  "answered_questions": 20,
+  "metrics": {
+    "recall_at_5": 0.5339285714285714,
+    "recall_at_10": 0.6720238095238095,
+    "mrr_at_10": 0.4920068027210885,
+    "ndcg_at_10": 0.44774700066614187,
+    "correctness": 0.7,
+    "abstention_precision": 0.75,
+    "abstention_recall": 0.75,
+    "abstention_f1": 0.75,
+    "false_refusal": 0.0625,
+    "p95_latency_s": null,
+    "tokens_per_query": 5019.0
+  }
+}

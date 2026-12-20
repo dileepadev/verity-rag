@@ -13,7 +13,9 @@ Every release also includes an **Eval results** table measured on the test split
 
 ## [Unreleased]
 
-Unreleased changes go here.
+### Added - Unreleased
+
+- CI eval gate, local half: `make smoke` retrieves for every dev question (no LLM calls) and answers and judges a 20-question smoke sample, stratified by category with a fixed seed; `python -m verity_rag.evals gate` checks the metrics against the absolute limits in [evals/thresholds.yaml](./evals/thresholds.yaml) and the largest drop allowed against `evals/baseline.json`, writes `smoke.json` and the PR comment `smoke.md`, and fails on a breach; `make baseline` saves the metrics as the new baseline (refs #16)
 
 ## [v0.1.0] - 2026-12-17
 

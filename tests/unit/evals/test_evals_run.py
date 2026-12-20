@@ -196,3 +196,27 @@ def test_results_are_written_one_line_per_question(settings: Settings, dataset: 
     )
 
     assert len((run_dir / RESULTS_FILE).read_text(encoding="utf-8").splitlines()) == 2
+
+
+def test_a_smoke_run_answers_only_the_sample(settings: Settings, dataset: Path) -> None:
+    records = [record("q001", "First?"), record("q002", "Second?")]
+    client = FakeClient({"First?": "One [S1].", "Second?": "Two [S1]."})
+    meta = build_meta(settings, REPO_ROOT, None, "smoke", dataset, records, GIT, {"q002"})
+
+    run_dir = run_eval(records, settings, REPO_ROOT, meta, retrieve, client, {"q002"})
+
+    first, second = load_results(run_dir)
+    assert not first.generated and first.answer == "" and first.verdict is None
+    assert first.retrieved[2].hits == [0]  # retrieval is still scored
+    assert second.generated and second.verdict == "yes"
+    assert client.roles == ["generator", "judge"]
+    assert load_meta(run_dir).smoke_ids == ["q002"]
+
+
+def test_the_smoke_sample_is_part_of_the_run_id(settings: Settings, dataset: Path) -> None:
+    records = [record("q001", "First?"), record("q002", "Second?")]
+
+    one = build_meta(settings, REPO_ROOT, None, "smoke", dataset, records, GIT, {"q001"})
+    two = build_meta(settings, REPO_ROOT, None, "smoke", dataset, records, GIT, {"q002"})
+
+    assert one.run_id != two.run_id

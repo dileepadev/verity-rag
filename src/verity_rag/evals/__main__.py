@@ -1,6 +1,6 @@
 """`python -m verity_rag.evals`: golden-set tools (`make check-golden`, `make golden-template`,
-`make page`, `make find`), none of which writes a label, and the eval runner and report
-(`make eval`, `make report`).
+`make page`, `make find`), none of which writes a label, the eval runner and report
+(`make eval`, `make report`), and the CI eval gate (`make smoke`).
 """
 
 import argparse
@@ -11,6 +11,7 @@ from pathlib import Path
 
 from verity_rag.config import DEFAULT_CONFIG_PATH, Settings, experiment_path, load_settings
 from verity_rag.evals.golden import (
+    GoldenRecord,
     check,
     labelled,
     load_golden,
@@ -68,7 +69,12 @@ def _parser() -> argparse.ArgumentParser:
     find_cmd.set_defaults(run=_find)
 
     eval_cmd = commands.add_parser("run", help="evaluate a split; resumes a stopped run")
-    eval_cmd.add_argument("--split", choices=["dev", "test"], default="dev")
+    eval_cmd.add_argument(
+        "--split",
+        choices=["dev", "test", "smoke"],
+        default="dev",
+        help="smoke: retrieval on all of dev, answers on the smoke sample (the CI gate)",
+    )
     eval_cmd.add_argument("--experiment", "-e", help="e.g. E0: merge configs/experiments/E0.yaml")
     eval_cmd.add_argument("--golden", help="default: evals.golden.path in the config")
     eval_cmd.set_defaults(run=_eval)
@@ -76,6 +82,13 @@ def _parser() -> argparse.ArgumentParser:
     report_cmd = commands.add_parser("report", help="write the Markdown report of a run")
     report_cmd.add_argument("run_dir", nargs="?", help="default: the latest run")
     report_cmd.set_defaults(run=_report)
+
+    gate_cmd = commands.add_parser("gate", help="check a smoke run against the thresholds")
+    gate_cmd.add_argument("run_dir", nargs="?", help="default: the latest smoke run")
+    gate_cmd.add_argument(
+        "--baseline", help="default: regression.baseline in the thresholds file (CI: base branch)"
+    )
+    gate_cmd.set_defaults(run=_gate)
     return parser
 
 
@@ -158,40 +171,97 @@ def _eval(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     if problems:
         sys.stderr.write(f"{path} has {len(problems)} problems: run make check-golden\n")
         return 1
-    split = [record for record in records if record.split == args.split]
-    meta = build_meta(settings, root, args.experiment, args.split, path, split, git_state(root))
+    split = [
+        record
+        for record in records
+        if record.split == ("dev" if args.split == "smoke" else args.split)
+    ]
+    smoke_ids = _smoke_ids(split, settings, root) if args.split == "smoke" else None
+    meta = build_meta(
+        settings, root, args.experiment, args.split, path, split, git_state(root), smoke_ids or ()
+    )
     embedder = SentenceTransformerEmbedder(settings.embedding)
     with connect() as connection:
 
         def retrieve(question: str, depth: int) -> list[RetrievedChunk]:
             return dense_search(connection, embedder, question, depth)
 
-        run_dir = run_eval(split, settings, root, meta, retrieve, LLMClient(settings.llm))
+        client = LLMClient(settings.llm)
+        run_dir = run_eval(split, settings, root, meta, retrieve, client, smoke_ids)
     sys.stdout.write(f"Run finished: {run_dir}\nThen: make report\n")
     return 0
 
 
+def _smoke_ids(records: Sequence[GoldenRecord], settings: Settings, root: Path) -> set[str]:
+    from verity_rag.evals.gate import load_thresholds, smoke_sample
+
+    smoke = load_thresholds(root / settings.evals.gate.thresholds).smoke
+    return {record.id for record in smoke_sample(records, smoke)}
+
+
 def _report(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     from verity_rag.evals.report import render, report_name
-    from verity_rag.evals.run import META_FILE, load_meta, load_results
+    from verity_rag.evals.run import load_meta, load_results
 
     run_config = settings.evals.run
-    if args.run_dir:
-        run_dir = Path(args.run_dir)
-    else:
-        runs = sorted(
-            (root / run_config.out_dir).glob(f"*/{META_FILE}"), key=lambda p: p.stat().st_mtime
-        )
-        if not runs:
-            sys.stderr.write("No runs yet: make eval SPLIT=dev\n")
-            return 2
-        run_dir = runs[-1].parent
+    run_dir = Path(args.run_dir) if args.run_dir else _latest_run(root / run_config.out_dir)
+    if run_dir is None:
+        sys.stderr.write("No runs yet: make eval SPLIT=dev\n")
+        return 2
     meta = load_meta(run_dir)
     out = root / run_config.reports_dir / report_name(meta)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render(meta, load_results(run_dir), run_config), encoding="utf-8")
     sys.stdout.write(f"Wrote {out}\n")
     return 0
+
+
+def _gate(args: argparse.Namespace, settings: Settings, root: Path) -> int:
+    from verity_rag.evals.gate import (
+        failed,
+        gate_result,
+        load_baseline,
+        load_thresholds,
+        render_comment,
+        run_checks,
+    )
+    from verity_rag.evals.run import load_meta, load_results
+
+    gate = settings.evals.gate
+    run_dir = (
+        Path(args.run_dir)
+        if args.run_dir
+        else _latest_run(root / settings.evals.run.out_dir, split="smoke")
+    )
+    if run_dir is None:
+        sys.stderr.write("No smoke runs yet: make smoke\n")
+        return 2
+    meta, results = load_meta(run_dir), load_results(run_dir)
+    if len(results) < meta.question_count:
+        sys.stderr.write(f"{run_dir} is unfinished: {len(results)} of {meta.question_count}\n")
+        return 2
+    thresholds = load_thresholds(root / gate.thresholds)
+    current = gate_result(meta, results, settings.evals.run)
+    baseline = load_baseline(
+        Path(args.baseline) if args.baseline else root / thresholds.regression.baseline
+    )
+    checks = run_checks(current, baseline, thresholds)
+    comment = render_comment(current, baseline, checks)
+    out = root / gate.out_dir
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "smoke.json").write_text(current.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    (out / "smoke.md").write_text(comment, encoding="utf-8")
+    sys.stdout.write(comment)
+    return 1 if failed(checks) else 0
+
+
+def _latest_run(out_dir: Path, split: str | None = None) -> Path | None:
+    """The most recently started run folder, of one split if given."""
+    from verity_rag.evals.run import META_FILE, load_meta
+
+    runs = sorted(out_dir.glob(f"*/{META_FILE}"), key=lambda path: path.stat().st_mtime)
+    runs = [run for run in runs if split is None or load_meta(run.parent).split == split]
+    return runs[-1].parent if runs else None
 
 
 def _format_candidates(keyword: Sequence[Candidate], dense: Sequence[Candidate]) -> str:

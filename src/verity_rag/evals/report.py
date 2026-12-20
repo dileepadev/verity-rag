@@ -1,5 +1,8 @@
 """The eval report (`make report`): a Markdown table of a run's metrics.
 
+Retrieval metrics cover every question in the run; answer metrics cover the
+questions that got an answer (all of them, except in a smoke run).
+
 Headline metrics carry 95% bootstrap intervals over questions (§12.2). The
 failure list feeds error analysis (§12.6); only R1, R2, A1 and A2 can be told
 from the numbers, so other failures are left for the maintainer to tag.
@@ -111,17 +114,25 @@ def total_tokens(results: Sequence[QuestionResult], judge: bool) -> int:
     )
 
 
+def answered(results: Sequence[QuestionResult]) -> list[QuestionResult]:
+    """The questions that got an answer; a smoke run leaves the rest retrieval only."""
+    return [result for result in results if result.generated]
+
+
 def metric_rows(results: Sequence[QuestionResult], config: RunConfig) -> list[Row]:
     """Every headline metric with its bootstrap interval."""
     boot = config.bootstrap
     cutoff = config.rank_cutoff
 
-    def interval(statistic: Statistic, n: int) -> Interval:
-        found = bootstrap(results, statistic, boot.resamples, boot.confidence, boot.seed)
+    def interval(
+        statistic: Statistic, n: int, over: Sequence[QuestionResult] = results
+    ) -> Interval:
+        found = bootstrap(over, statistic, boot.resamples, boot.confidence, boot.seed)
         return Interval(found.value, found.low, found.high, n)
 
     scored = len(with_evidence(results))
-    answerable = sum(r.answerable for r in results)
+    generated = answered(results)
+    answerable = sum(r.answerable for r in generated)
     rows = [
         Row(
             f"Recall@{k}",
@@ -144,22 +155,32 @@ def metric_rows(results: Sequence[QuestionResult], config: RunConfig) -> list[Ro
             "Answer correctness (uncalibrated judge)",
             interval(
                 correctness_statistic(config.partial_credit),
-                sum(r.verdict is not None for r in results),
+                sum(r.verdict is not None for r in generated),
+                generated,
             ),
         ),
         Row(
             "Abstention precision",
-            interval(abstention_statistic(abstention_precision), sum(r.abstained for r in results)),
+            interval(
+                abstention_statistic(abstention_precision),
+                sum(r.abstained for r in generated),
+                generated,
+            ),
         ),
         Row(
             "Abstention recall",
-            interval(abstention_statistic(abstention_recall), len(results) - answerable),
+            interval(
+                abstention_statistic(abstention_recall), len(generated) - answerable, generated
+            ),
         ),
-        Row("Abstention F1", interval(abstention_f1, len(results))),
-        Row("False-refusal rate", interval(abstention_statistic(false_refusal_rate), answerable)),
+        Row("Abstention F1", interval(abstention_f1, len(generated), generated)),
+        Row(
+            "False-refusal rate",
+            interval(abstention_statistic(false_refusal_rate), answerable, generated),
+        ),
     ]
-    seconds = latencies(results)
-    tokens = generator_tokens(results)
+    seconds = latencies(generated)
+    tokens = generator_tokens(generated)
     rows += [
         Row("Latency p50", Interval(percentile(seconds, 50), None, None, len(seconds)), "seconds"),
         Row("Latency p95", Interval(percentile(seconds, 95), None, None, len(seconds)), "seconds"),
@@ -194,8 +215,8 @@ def failure_tag(result: QuestionResult, cutoff: int) -> str:
 
 
 def failures(results: Sequence[QuestionResult]) -> list[QuestionResult]:
-    """Questions not fully right: verdict below `yes`, or no verdict at all."""
-    return [r for r in results if r.verdict != "yes"]
+    """Answered questions not fully right: verdict below `yes`, or no verdict at all."""
+    return [r for r in answered(results) if r.verdict != "yes"]
 
 
 def render(meta: RunMeta, results: Sequence[QuestionResult], config: RunConfig) -> str:
@@ -209,7 +230,8 @@ def render(meta: RunMeta, results: Sequence[QuestionResult], config: RunConfig) 
         "",
         f"{len(results)} of {meta.question_count} questions. Intervals: "
         f"{config.bootstrap.confidence:.0%} bootstrap, {config.bootstrap.resamples} resamples "
-        "of questions. Retrieval is scored on answerable questions with gold evidence.",
+        "of questions. Retrieval is scored on answerable questions with gold evidence."
+        + (f" Answers: the {len(meta.smoke_ids)} smoke questions only." if meta.smoke_ids else ""),
         "",
         "| Metric | Value | 95% interval | n |",
         "| --- | --- | --- | --- |",
@@ -227,9 +249,10 @@ def render(meta: RunMeta, results: Sequence[QuestionResult], config: RunConfig) 
         "| Verdict | Questions |",
         "| --- | --- |",
     ]
+    generated = answered(results)
     for verdict in ("yes", "partial", "no"):
-        lines.append(f"| {verdict} | {sum(r.verdict == verdict for r in results)} |")
-    judge_errors = sum(r.verdict is None for r in results)
+        lines.append(f"| {verdict} | {sum(r.verdict == verdict for r in generated)} |")
+    judge_errors = sum(r.verdict is None for r in generated)
     lines += [f"| no verdict (judge error) | {judge_errors} |", ""]
     lines += _by_category(results, config)
     lines += _failures(results, config.rank_cutoff)
