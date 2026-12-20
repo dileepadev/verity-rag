@@ -12,6 +12,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from verity_rag.config import RunConfig
+from verity_rag.evals.judge import citation_pairs
 from verity_rag.evals.metrics import (
     Interval,
     abstention_precision,
@@ -77,6 +78,39 @@ def abstention_f1(results: Sequence[QuestionResult]) -> float | None:
     answerable = [r.answerable for r in results]
     abstained = [r.abstained for r in results]
     return f1(abstention_precision(answerable, abstained), abstention_recall(answerable, abstained))
+
+
+def faithfulness(results: Sequence[QuestionResult]) -> float | None:
+    """Share of judged answers whose every claim the cited sources support (judge v2)."""
+    return mean([float(r.faithful == "yes") for r in results if r.faithful is not None])
+
+
+def citation_precision(results: Sequence[QuestionResult]) -> float | None:
+    """Per answer, the share of its (sentence, source) pairs the judge found supported;
+    the mean over answers with at least one decided pair (judge v2)."""
+    shares = []
+    for result in results:
+        decided = [c.supported for c in result.citations if c.supported is not None]
+        if decided:
+            shares.append(sum(s == "yes" for s in decided) / len(decided))
+    return mean(shares)
+
+
+def citation_recall(results: Sequence[QuestionResult]) -> float | None:
+    """Per answered question with gold evidence, the share of its evidence items found in
+    the sources the answer cites (no judge: the retrieved chunks' evidence hits)."""
+    shares = []
+    for result in results:
+        if not result.answerable or not result.evidence_count or result.abstained:
+            continue
+        cited = {pair.label for pair in citation_pairs(result.answer)}
+        found: set[int] = set()
+        for label in cited:
+            position = int(label[1:]) - 1
+            if 0 <= position < len(result.retrieved):
+                found.update(result.retrieved[position].hits)
+        shares.append(len(found) / result.evidence_count)
+    return mean(shares)
 
 
 def correctness_statistic(partial_credit: float) -> Statistic:
@@ -151,6 +185,19 @@ def metric_rows(results: Sequence[QuestionResult], config: RunConfig) -> list[Ro
                 retrieval_statistic(lambda r: ndcg_at(hits(r), r.evidence_count, cutoff)), scored
             ),
         ),
+        Row(
+            "Faithfulness",
+            interval(faithfulness, sum(r.faithful is not None for r in generated), generated),
+        ),
+        Row(
+            "Citation precision",
+            interval(
+                citation_precision,
+                sum(any(c.supported is not None for c in r.citations) for r in generated),
+                generated,
+            ),
+        ),
+        Row("Citation recall", interval(citation_recall, len(with_evidence(generated)), generated)),
         Row(
             "Answer correctness (uncalibrated judge)",
             interval(

@@ -28,12 +28,15 @@ Every release also includes an **Eval results** table measured on the test split
 - E3 retrieval-only report on the dev split of golden set v0: hybrid retrieval scores Recall@10 0.748 and MRR@10 0.446, against E2's 0.846 and 0.546 with dense search alone (refs #18)
 - Reranking (`rerank.enabled`, experiment E4): the local cross-encoder `BAAI/bge-reranker-v2-m3` reorders the top `rerank.depth` retrieved chunks on CPU, reading each with the header line it was embedded with, and keeps its 0-1 score on the chunk; reports show retrieval latency (p50, p95) for every run, retrieval-only runs included, and the ablation table a Retrieval p95 column; the CI model cache key names the reranker when it is on (refs #19)
 - E4 retrieval-only report on the dev split of golden set v0: with the reranker, Recall@10 is 0.825 and MRR@10 0.685, against E3's 0.748 and 0.446; reranking 50 chunks on CPU takes 109 s per question at p50 and 129 s at p95 (refs #19)
+- Judge v2 ([evals/judges/judge_v2.md](./evals/judges/judge_v2.md)): besides correctness, it decides faithfulness (yes / no) and, for every (sentence, cited source) pair of the answer, whether the source supports the sentence; reports add Faithfulness, Citation precision and Citation recall (gold evidence found in the cited sources, no judge needed), and the ablation table the first two (refs #20)
+- Judge calibration: `make calibration-sheet RUN=...` adds eval runs' answers, with their sources and citation pairs, to a label sheet; `make calibrate` runs the judge under calibration on the labelled answers and writes Cohen's κ and the confusion matrix per criterion; [docs/labeling-guide.md](./docs/labeling-guide.md) defines the three labels, and correctness no longer counts unsupported claims, which faithfulness grades (refs #20)
 
 ### Changed - Unreleased
 
 - The embedding model's packages (sentence-transformers, PyTorch) move to a new `embed` dependency group, so the eval gate installs them without Docling; the CI tests skip both groups (refs #16)
 - The LLM client retries a call up to 5 times instead of 2: on the free plan one answer uses most of the generator's 8,000 tokens a minute, and Groq's `retry-after` rounds down (refs #16)
 - The index holds the chunks of several chunker configs side by side, told apart by `chunker_version` (with `+ctx` when headers are on); dense search and the labeling tools read only the configured version, and dense search sets HNSW's iterative scan so the version filter still returns `top_k` chunks (refs #17)
+- The ablation table has one table per golden set version, newest first: runs on different versions score different questions, so they can't share a table (refs #20)
 
 ## [v0.1.0] - 2026-12-17
 

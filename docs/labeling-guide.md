@@ -88,7 +88,22 @@ The LLM judge ([design §12.3](design/05-evaluation.md#123-llm-as-judge-and-prov
 | Grade | An answer is graded this way when |
 | --- | --- |
 | Correct | It states every key fact of the gold answer (numbers, conditions, the corrected premise) and contradicts nothing. Wording may differ. Extra true detail is fine. |
-| Partial | It is right as far as it goes but misses a key fact or condition, or adds a claim the sources don't support without contradicting the gold answer. |
+| Partial | It is right as far as it goes but misses a key fact or condition that the question asks for. |
 | Wrong | It contradicts the gold answer, gives a wrong number or condition, accepts a false premise, answers an unanswerable question, or refuses an answerable one. |
 
 For an unanswerable question, the only correct answer is to abstain (say the sources don't answer it).
+
+Correctness compares the answer with the gold answer only. Whether the sources back each claim is graded on its own, as faithfulness and citation support.
+
+## Labelling answers for judge calibration
+
+`make calibration-sheet RUN="..."` adds eval runs' answers to the sheet in `evals/judges/calibration/`, one item per answer: the question, the gold answer, the sources the generator saw (`S1`, `S2`, ...), the answer, and its (sentence, cited source) pairs. Label every item blind to the judge: don't read the run's verdicts or judge notes first.
+
+| Field | Values | Meaning |
+| --- | --- | --- |
+| `correct` | `yes`, `partial`, `no` | The grade from the table above. |
+| `faithful` | `yes`, `no` | `yes` when every claim in the answer is stated in, or follows directly from, the sources it cites. One claim that isn't, even a true one, makes it `no`. Background knowledge doesn't count as support. |
+| `pairs[].supported` | `yes`, `no` | For each pair: `yes` when the cited source supports the sentence, on its own or with the other sources the same sentence cites. |
+| `notes` | text | Optional: the reason for a borderline label. |
+
+Take the answers from several runs and generators, so the sheet holds good and bad answers. `make calibrate` then judges the labelled items with the prompt under calibration and reports Cohen's κ per criterion; the target is κ ≥ 0.70 ([design §12.3](design/05-evaluation.md#123-llm-as-judge-and-proving-its-trustworthy)).

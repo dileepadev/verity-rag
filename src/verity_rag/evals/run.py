@@ -16,6 +16,7 @@ import time
 from collections.abc import Callable, Collection, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -58,6 +59,14 @@ class RetrievedRecord(BaseModel):
     hits: list[int]
 
 
+class CitationRecord(BaseModel):
+    """One (sentence, cited source) pair of an answer and the judge's decision on it."""
+
+    sentence: str
+    label: str  # "S2": the source's position in the generator's context
+    supported: Literal["yes", "no"] | None  # None: the judge gave no decision
+
+
 class QuestionResult(BaseModel):
     """Everything the report needs about one question."""
 
@@ -76,6 +85,8 @@ class QuestionResult(BaseModel):
     judge_notes: str
     judge_error: str | None
     judge: CallRecord | None
+    faithful: Literal["yes", "no"] | None = None  # judge v2 on
+    citations: list[CitationRecord] = Field(default_factory=list)
 
 
 class RunMeta(BaseModel):
@@ -285,8 +296,16 @@ def evaluate_question(
         client, settings, question, chunks[: settings.retrieval.dense_top_k], root
     )
     started = time.perf_counter()
+    sources = chunks[: settings.retrieval.dense_top_k]
     judgement = _judge(
-        client, settings, root, record, answer_text, abstained, generation_error is not None
+        client,
+        settings,
+        root,
+        record,
+        answer_text,
+        sources,
+        abstained,
+        generation_error is not None,
     )
     judge_seconds = time.perf_counter() - started
     return QuestionResult(
@@ -304,6 +323,11 @@ def evaluate_question(
         judge_notes=judgement.notes,
         judge_error=judgement.error,
         judge=_call_record(judgement.completion, judge_seconds),
+        faithful=judgement.faithful,
+        citations=[
+            CitationRecord(sentence=pair.sentence, label=pair.label, supported=supported)
+            for pair, supported in zip(judgement.pairs, judgement.supported, strict=True)
+        ],
     )
 
 
@@ -329,6 +353,7 @@ def _judge(
     root: Path,
     record: GoldenRecord,
     answer: str,
+    sources: Sequence[RetrievedChunk],
     abstained: bool,
     failed: bool,
 ) -> Judgement:
@@ -346,6 +371,7 @@ def _judge(
         record.question or "",
         record.gold_answer or "",
         answer,
+        sources,
     )
 
 

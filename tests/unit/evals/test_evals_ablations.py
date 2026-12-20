@@ -73,7 +73,9 @@ def retrieval_only_result() -> QuestionResult:
     )
 
 
-def summary(experiment: str, answers: str, started: str, recall: float) -> ReportSummary:
+def summary(
+    experiment: str, answers: str, started: str, recall: float, version: str = "v0"
+) -> ReportSummary:
     return ReportSummary(
         run_id=f"{experiment}-{answers}-{started}",
         experiment=experiment,
@@ -82,7 +84,7 @@ def summary(experiment: str, answers: str, started: str, recall: float) -> Repor
         started_at=started,
         git_sha="a1b2c3d",
         git_dirty=False,
-        dataset_version="v0",
+        dataset_version=version,
         answers=answers,  # type: ignore[arg-type]
         questions=35,
         answered=0 if answers == "none" else 35,
@@ -136,3 +138,25 @@ def test_the_table_shows_missing_metrics_as_n_a() -> None:
 
     assert "| E1 | E1 change | none | n/a | 0.750 | n/a |" in table
     assert "[report](reports/E1.md)" in table
+
+
+def test_each_golden_set_version_has_its_own_table_newest_first() -> None:
+    summaries = [
+        summary("E1", "none", "2026-12-19T09:00:00", 0.7),
+        summary("E0", "all", "2026-12-16T09:00:00", 0.6),
+        summary("E1", "none", "2026-12-20T09:00:00", 0.8, version="v1"),
+    ]
+
+    rows = latest_rows(summaries)
+    table = render_ablations(summaries)
+
+    assert [(row.dataset_version, row.experiment) for row in rows] == [
+        ("v1", "E1"),
+        ("v0", "E0"),
+        ("v0", "E1"),
+    ]
+    assert table.index("## Golden set v1") < table.index("## Golden set v0")
+    assert table.count("| Exp | Change | Answers |") == 2
+    v1_table = table[table.index("## Golden set v1") : table.index("## Golden set v0")]
+    assert "| 0.800 |" in v1_table
+    assert "| 0.700 |" not in v1_table

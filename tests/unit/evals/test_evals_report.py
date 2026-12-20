@@ -163,3 +163,21 @@ def test_the_report_has_the_table_failures_and_metadata(config: RunConfig) -> No
 
 def test_report_name() -> None:
     assert report_name(META) == "2026-12-20-a1b2c3d-E0-dev.md"
+
+
+def test_faithfulness_and_citation_metrics(config: RunConfig) -> None:
+    cited = [
+        {"sentence": "Ten days", "label": "S1", "supported": "yes"},
+        {"sentence": "Paid", "label": "S2", "supported": "no"},
+    ]
+    results = [
+        result("q1", faithful="yes", citations=cited, answer="Ten days [S1]. Paid [S2]."),
+        result("q2", hits_at=3, faithful="no", answer="Leave [S2]."),  # evidence is S3
+        result("q3", answer="Nothing cited."),
+    ]
+
+    rows = {row.name: row.interval.value for row in metric_rows(results, config)}
+
+    assert rows["Faithfulness"] == 0.5
+    assert rows["Citation precision"] == 0.5  # q1 only has decided pairs
+    assert rows["Citation recall"] == pytest.approx(1 / 3)  # q1 cites its evidence (S1)

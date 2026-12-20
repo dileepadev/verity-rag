@@ -3,7 +3,9 @@ from pathlib import Path
 
 import pytest
 
+from verity_rag.config import load_settings
 from verity_rag.evals.__main__ import main
+from verity_rag.evals.golden import count_test_questions
 from verity_rag.evals.run import QuestionResult, RetrievedRecord, RunMeta
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -18,15 +20,17 @@ def test_template_then_check_reports_unlabelled_questions(
     assert main(["template", str(out)]) == 0
     assert main(["template", str(out)]) == 2  # never overwrites
     rows = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
-    assert len(rows) == 50
-    assert sum(row["split"] == "test" for row in rows) == 15
+    golden = load_settings().evals.golden  # the template follows the golden set in use
+    test = count_test_questions(golden.size, golden.test_fraction)
+    assert len(rows) == golden.size
+    assert sum(row["split"] == "test" for row in rows) == test
     assert all(row["answerable"] is None and row["gold_answer"] is None for row in rows)
 
     assert main(["check", str(out), "--no-quotes"]) == 1
     report = capsys.readouterr().out
-    assert "50 questions, 0 fully labelled" in report
+    assert f"{golden.size} questions, 0 fully labelled" in report
     assert "q001: not labelled yet: answerable, difficulty" in report
-    assert "split: dev 35, test 15" in report
+    assert f"split: dev {golden.size - test}, test {test}" in report
 
 
 def test_check_without_a_file_fails_cleanly(

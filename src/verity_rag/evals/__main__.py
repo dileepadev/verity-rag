@@ -12,6 +12,7 @@ from pathlib import Path
 from openai.types.chat import ChatCompletionMessageParam
 
 from verity_rag.config import DEFAULT_CONFIG_PATH, Settings, experiment_path, load_settings
+from verity_rag.evals.calibration import SheetItem, agreements, render_calibration, sheet_items
 from verity_rag.evals.golden import (
     GoldenRecord,
     check,
@@ -102,6 +103,17 @@ def _parser() -> argparse.ArgumentParser:
         "--baseline", help="default: regression.baseline in the thresholds file (CI: base branch)"
     )
     gate_cmd.set_defaults(run=_gate)
+
+    sheet_cmd = commands.add_parser(
+        "calibration-sheet", help="add a run's answers, unlabelled, to the calibration sheet"
+    )
+    sheet_cmd.add_argument("run_dirs", nargs="+", help="eval runs, e.g. evals/out/E0-dev-...")
+    sheet_cmd.set_defaults(run=_calibration_sheet)
+
+    calibrate_cmd = commands.add_parser(
+        "calibrate", help="judge the labelled answers and report Cohen's kappa"
+    )
+    calibrate_cmd.set_defaults(run=_calibrate)
     return parser
 
 
@@ -305,6 +317,79 @@ def _gate(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     (out / "smoke.md").write_text(comment, encoding="utf-8")
     sys.stdout.write(comment)
     return 1 if failed(checks) else 0
+
+
+def _calibration_sheet(args: argparse.Namespace, settings: Settings, root: Path) -> int:
+    from verity_rag.db.session import connect
+    from verity_rag.evals.labeling import chunks_by_id
+    from verity_rag.evals.run import load_meta, load_results
+
+    path = root / settings.evals.calibration.sheet
+    items = _load_sheet(path)
+    seen = {(item.run_id, item.question_id) for item in items}
+    added: list[SheetItem] = []
+    with connect() as connection:
+        for run_dir in map(Path, args.run_dirs):
+            meta = load_meta(run_dir)
+            records, _ = load_golden(root / meta.dataset_path)
+            questions = {r.id: (r.question or "", r.gold_answer or "") for r in records}
+            new = sheet_items(
+                meta,
+                [r for r in load_results(run_dir) if (meta.run_id, r.id) not in seen],
+                questions,
+                lambda ids: chunks_by_id(connection, ids),
+                meta.generator_top_k,
+                start=len(items) + len(added) + 1,
+            )
+            added += new
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as sheet:
+        sheet.writelines(item.model_dump_json() + "\n" for item in added)
+    sys.stdout.write(f"Added {len(added)} answers to {path}; label them blind to the judge.\n")
+    return 0
+
+
+def _calibrate(args: argparse.Namespace, settings: Settings, root: Path) -> int:
+    from verity_rag.evals.judge import judge_answer
+    from verity_rag.llm import LLMClient
+
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    config, run_config = settings.evals.calibration, settings.evals.run
+    labelled = [item for item in _load_sheet(root / config.sheet) if item.labelled]
+    if not labelled:
+        sys.stderr.write(f"No labelled answers in {config.sheet}: make calibration-sheet\n")
+        return 2
+    client = LLMClient(settings.llm)
+    prompt = root / config.judge_prompt
+    judgements = [
+        judge_answer(
+            client,
+            run_config.judge_role,
+            prompt,
+            item.question,
+            item.gold_answer,
+            item.answer,
+            [source.chunk() for source in item.sources],
+        )
+        for item in labelled
+    ]
+    report = render_calibration(
+        agreements(labelled, judgements),
+        len(labelled),
+        settings.llm.roles[run_config.judge_role].model,
+        str(config.judge_prompt),
+        config.target_kappa,
+    )
+    (root / config.report).write_text(report, encoding="utf-8")
+    sys.stdout.write(report)
+    return 0
+
+
+def _load_sheet(path: Path) -> list[SheetItem]:
+    if not path.is_file():
+        return []
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [SheetItem.model_validate_json(line) for line in lines if line.strip()]
 
 
 def _latest_run(out_dir: Path, split: str | None = None) -> Path | None:

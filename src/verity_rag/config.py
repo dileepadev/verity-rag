@@ -197,12 +197,22 @@ class GateConfig(_Settings):
     out_dir: Path  # git-ignored: smoke.json and the PR comment, smoke.md
 
 
+class CalibrationConfig(_Settings):
+    """Judge calibration against hand labels (docs/design.md §12.3)."""
+
+    judge_prompt: Path  # the prompt under calibration; runs switch to it once it meets the target
+    sheet: Path  # the labelled answers, JSONL
+    report: Path  # the Markdown report, κ per criterion
+    target_kappa: float = Field(gt=0, le=1)
+
+
 class EvalsConfig(_Settings):
-    """Evaluation datasets, the runner and the CI gate."""
+    """Evaluation datasets, the runner, the CI gate and judge calibration."""
 
     golden: GoldenConfig
     run: RunConfig
     gate: GateConfig
+    calibration: CalibrationConfig
 
 
 class Settings(_Settings):

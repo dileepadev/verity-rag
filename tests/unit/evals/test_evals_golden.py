@@ -51,9 +51,8 @@ def record(item_id: str, **fields: Any) -> GoldenRecord:
 
 
 def unanswerable(item_id: str, **fields: Any) -> GoldenRecord:
-    return record(
-        item_id, category="unanswerable", answerable=False, gold_answer=None, evidence=[], **fields
-    )
+    values = {"category": "unanswerable", "answerable": False, "gold_answer": None, "evidence": []}
+    return record(item_id, **{**values, **fields})
 
 
 def valid_set() -> list[GoldenRecord]:
@@ -96,6 +95,20 @@ def test_labels_must_agree() -> None:
     assert "q002: unanswerable, but has a gold answer or evidence" in found
     assert "q002: unanswerable, but category is factoid" in found
     assert "q003: category unanswerable, but answerable is true" in found
+
+
+def test_out_of_scope_questions_are_not_answerable() -> None:
+    rows = [
+        record("q001"),
+        unanswerable("q002", category="out_of_scope"),
+        record("q003", split="test", category="out_of_scope"),
+        unanswerable("q004"),
+    ]
+
+    found = messages(check(rows, CONFIG))
+
+    assert not [message for message in found if message.startswith("q002")]
+    assert "q003: category out_of_scope, but answerable is true" in found
 
 
 def test_counts_ids_and_versions_are_checked() -> None:
