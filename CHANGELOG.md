@@ -37,6 +37,8 @@ Every release also includes an **Eval results** table measured on the test split
 - `make sweep` replays gate 1 thresholds on a dev run with the reranker on, without new LLM calls, and writes the abstention PR curve (SVG) and the candidate operating points (refs #21)
 - Query rewrite (`rewrite.enabled`, experiment E5): the small model expands abbreviations, uses the law's words and splits multi-part questions into up to 3 queries; each is searched with the question, the lists are fused by RRF, and the reranker reads the original question; questions under 4 words are searched as they are (refs #22)
 - Experiments E6 (generator `gpt-oss-120b` or `gpt-oss-20b` at reasoning effort low, medium or high) and E7 (top 5 or 12 chunks to the generator); `make ablations` adds a quality-vs-tokens chart, `evals/ablations.svg`, when two or more rows have answers (refs #22)
+- Sources the fetcher can't download: an entry in `corpus/sources.yaml` may pin a `sha256`; the fetcher then checks the copy the maintainer saved as `data/raw/[id].pdf` against it instead of downloading, and stores it under its hash. [docs/runbook.md](./docs/runbook.md) has the steps (refs #75)
+- Corpus: the National Minimum Wage of Workers (Amendment) Act No. 11 of 2025 (Rs 27,000 a month from 1 April 2025, Rs 30,000 from 1 January 2026), the Budgetary Relief Allowance of Workers (Amendment) Acts No. 9 and No. 10 of 2025, and the Minimum Retirement Age of Workers Act No. 28 of 2021, all from documents.gov.lk with pinned hashes; the trilingual Gazette notices stay out, because their Sinhala and Tamil text extracts as garbage (refs #75)
 
 ### Changed - Unreleased
 
