@@ -8,7 +8,11 @@ from verity_rag.evals.sweep import candidates, grid, render_sweep, sweep
 
 
 def result(
-    item_id: str, answerable: bool, scores: list[float], abstained: bool = False
+    item_id: str,
+    answerable: bool,
+    scores: list[float],
+    abstained: bool = False,
+    generated: bool = True,
 ) -> QuestionResult:
     retrieved = [
         RetrievedRecord(
@@ -21,7 +25,7 @@ def result(
         "id": item_id, "category": "factoid", "answerable": answerable, "evidence_count": 1,
         "retrieved": retrieved, "retrieval_seconds": 0.1, "answer": "", "abstained": abstained,
         "generation_error": None, "generator": None, "verdict": None, "judge_notes": "",
-        "judge_error": None, "judge": None,
+        "judge_error": None, "judge": None, "generated": generated,
     }  # fmt: skip
     return QuestionResult.model_validate(values)
 
@@ -57,6 +61,22 @@ def test_candidates_keep_false_refusals_within_the_limit() -> None:
     report = render_sweep(points, "E8-dev-x", 0.0, "chart.svg")
     assert "| 0.00 (off) | 0.00 | 1.00 | 0.50 | 0.67 | 0.00 | 1 |" in report
     assert "![Abstention precision against recall](chart.svg)" in report
+
+
+def test_a_retrieval_only_run_is_swept_over_every_question_with_gate_1_alone() -> None:
+    retrieval_only = [r.model_copy(update={"generated": False}) for r in RESULTS]
+    points = {
+        (p.top_score_min, p.passage_score_min): p for p in sweep(retrieval_only, grid(0.25), 2, 8)
+    }
+
+    off = points[(0.0, 0.0)]  # q4's stored decline is not counted: no answer was asked for
+    assert (off.precision, off.recall, off.false_refusal, off.declined) == (None, 0.0, 0.0, 0)
+    strict = points[(0.5, 0.25)]  # q2 (one score at 0.25 or above) and q3 (best 0.3) declined
+    assert (strict.precision, strict.recall, strict.false_refusal, strict.declined) == (
+        0.5, 0.5, 0.5, 2,
+    )  # fmt: skip
+    report = render_sweep(list(points.values()), "E8-dev-retrieval-x", 0.1, "c.svg", True)
+    assert "gate 1 is replayed alone over every question" in report
 
 
 def test_a_run_without_rerank_scores_cannot_be_swept() -> None:

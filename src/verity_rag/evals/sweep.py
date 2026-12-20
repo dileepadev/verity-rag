@@ -3,8 +3,10 @@
 From one dev run with the reranker on and gate 1 off, every (τ₁, τ₂) pair on a
 grid is replayed without new LLM calls: a question is declined if gate 1 would
 decline it (its best rerank score among the chunks sent is below τ₁, or fewer than
-`min_passages` reach τ₂) or if the run declined it (gates 2 and 3). The abstention
-precision, recall and false-refusal rate of each pair give the PR curve. The
+`min_passages` reach τ₂) or if the run declined it (gates 2 and 3). A retrieval-only
+run has no answers, so gate 1 is replayed alone over every question: the false
+refusals it adds. The abstention precision, recall and false-refusal rate of each
+pair give the PR curve. The
 maintainer chooses the operating point; the candidates listed are the pairs that
 keep false refusals within the limit, best F1 first.
 """
@@ -43,8 +45,12 @@ def grid(step: float) -> list[float]:
 def sweep(
     results: Sequence[QuestionResult], thresholds: Sequence[float], min_passages: int, top_k: int
 ) -> list[Point]:
-    """Every (τ₁, τ₂) pair with τ₂ ≤ τ₁, over the run's answered questions."""
-    answered = [result for result in results if result.generated]
+    """Every (τ₁, τ₂) pair with τ₂ ≤ τ₁, over the run's answered questions.
+
+    A run with no answers (retrieval only) is swept over every question, gate 1 alone.
+    """
+    gate_1_alone = not any(result.generated for result in results)
+    answered = list(results) if gate_1_alone else [r for r in results if r.generated]
     scores = [_scores(result, top_k) for result in answered]
     if not any(scores):
         raise ValueError("the run has no rerank scores: run it with the reranker on (E4 or later)")
@@ -53,7 +59,8 @@ def sweep(
     for top in thresholds:
         for passage in (t for t in thresholds if t <= top):
             declined = [
-                result.abstained or not _passes(found, top, passage, min_passages)
+                (result.abstained and not gate_1_alone)
+                or not _passes(found, top, passage, min_passages)
                 for result, found in zip(answered, scores, strict=True)
             ]
             precision = abstention_precision(answerable, declined)
@@ -93,9 +100,19 @@ def _passes(scores: Sequence[float], top: float, passage: float, min_passages: i
 
 
 def render_sweep(
-    points: Sequence[Point], run_id: str, max_false_refusal: float, chart: str, shown: int = 15
+    points: Sequence[Point],
+    run_id: str,
+    max_false_refusal: float,
+    chart: str,
+    gate_1_alone: bool = False,
+    shown: int = 15,
 ) -> str:
     """The sweep report: the baseline (gate 1 off), then the best candidates."""
+    others = (
+        "The run has no answers, so gate 1 is replayed alone over every question."
+        if gate_1_alone
+        else "Gates 2 and 3 are as the run had them."
+    )
     best = candidates(points, max_false_refusal)
     off = next(p for p in points if p.top_score_min == 0 and p.passage_score_min == 0)
     lines = [
@@ -103,7 +120,7 @@ def render_sweep(
         "",
         f"Run `{run_id}`, replayed for {len(points)} (τ₁, τ₂) pairs with no new LLM calls "
         "(docs/design.md §8.7). τ₁ is the lowest best rerank score that passes; τ₂ the "
-        "score enough sources must reach. Gates 2 and 3 are as the run had them.",
+        f"score enough sources must reach. {others}",
         "",
         f"![Abstention precision against recall]({chart})",
         "",
