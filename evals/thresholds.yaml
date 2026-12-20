@@ -4,11 +4,25 @@
 # absolute: `[metric]_min` fails a run below the value, `[metric]_max` above it.
 # The metric names are the keys of `smoke.json` (make smoke). Retrieval and
 # abstention limits first; judge-based limits after calibration (#20).
+# Values set against the golden set v1 baseline (evals/baseline.json): Recall@10 0.653
+# and MRR@10 0.440 on 82 scored dev questions, where one question moves Recall@10 by
+# about 0.012; abstention recall 0.500 (4 smoke questions to decline, steps of 0.25) and
+# false refusals 0.000 (16 answerable, steps of 0.0625) on the smoke sample.
 absolute:
+  recall_at_10_min: 0.60 # about 4 questions below the v1 baseline
+  mrr_at_10_min: 0.40
+  abstention_recall_min: 0.25 # at least 1 of the 4 smoke questions to decline
+  false_refusal_max: 0.10 # the §8.7 target; 1 refusal of 16 passes, 2 fail
   tokens_per_query_max: 6000 # E0 used at most 4,849 tokens per dev question (#13)
+  # No correctness or faithfulness limit until the judge is calibrated (#20), and no
+  # latency limit: in CI it includes waits for the free plan's rate limits.
 
 regression:
   baseline: evals/baseline.json # smoke-run metrics committed on main (make smoke baseline)
+  max_drop: 0.03 # about 2.5 of the 82 scored dev questions
+  # Retrieval only: it is deterministic, while one changed answer moves the abstention
+  # metrics by 0.0625 or more, which a 0.03 drop can't absorb.
+  metrics: [recall_at_10, mrr_at_10]
 
 smoke:
   size: 20 # dev questions that get an answer; retrieval metrics use all of dev
