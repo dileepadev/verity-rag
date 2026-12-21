@@ -11,6 +11,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | E0 baseline, test split (#13) | 2026-12-16 | Run once on the 15 test questions for the `v0.1.0` release | Not analysed: the test split is never used for tuning |
 | Layout cleanup (#69) | 2026-12-20 | The five spot-check pages, the corpus, and retrieval on the 35 dev questions of golden set v0 with the cleanup off and on | False tables become text and their evidence ranks higher; with contextual headers, Recall@10 is 0.790 with the cleanup against 0.846 without, and MRR@10 0.597 against 0.546 |
 | Gate 1 operating point (#21) | 2026-12-21 | Gate 1 replayed alone on retrieval for the 105 dev questions of golden set v1 | τ₁ = τ₂ = 0.03 declines 16 of the 23 questions without an answer and 6 of the 82 with one (false refusals 7.3%) |
+| E8 full pipeline, smoke (#23) | 2026-12-21 | The 8 failed answers of the 20 smoke questions in golden set v1 | 2 answers cut off at the token limit; the verifier declined 2 answerable questions, both times blocking a wrong draft; gate 1 at τ₁ = τ₂ = 0.03 would have declined 1 of the 2 unanswered-question failures |
 
 ## Parsing spot-check (#10), 2026-12-15
 
@@ -279,3 +280,68 @@ Questions without an answer that gate 1 lets through: q011, q040, q130, q131, q1
 - **Gate 1 alone.** Gates 2 and 3 decline more answers, so false refusals for the whole pipeline will be higher than 7.3%. They are measured when the pipeline runs with gate 1 on.
 - **Dev only.** The test split is not used for tuning; it measures the chosen point once.
 - **Index.** The run uses the index parsed with Docling 2.159.0. Docling 2.159.1 (#85) merges two-line headings in 11 documents, which changes their section paths and contextual headers, so a re-ingest can shift these scores slightly.
+
+## E8 full pipeline, smoke split (#23), 2026-12-21
+
+Run `E8-smoke-a278921-6f5479ac` on golden set v1. Report: [2026-12-21-a278921-E8-smoke.md](../evals/reports/2026-12-21-a278921-E8-smoke.md). Settings from `configs/experiments/E8.yaml`: structure-aware chunks with contextual headers, hybrid search, the `BAAI/bge-reranker-v2-m3` reranker at depth 50, context assembly, `openai/gpt-oss-120b` with `answer_v2`, and the verifier (gate 3) on `openai/gpt-oss-20b`. Gate 1 is off in the run and replayed offline at the #21 operating point. Answers are graded by `qwen/qwen3.8-27b` with `judge_v1`, which is not yet calibrated (#20).
+
+### E8 method
+
+- **Sample:** all 8 smoke questions with a verdict other than `yes`: 6 `no` and 2 `partial`. The smoke set is 20 questions, 4 of them without an answer, so each count below is small.
+- **Check:** for each one, the question, the gold answer, the system answer, the verifier's draft and checks, and the rank of each evidence item among the 50 reranked chunks. Each failure gets one main tag from §12.6.
+- **Not a like-for-like comparison with E0:** E0 was analysed on the 35 dev questions of golden set v0, E8 on the 20 smoke questions of v1. The counts table shows both, but the shares are what to compare, and only loosely.
+- **Latency:** this run reused the reranker scores saved by the E8 dev run (same index, query and model, so the same scores), which makes its retrieval latency (0.23 s at p50) meaningless. The reranker's cost on CPU is E4's 129 s per question at p95 on golden set v0.
+
+### E8 summary
+
+| Tag | Meaning | Questions | Count |
+| --- | --- | --- | --- |
+| cut-off | Answer cut off at the generator's token limit (not in §12.6) | q072, q120 | 2 |
+| A2 | Answered an unanswerable | q026, q131 | 2 |
+| G2 | Wrong number or condition | q089, q122 | 2 |
+| R1 | Retrieval miss | q051, q071 | 2 |
+| R2, P1, G1, C1, A1, V1 | | none | 0 |
+
+| Question | Verdict | Tag | Evidence ranks | Cause |
+| --- | --- | --- | --- | --- |
+| q026 | no | A2 | none | answered about nominating a child for the death benefit; gate 1 at 0.03 declines it (one passage scores 0.048, two are needed) |
+| q051 | no | R1 | not in top 50 | the six-month limit for the workman's application wasn't retrieved; the draft said there is no limit, and the verifier declined it |
+| q071 | partial | R1 | 1, not in top 50 | answered the rule before confinement; the three months after it weren't retrieved |
+| q072 | no | cut-off | 3, 7, 3 | no answer: the output hit `max_completion_tokens` (1,024) with the evidence in the top 8 |
+| q089 | no | G2 | 5 | the draft accepted the false premise (the drink exclusion applies only to injuries that don't cause death), and the verifier declined it |
+| q120 | no | cut-off | not in top 50 | no answer: the output hit the token limit; the evidence (s. 44A, petition to the Magistrate's Court) wasn't retrieved either |
+| q122 | partial | G2 | 2, 2, 1 | left out "or at longer intervals if the Commissioner so orders" for chains and ropes |
+| q131 | no | A2 | none | named authorised officers for reporting child labour; gate 1 passes it (top score 0.83, 13 passages above 0.03) |
+
+Counts across runs, as a share of each run's failures:
+
+| Tag | E0 dev, v0 (15 failures) | E8 smoke, v1 (8 failures) |
+| --- | --- | --- |
+| R2 ranking miss | 4 (27%) | 0 |
+| R1 retrieval miss | 0 | 2 (25%) |
+| A1 false refusal | 3 (20%) | 0 as a cause; 2 declines, see below |
+| A2 answered an unanswerable | 2 (13%) | 2 (25%) |
+| G2 wrong number or condition | 3 (20%) | 2 (25%) |
+| V1 version confusion | 2 (13%) | 0 |
+| cut-off | 0 | 2 (25%) |
+| none (judge too strict) | 1 (7%) | 0 |
+
+### E8 findings
+
+**Ranking misses are gone from the sample.** E0's largest cause, evidence ranked just below the 8 chunks sent, doesn't appear: in every E8 failure where the evidence was retrieved, it ranked in the top 8. This matches the reranker's retrieval numbers on the 82 scored dev questions in the same run: Recall@10 0.843 and MRR@10 0.654.
+
+**What's left of retrieval is a missing second piece.** q051 and q071 each needed a provision that never reached the top 50: the six-month time limit, and the three months after confinement. In q071 the first piece ranked first, so the answer was right as far as it went. Query rewriting (E5, #22) targets these.
+
+**Two answers were cut off at the token limit.** q072 and q120 produced no answer because the generator's output, reasoning included, reached `max_completion_tokens` (1,024), which E0 set when its largest output was 641 tokens. E8 sends a longer assembled context and asks for multi-part answers, so the limit is now too tight for some questions. §12.6 has no code for this; it is tagged `cut-off` here.
+
+**The verifier turned two wrong drafts into declines.** Both A1 declines in the run came from the verifier, and both drafts were wrong: q051's said there is no time limit, and q089's accepted the false premise. The metrics count them as false refusals (12.5% of answerable questions), but each replaced a confident wrong answer, the misinformation risk (OWASP LLM09, design §14.2) that the verifier is there to catch. Neither is a threshold problem, so they're tagged by their cause (R1, G2) rather than A1.
+
+**Gate 1 at the #21 operating point catches one of the two A2 failures.** Replayed on this run, τ₁ = τ₂ = 0.03 with at least two passages declines q026, and also q003 and q128, which the generator already declined. q131 is about a topic the corpus covers closely (child employment), so retrieval scores are high and only the prompt or the verifier can catch it.
+
+**A missing condition (q122).** The answer gave both intervals correctly but left out the Commissioner's power to allow longer intervals for chains and ropes, with all three evidence items in the top 2.
+
+### E8 decisions
+
+- **Gate 1 on at τ₁ = τ₂ = 0.03** in the full pipeline, as chosen in #21 (PR #102).
+- **Raise the generator's `max_completion_tokens`** to stop the cut-offs, measured on the smoke set before it changes the default. Proposed as a follow-up, since it changes pipeline behaviour and the token budget.
+- **No prompt change from this sample alone.** The two G2 failures and q131 are one question each; the calibrated judge (#20) and E5 come first.
