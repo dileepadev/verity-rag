@@ -41,6 +41,7 @@ Every release also includes an **Eval results** table measured on the test split
 - Corpus: the National Minimum Wage of Workers (Amendment) Act No. 11 of 2025 (Rs 27,000 a month from 1 April 2025, Rs 30,000 from 1 January 2026), the Budgetary Relief Allowance of Workers (Amendment) Acts No. 9 and No. 10 of 2025, and the Minimum Retirement Age of Workers Act No. 28 of 2021, all from documents.gov.lk with pinned hashes; the trilingual Gazette notices stay out, because their Sinhala and Tamil text extracts as garbage (refs #75)
 - The eval gate's limits in [evals/thresholds.yaml](./evals/thresholds.yaml), set against the golden set v1 baseline: Recall@10 at least 0.60, MRR@10 at least 0.40, abstention recall at least 0.25, false refusals at most 0.10, and Recall@10 and MRR@10 no more than 0.03 below the baseline; judge-based limits wait for calibration (refs #16)
 - Migration `0003` revokes Supabase's API roles (`anon`, `authenticated`) on the index tables, which Supabase grants every privilege on new tables; it does nothing where the roles don't exist (refs #16)
+- E8 smoke report and its section in [docs/error-analysis.md](./docs/error-analysis.md): 8 of 20 answers failed, tagged as 2 cut off at the token limit, 2 answered with no answer, 2 wrong conditions and 2 retrieval misses; no ranking misses remain (refs #23)
 
 ### Changed - Unreleased
 
