@@ -44,6 +44,8 @@ Every release also includes an **Eval results** table measured on the test split
 
 ### Changed - Unreleased
 
+- `make sweep` on a retrieval-only run replays gate 1 alone over every question, so the operating point can be chosen on all of dev without generating answers (refs #21)
+- Gate 1 operating point from the E8 sweep on dev: τ₁ = τ₂ = 0.03, the best F1 (0.71) with false refusals at 7.3%; the sweep grid steps by 0.01, since weak matches score below 0.1 (refs #21)
 - The embedding model's packages (sentence-transformers, PyTorch) move to a new `embed` dependency group, so the eval gate installs them without Docling; the CI tests skip both groups (refs #16)
 - The LLM client retries a call up to 5 times instead of 2: on the free plan one answer uses most of the generator's 8,000 tokens a minute, and Groq's `retry-after` rounds down (refs #16)
 - The index holds the chunks of several chunker configs side by side, told apart by `chunker_version` (with `+ctx` when headers are on); dense search and the labeling tools read only the configured version, and dense search sets HNSW's iterative scan so the version filter still returns `top_k` chunks (refs #17)

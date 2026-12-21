@@ -419,9 +419,10 @@ def _sweep(args: argparse.Namespace, settings: Settings, root: Path) -> int:
         sys.stderr.write("No dev runs yet: make eval E=E8\n")
         return 2
     meta = load_meta(run_dir)
+    results = load_results(run_dir)
     try:
         points = sweep(
-            load_results(run_dir),
+            results,
             grid(config.step),
             settings.abstention.min_passages,
             meta.generator_top_k,
@@ -445,7 +446,10 @@ def _sweep(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     reports = root / run_config.reports_dir
     reports.mkdir(parents=True, exist_ok=True)
     (reports / f"{stem}.svg").write_text(chart, encoding="utf-8")
-    report = render_sweep(points, meta.run_id, config.max_false_refusal, f"{stem}.svg")
+    gate_1_alone = not any(result.generated for result in results)
+    report = render_sweep(
+        points, meta.run_id, config.max_false_refusal, f"{stem}.svg", gate_1_alone
+    )
     (reports / f"{stem}.md").write_text(report, encoding="utf-8")
     sys.stdout.write(report)
     return 0

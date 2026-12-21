@@ -10,6 +10,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | E0 baseline, dev split (#13) | 2026-12-16 | The 15 failed questions of the 35 dev questions in golden set v0 | 8 of 15 failures come from ranking: the evidence was retrieved but ranked below the 8 chunks sent to the generator |
 | E0 baseline, test split (#13) | 2026-12-16 | Run once on the 15 test questions for the `v0.1.0` release | Not analysed: the test split is never used for tuning |
 | Layout cleanup (#69) | 2026-12-20 | The five spot-check pages, the corpus, and retrieval on the 35 dev questions of golden set v0 with the cleanup off and on | False tables become text and their evidence ranks higher; with contextual headers, Recall@10 is 0.790 with the cleanup against 0.846 without, and MRR@10 0.597 against 0.546 |
+| Gate 1 operating point (#21) | 2026-12-21 | Gate 1 replayed alone on retrieval for the 105 dev questions of golden set v1 | τ₁ = τ₂ = 0.03 declines 16 of the 23 questions without an answer and 6 of the 82 with one (false refusals 7.3%) |
 
 ## Parsing spot-check (#10), 2026-12-15
 
@@ -240,3 +241,41 @@ Items not listed kept their rank, or moved by one or two places without crossing
 **Text that is not a margin note.** On employees-provident-fund-regulations p2, a Gazette citation printed as two short lines ("[Gazette No. 14, 200" and "16th October, 1964.]") and the date line "Colombo, October 29, 1958" sit left of the body column and are as narrow as margin notes. The cleanup attaches them to regulations 2 and 3, splitting the citation between the two, and the chunk boundaries move. Three of q017's four evidence items on that page fall from 11th to 28th in E1, and from 4th to 22nd in E2. How many pages have the same problem was not counted; the maintainer's review of the reattached notes (#69) is the check.
 
 **Not changed by the cleanup.** Notes the parser merged into body text stay where they are, and the row drift in the real table on factories-regulations p13 is not fixed.
+
+## Gate 1 operating point (#21), 2026-12-21
+
+Chosen by the coding agent at the maintainer's request, for the maintainer to review. Gate 1 ([design §8.7](design/03-components.md)) declines before generation when the reranked chunks look weak: the best rerank score is below τ₁, or fewer than `min_passages` (2) of the chunks sent to the generator reach τ₂.
+
+### Gate 1 method
+
+Run `E8-dev-retrieval-a278921-0dde017d`: retrieval only, with E8's settings (`structure-512-v1+ctx`, hybrid search, rerank depth 50, top 8 sent to the generator), on the 105 dev questions of golden set v1: 82 with an answer, 20 unanswerable and 3 out of scope. `make sweep` replays gate 1 for every pair τ₂ ≤ τ₁ on a 0.01 grid, with no LLM calls. The run has no answers, so gate 1 is replayed alone. Report and precision–recall chart: [2026-12-20-a278921-E8-dev-retrieval-sweep.md](../evals/reports/2026-12-20-a278921-E8-dev-retrieval-sweep.md).
+
+The grid step went from 0.05 to 0.01: the median best rerank score is 0.03 for questions without an answer against 0.66 for questions with one, so the useful thresholds all sit below 0.1, and at 0.05 the sweep showed one candidate.
+
+### Chosen point
+
+| τ₁ | τ₂ | Precision | Recall | F1 | False refusals | Declined |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.03 | 0.03 | 0.73 | 0.70 (16 of 23) | 0.71 | 0.073 (6 of 82) | 22 |
+
+The rule is the design's: the best F1 among the points with false refusals at or below 10% (`evals.sweep.max_false_refusal`), and the lowest thresholds when points tie (τ₁ = 0.04 gives the same results). The values are in `configs/default.yaml`; `abstention.enabled` stays false there, because gate 1 needs the reranker and the default pipeline (E0) runs without it.
+
+Questions with an answer that gate 1 declines:
+
+| Question | Category | Best rerank score |
+| --- | --- | --- |
+| q006, EPF withdrawal at retirement age while still working | numeric_conditional | 0.029 |
+| q022, when ETF contributions for a new hire begin | factoid | 0.027 |
+| q068, the vote two unions need to merge | numeric_conditional | 0.164, but only one chunk reaches τ₂ |
+| q075, a 12-year-old helping on the family farm | multi_hop | 0.015 |
+| q095, ETF withdrawal at 62 | numeric_conditional | 0.011 |
+| q096, ETF withdrawal after a disabling accident | multi_hop | 0.007 |
+
+Questions without an answer that gate 1 lets through: q011, q040, q130, q131, q135, q140 and q148 (out of scope). Two of them, q130 and q131, score above 0.8: the corpus covers the topic but not the detail asked. Gates 2 and 3 (the generator's `NO_ANSWER` and the verifier) are what should decline those.
+
+### Gate 1 limits
+
+- **Small counts.** With 23 questions without an answer, one question moves recall by 0.043; with 82 with an answer, one question moves the false-refusal rate by 0.012. Points within 0.03 of F1 of each other are not distinguishable.
+- **Gate 1 alone.** Gates 2 and 3 decline more answers, so false refusals for the whole pipeline will be higher than 7.3%. They are measured when the pipeline runs with gate 1 on.
+- **Dev only.** The test split is not used for tuning; it measures the chosen point once.
+- **Index.** The run uses the index parsed with Docling 2.159.0. Docling 2.159.1 (#85) merges two-line headings in 11 documents, which changes their section paths and contextual headers, so a re-ingest can shift these scores slightly.
