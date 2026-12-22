@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="380" viewBox="0 0 520 380" font-family="sans-serif" font-size="12">
+<rect width="520" height="380" fill="white"/>
+<text x="260.0" y="22" text-anchor="middle" font-size="14">Answer correctness against tokens per query (dev)</text>
+<line x1="64.0" y1="40" x2="64.0" y2="324" stroke="#eee"/>
+<line x1="64" y1="324.0" x2="496" y2="324.0" stroke="#eee"/>
+<text x="64.0" y="340" text-anchor="middle">0</text>
+<text x="58" y="328.0" text-anchor="end">0</text>
+<line x1="172.0" y1="40" x2="172.0" y2="324" stroke="#eee"/>
+<line x1="64" y1="253.0" x2="496" y2="253.0" stroke="#eee"/>
+<text x="172.0" y="340" text-anchor="middle">1,459</text>
+<text x="58" y="257.0" text-anchor="end">0.25</text>
+<line x1="280.0" y1="40" x2="280.0" y2="324" stroke="#eee"/>
+<line x1="64" y1="182.0" x2="496" y2="182.0" stroke="#eee"/>
+<text x="280.0" y="340" text-anchor="middle">2,919</text>
+<text x="58" y="186.0" text-anchor="end">0.5</text>
+<line x1="388.0" y1="40" x2="388.0" y2="324" stroke="#eee"/>
+<line x1="64" y1="111.0" x2="496" y2="111.0" stroke="#eee"/>
+<text x="388.0" y="340" text-anchor="middle">4,378</text>
+<text x="58" y="115.0" text-anchor="end">0.75</text>
+<line x1="496.0" y1="40" x2="496.0" y2="324" stroke="#eee"/>
+<line x1="64" y1="40.0" x2="496" y2="40.0" stroke="#eee"/>
+<text x="496.0" y="340" text-anchor="middle">5,837</text>
+<text x="58" y="44.0" text-anchor="end">1</text>
+<line x1="64" y1="324" x2="496" y2="324" stroke="#333"/>
+<line x1="64" y1="40" x2="64" y2="324" stroke="#333"/>
+<text x="280.0" y="364" text-anchor="middle">Tokens per query, mean (generator)</text>
+<text x="16" y="182.0" text-anchor="middle" transform="rotate(-90 16 182.0)">Answer correctness</text>
+<circle cx="328.7" cy="111.0" r="3" fill="#999" fill-opacity="0.6"/>
+<circle cx="356.7" cy="288.5" r="3" fill="#999" fill-opacity="0.6"/>
+<circle cx="311.8" cy="139.4" r="3" fill="#999" fill-opacity="0.6"/>
+<circle cx="335.7" cy="146.5" r="3" fill="#999" fill-opacity="0.6"/>
+<circle cx="439.7" cy="132.3" r="3" fill="#999" fill-opacity="0.6"/>
+<circle cx="244.0" cy="125.2" r="3" fill="#999" fill-opacity="0.6"/>
+<circle cx="326.3" cy="139.4" r="3" fill="#999" fill-opacity="0.6"/>
+<text x="335.7" y="104.0">E4</text>
+<text x="363.7" y="281.5">E6-20b-high</text>
+<text x="318.8" y="132.4">E6-20b-low</text>
+<text x="342.7" y="139.5">E6-20b-medium</text>
+<text x="446.7" y="125.3">E7-top12</text>
+<text x="251.0" y="118.2">E7-top5</text>
+<text x="333.3" y="132.4">E8</text>
+</svg>

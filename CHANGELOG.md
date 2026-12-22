@@ -15,6 +15,7 @@ Every release also includes an **Eval results** table measured on the test split
 
 ### Added - Unreleased
 
+- Ablations E4 to E7 on golden set v1: reports for the generator swap (E6), context budget (E7) and query rewrite (E5, retrieval only), the v1 table and quality-against-tokens chart in [evals/ablations.md](./evals/ablations.md), and their findings in [docs/error-analysis.md](./docs/error-analysis.md) (refs #22)
 - CI eval gate, local half: `make smoke` retrieves for every dev question (no LLM calls) and answers and judges a 20-question smoke sample, stratified by category with a fixed seed; `python -m verity_rag.evals gate` checks the metrics against the absolute limits in [evals/thresholds.yaml](./evals/thresholds.yaml) and the largest drop allowed against `evals/baseline.json`, writes `smoke.json` and the PR comment `smoke.md`, and fails on a breach; `make baseline` saves the metrics as the new baseline (refs #16)
 - CI eval gate, CI half: the `evals` workflow runs the smoke set on pull requests that change retrieval, generation, prompts, configs or evals, against the hosted index on Supabase with the read-only role `verity_rag_eval` (migration `0002`), compares it with the base branch's baseline, posts a sticky PR comment and fails on a breach; it caches LLM calls and the embedding model (refs #16)
 - [docs/runbook.md](./docs/runbook.md): the hosted eval index, its roles and secrets, and the gate's token budget (refs #16)
