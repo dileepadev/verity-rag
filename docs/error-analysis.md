@@ -12,6 +12,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | Layout cleanup (#69) | 2026-12-20 | The five spot-check pages, the corpus, and retrieval on the 35 dev questions of golden set v0 with the cleanup off and on | False tables become text and their evidence ranks higher; with contextual headers, Recall@10 is 0.790 with the cleanup against 0.846 without, and MRR@10 0.597 against 0.546 |
 | Gate 1 operating point (#21) | 2026-12-21 | Gate 1 replayed alone on retrieval for the 105 dev questions of golden set v1 | τ₁ = τ₂ = 0.03 declines 16 of the 23 questions without an answer and 6 of the 82 with one (false refusals 7.3%) |
 | E8 full pipeline, smoke (#23) | 2026-12-21 | The 8 failed answers of the 20 smoke questions in golden set v1 | 2 answers cut off at the token limit; the verifier declined 2 answerable questions, both times blocking a wrong draft; gate 1 at τ₁ = τ₂ = 0.03 would have declined 1 of the 2 unanswered-question failures |
+| Ablations E4 to E7 (#22) | 2026-12-22 | Generator swap and context budget on the 20 smoke questions, query rewrite on retrieval for the 105 dev questions, all on golden set v1 | No change beats the default within its interval; at high reasoning effort `gpt-oss-20b` hits the output token limit on 17 of 20 answers |
 
 ## Parsing spot-check (#10), 2026-12-15
 
@@ -345,3 +346,43 @@ Counts across runs, as a share of each run's failures:
 - **Gate 1 on at τ₁ = τ₂ = 0.03** in the full pipeline, as chosen in #21 (PR #102).
 - **Raise the generator's `max_completion_tokens`** to stop the cut-offs, measured on the smoke set before it changes the default. Proposed as a follow-up, since it changes pipeline behaviour and the token budget.
 - **No prompt change from this sample alone.** The two G2 failures and q131 are one question each; the calibrated judge (#20) and E5 come first.
+
+## Ablations E4 to E7 (#22), 2026-12-22
+
+Runs at commit `a278921` on golden set v1, one change at a time from E4 (structure-aware chunks with contextual headers, hybrid search, the reranker at depth 50, `openai/gpt-oss-120b` at medium reasoning effort, top 8 chunks). Table and chart: [evals/ablations.md](../evals/ablations.md). Answers are graded by `qwen/qwen3.8-27b` with `judge_v1`, which is not yet calibrated (#20).
+
+### Ablation method
+
+- **Answers:** E4, E6 and E7 answer the 20 smoke questions, 4 of them without an answer. One question moves correctness by 0.05 (0.025 for a `partial`), and every interval below is wide, so the findings are directions, not conclusions.
+- **Retrieval:** E5 changes retrieval, so it runs retrieval only on all 105 dev questions (82 scored). It's compared with E4, whose retrieval covers the same 105.
+- **Left out:** `llama-3.1-8b-instant` (ADR-011 keeps to active Groq models) and the two `gpt-oss-120b` reasoning-effort runs, dropped to save that model's daily quota.
+- **Latency:** E4, E6-20b-high and E7 reused the reranker scores saved by E8's dev run (same index, query and model, so the same scores), so their retrieval latency is meaningless. E6-20b-low and E5 reused them for part of the run only. The reranker's real cost on CPU is E8's dev run: 114 s per question at p50 and 258 s at p95, retrieval alone.
+
+### Ablation results
+
+| Exp | Change from E4 | Correctness (95% interval) | Tokens per question | Cut off at the token limit |
+| --- | --- | --- | --- | --- |
+| E4 | none | 0.750 (0.575 to 0.925) | 3,577 | 0 |
+| E6-20b-low | `gpt-oss-20b`, reasoning low | 0.650 (0.475 to 0.825) | 3,348 | 0 |
+| E6-20b-medium | `gpt-oss-20b`, reasoning medium | 0.625 (0.450 to 0.800) | 3,671 | 1 |
+| E6-20b-high | `gpt-oss-20b`, reasoning high | 0.125 (0.000 to 0.275) | 3,955 | 17 |
+| E7-top5 | top 5 chunks | 0.700 (0.525 to 0.875) | 2,432 | 0 |
+| E7-top12 | top 12 chunks | 0.675 (0.475 to 0.850) | 5,076 | 0 |
+
+| Exp | Recall@5 | Recall@10 (95% interval) | MRR@10 | nDCG@10 | Paraphrase Recall@10 |
+| --- | --- | --- | --- | --- | --- |
+| E4 | 0.772 | 0.843 (0.771 to 0.912) | 0.654 | 0.533 | 0.808 |
+| E5, + query rewrite | 0.784 | 0.867 (0.797 to 0.931) | 0.676 | 0.549 | 0.808 |
+
+### Ablation findings
+
+- **E6, generator swap:** `gpt-oss-20b` at low or medium effort answers 2 to 3 fewer smoke questions correctly than `gpt-oss-120b`, at about the same token count. It has its own daily limit, which makes it a fallback when the larger model's quota runs out, at some cost in quality.
+- **E6-20b-high measures the token limit, not the effort level:** 17 of 20 answers stop at `max_completion_tokens` (1,024) before any answer text, because reasoning uses the budget. The comparison needs a run with a higher limit.
+- **E7, context budget:** top 8 (E4) scores highest, top 5 one question lower at 32% fewer tokens, and top 12 one to two questions lower at 42% more. That fits the hypothesis that more context isn't always better, but the differences are within one or two questions.
+- **E5, query rewrite:** Recall@10 rises by 0.024 and MRR@10 by 0.022, within the intervals. The hypothesis was a gain on paraphrase questions, and paraphrase Recall@10 doesn't move (0.808 both). The gain is on multi-hop (0.884 to 0.918) and numeric-conditional questions (0.800 to 0.900); false-premise questions drop (0.778 to 0.722). Each rewrite adds a `gpt-oss-20b` call and more candidates to rerank.
+
+### Ablation decisions
+
+- **Keep the defaults:** `gpt-oss-120b` at medium effort, top 8 chunks, query rewrite off. No change beats them within its interval on this sample.
+- **Retest top 5 and query rewrite on more questions** before switching: top 5 saves about a third of the tokens per question, and query rewrite may help multi-hop questions.
+- **Raise the generator's `max_completion_tokens`** and re-run E6-20b-high, as proposed in the E8 decisions above.

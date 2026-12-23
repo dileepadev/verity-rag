@@ -4,6 +4,23 @@ One change at a time, on the dev split of the golden set (docs/design.md §12.4)
 
 Answers: `all` dev questions, the 20-question `smoke` sample, or `none` (retrieval only, no LLM calls). Retrieval metrics always cover every dev question. Each golden set version has its own table, newest first: runs on different versions score different questions, so they can't be compared.
 
+## Golden set v1
+
+| Exp | Change | Answers | Recall@5 | Recall@10 | MRR@10 | nDCG@10 | Correctness | Faithfulness | Citation precision | Abstention F1 | False refusal | Tokens/query | Latency p95 | Retrieval p95 | Report |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| E4 | + reranker | smoke | 0.772 | 0.843 | 0.654 | 0.533 | 0.750 | n/a | n/a | 0.667 | 0.000 | 3,577 | 26.4 s | 0.4 s | [report](reports/2026-12-21-a278921-E4-smoke.md) |
+| E5 | + query rewrite | none | 0.784 | 0.867 | 0.676 | 0.549 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | 83.4 s | [report](reports/2026-12-21-a278921-E5-dev-retrieval.md) |
+| E6-20b-high | generator gpt-oss-20b, reasoning high | smoke | 0.772 | 0.843 | 0.654 | 0.533 | 0.125 | n/a | n/a | 0.667 | 0.000 | 3,955 | 30.1 s | 0.3 s | [report](reports/2026-12-21-a278921-E6-20b-high-smoke.md) |
+| E6-20b-low | generator gpt-oss-20b, reasoning low | smoke | 0.772 | 0.843 | 0.654 | 0.533 | 0.650 | n/a | n/a | 0.857 | 0.000 | 3,348 | 133.2 s | 138.5 s | [report](reports/2026-12-21-a278921-E6-20b-low-smoke.md) |
+| E6-20b-medium | generator gpt-oss-20b, reasoning medium | smoke | 0.772 | 0.843 | 0.654 | 0.533 | 0.625 | n/a | n/a | 0.667 | 0.000 | 3,671 | 117.8 s | 117.7 s | [report](reports/2026-12-21-a278921-E6-20b-medium-smoke.md) |
+| E7-top12 | context budget, top 12 chunks | smoke | 0.772 | 0.843 | 0.654 | 0.533 | 0.675 | n/a | n/a | 0.667 | 0.000 | 5,076 | 42.6 s | 0.3 s | [report](reports/2026-12-21-a278921-E7-top12-smoke.md) |
+| E7-top5 | context budget, top 5 chunks | smoke | 0.772 | 0.843 | 0.654 | 0.533 | 0.700 | n/a | n/a | 0.667 | 0.000 | 2,432 | 19.7 s | 0.3 s | [report](reports/2026-12-21-a278921-E7-top5-smoke.md) |
+| E8 | + context assembly, verifier (gate 1 swept) | smoke | 0.772 | 0.843 | 0.654 | 0.533 | 0.650 | n/a | n/a | 0.500 | 0.125 | 3,544 | 42.4 s | 0.3 s | [report](reports/2026-12-21-a278921-E8-smoke.md) |
+
+Quality against cost on golden set v1, for rows with answers:
+
+![Correctness against tokens](ablations.svg)
+
 ## Golden set v0
 
 | Exp | Change | Answers | Recall@5 | Recall@10 | MRR@10 | nDCG@10 | Correctness | Faithfulness | Citation precision | Abstention F1 | False refusal | Tokens/query | Latency p95 | Retrieval p95 | Report |
