@@ -13,8 +13,11 @@ Every release also includes an **Eval results** table measured on the test split
 
 ## [Unreleased]
 
-### Added - Unreleased
+## [v0.5.0] - 2026-12-23
 
+### Added - v0.5.0
+
+- E8-gate1 report on the test split, run once for this release: [evals/reports/2026-12-23-49a488b-E8-gate1-test.md](./evals/reports/2026-12-23-49a488b-E8-gate1-test.md) (refs #23)
 - Ablations E4 to E7 on golden set v1: reports for the generator swap (E6), context budget (E7) and query rewrite (E5, retrieval only), the v1 table and quality-against-tokens chart in [evals/ablations.md](./evals/ablations.md), and their findings in [docs/error-analysis.md](./docs/error-analysis.md) (refs #22)
 - CI eval gate, local half: `make smoke` retrieves for every dev question (no LLM calls) and answers and judges a 20-question smoke sample, stratified by category with a fixed seed; `python -m verity_rag.evals gate` checks the metrics against the absolute limits in [evals/thresholds.yaml](./evals/thresholds.yaml) and the largest drop allowed against `evals/baseline.json`, writes `smoke.json` and the PR comment `smoke.md`, and fails on a breach; `make baseline` saves the metrics as the new baseline (refs #16)
 - CI eval gate, CI half: the `evals` workflow runs the smoke set on pull requests that change retrieval, generation, prompts, configs or evals, against the hosted index on Supabase with the read-only role `verity_rag_eval` (migration `0002`), compares it with the base branch's baseline, posts a sticky PR comment and fails on a breach; it caches LLM calls and the embedding model (refs #16)
@@ -46,7 +49,7 @@ Every release also includes an **Eval results** table measured on the test split
 - Migration `0003` revokes Supabase's API roles (`anon`, `authenticated`) on the index tables, which Supabase grants every privilege on new tables; it does nothing where the roles don't exist (refs #16)
 - E8 smoke report and its section in [docs/error-analysis.md](./docs/error-analysis.md): 8 of 20 answers failed, tagged as 2 cut off at the token limit, 2 answered with no answer, 2 wrong conditions and 2 retrieval misses; no ranking misses remain (refs #23)
 
-### Changed - Unreleased
+### Changed - v0.5.0
 
 - `make sweep` on a retrieval-only run replays gate 1 alone over every question, so the operating point can be chosen on all of dev without generating answers (refs #21)
 - Gate 1 operating point from the E8 sweep on dev: τ₁ = τ₂ = 0.03, the best F1 (0.71) with false refusals at 7.3%; the sweep grid steps by 0.01, since weak matches score below 0.1 (refs #21)
@@ -54,6 +57,28 @@ Every release also includes an **Eval results** table measured on the test split
 - The LLM client retries a call up to 5 times instead of 2: on the free plan one answer uses most of the generator's 8,000 tokens a minute, and Groq's `retry-after` rounds down (refs #16)
 - The index holds the chunks of several chunker configs side by side, told apart by `chunker_version` (with `+ctx` when headers are on); dense search and the labeling tools read only the configured version, and dense search sets HNSW's iterative scan so the version filter still returns `top_k` chunks (refs #17)
 - The ablation table has one table per golden set version, newest first: runs on different versions score different questions, so they can't share a table (refs #20)
+
+### Eval results - v0.5.0
+
+Golden set: golden_v1 (test split, 45 questions) · Generator: `openai/gpt-oss-120b` · Judge: `qwen/qwen3.8-27b` · Eval run: 2026-12-23-49a488b ([report](./evals/reports/2026-12-23-49a488b-E8-gate1-test.md))
+
+| Metric | Value | 95% CI | v1 target |
+| --- | --- | --- | --- |
+| Recall@10 | 0.960 | 0.893 to 1.000 | ≥ 0.90 |
+| MRR@10 | 0.805 | 0.713 to 0.899 | ≥ 0.70 |
+| Faithfulness | n/a | n/a | ≥ 0.90 |
+| Answer correctness | 0.733 | 0.622 to 0.856 | ≥ 0.85 |
+| Citation precision | n/a | n/a | ≥ 0.90 |
+| Abstention recall | 0.900 | 0.667 to 1.000 | ≥ 0.85 |
+| False-refusal rate | 0.143 | 0.029 to 0.257 | ≤ 0.10 |
+| Latency p95 (TTFT / full) | n/a / 117.12 s | n/a | ≤ 2 s / ≤ 8 s |
+| Tokens per query | 3,514 mean, 4,317 max | n/a | report |
+
+- This is the full Phase 2 pipeline, [configs/experiments/E8-gate1.yaml](./configs/experiments/E8-gate1.yaml): structure-aware chunks with contextual headers, hybrid search, reranking, context assembly and all three abstention gates. `configs/default.yaml` is still the E0 baseline.
+- Recall@10, MRR@10 and abstention recall meet their v1 targets. Answer correctness, false refusals (5 of 35 answerable questions) and latency don't.
+- Almost all of the latency is the reranker scoring 50 chunks on a laptop CPU: retrieval takes 114.78 s at p95.
+- Answer correctness comes from a judge that isn't calibrated: judge v2 missed the κ ≥ 0.70 target (#20), so runs keep judge v1, and faithfulness and citation precision aren't reported. The work continues in #110.
+- v0.1.0 was measured on golden set v0's 15 test questions, so the two releases' numbers aren't directly comparable.
 
 ## [v0.1.0] - 2026-12-17
 
@@ -140,4 +165,5 @@ Golden set: golden_vN (test split, N questions) · Generator: <model ID> · Judg
 <!-- v0.1.0 -->
 
 [Unreleased]: https://github.com/dileepadev/verity-rag/commits/main
+[v0.5.0]: https://github.com/dileepadev/verity-rag/commits/v0.5.0
 [v0.1.0]: https://github.com/dileepadev/verity-rag/commits/v0.1.0
