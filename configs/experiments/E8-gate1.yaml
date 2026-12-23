@@ -1,0 +1,52 @@
+# The full Phase 2 pipeline: E8 with gate 1 on at the operating point chosen in #21
+# (docs/error-analysis.md). The v0.5.0 test-split run uses it. Merged over default.yaml.
+description: E8 + gate 1 at the chosen point (full pipeline)
+chunking:
+  strategy: structure
+  max_tokens: 512
+  overlap_tokens: 64
+  min_tokens: 300
+  contextual_headers: true
+  layout_cleanup: false
+  chunker_version: structure-512-v1 # stored as structure-512-v1+ctx
+
+embedding:
+  model: BAAI/bge-m3
+  dimensions: 1024
+  batch_size: 16
+  device: cpu
+
+retrieval:
+  mode: hybrid
+  candidates: 50
+  rrf_k: 60
+  dense_top_k: 8
+
+rerank:
+  enabled: true
+  model: BAAI/bge-reranker-v2-m3
+  depth: 50
+  batch_size: 16
+  max_length: 1024
+  device: cpu
+
+context:
+  assemble: true
+  budget_tokens: 6000
+
+abstention:
+  enabled: true
+  top_score_min: 0.03 # τ₁
+  passage_score_min: 0.03 # τ₂
+  min_passages: 2
+
+generation:
+  role: generator
+  prompt: src/verity_rag/generation/prompts/answer_v2.md
+  no_answer: NO_ANSWER
+
+verification:
+  enabled: true
+  role: small
+  prompt: src/verity_rag/verification/prompts/verify_v1.md
+  max_unsupported: 0.3

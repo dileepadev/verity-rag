@@ -13,6 +13,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | Gate 1 operating point (#21) | 2026-12-21 | Gate 1 replayed alone on retrieval for the 105 dev questions of golden set v1 | τ₁ = τ₂ = 0.03 declines 16 of the 23 questions without an answer and 6 of the 82 with one (false refusals 7.3%) |
 | E8 full pipeline, smoke (#23) | 2026-12-21 | The 8 failed answers of the 20 smoke questions in golden set v1 | 2 answers cut off at the token limit; the verifier declined 2 answerable questions, both times blocking a wrong draft; gate 1 at τ₁ = τ₂ = 0.03 would have declined 1 of the 2 unanswered-question failures |
 | Ablations E4 to E7 (#22) | 2026-12-22 | Generator swap and context budget on the 20 smoke questions, query rewrite on retrieval for the 105 dev questions, all on golden set v1 | No change beats the default within its interval; at high reasoning effort `gpt-oss-20b` hits the output token limit on 17 of 20 answers |
+| Judge calibration (#20) | 2026-12-23 | Judge v2 against the calibration labels on 100 answers from six runs | κ is below the 0.70 target on all three criteria: correctness 0.65, faithfulness 0.68, citation support 0.40. The judge is stricter than the labels on correctness and more lenient on support, so runs keep judge v1 |
 
 ## Parsing spot-check (#10), 2026-12-15
 
@@ -386,3 +387,30 @@ Runs at commit `a278921` on golden set v1, one change at a time from E4 (structu
 - **Keep the defaults:** `gpt-oss-120b` at medium effort, top 8 chunks, query rewrite off. No change beats them within its interval on this sample.
 - **Retest top 5 and query rewrite on more questions** before switching: top 5 saves about a third of the tokens per question, and query rewrite may help multi-hop questions.
 - **Raise the generator's `max_completion_tokens`** and re-run E6-20b-high, as proposed in the E8 decisions above.
+
+## Judge calibration (#20), 2026-12-23
+
+Judge v2 (`qwen/qwen3.8-27b` with [evals/judges/judge_v2.md](../evals/judges/judge_v2.md)) against the 100 labelled answers in the calibration sheet. Confusion matrices: [report_v2.md](../evals/judges/calibration/report_v2.md). **It misses the κ ≥ 0.70 target on every criterion.**
+
+### Calibration results
+
+| Criterion | Cohen's κ (95% interval) | Disagreements | Main direction |
+| --- | --- | --- | --- |
+| Correctness | 0.65 (0.53 to 0.77) | 21 of 100 answers | 14 are `yes` in the labels, `partial` from the judge |
+| Faithfulness | 0.68 (0.49 to 0.83) | 11 of 100 answers | 10 are `no` in the labels, `yes` from the judge |
+| Citation support | 0.40 (0.19 to 0.62) | 50 of 256 pairs, in 26 answers | 43 are `no` in the labels, `yes` from the judge |
+
+Intervals are bootstrapped over answers. For citations that keeps an answer's pairs together, because they tend to be wrong together. The correctness and faithfulness intervals include 0.70, so those two are close misses; citation support is a clear one.
+
+### Calibration findings
+
+- **Correctness, too strict on extras.** Most of the 14 `partial` verdicts are for leaving out something the gold answer adds but the question doesn't ask, such as nursing mothers when the question is about pregnant workers (c021, c064) or the Commissioner's poll (c062, c090, c093). The rubric already says "that the question asks for"; the judge doesn't hold to it.
+- **Support, too lenient on the wrong Act.** The judge accepts an EPF rule cited to the ETF Act, or the reverse, when the wording is similar (c044, c048, c053, c089). It also accepts a source that covers only part of the sentence (c094, c099).
+- **One answer weighs heavily.** c050 reads a list of covered employments as exclusions, and the judge accepts all 16 of its citations. Without it, citation κ is 0.52, still below the target.
+- **Two labels look inconsistent.** c010 and c030 count the EPF Act as support for an ETF deadline, while c053 rejects the same kind of citation. They stay as labelled: changing labels after seeing the judge's verdicts would inflate κ.
+
+### Calibration decisions
+
+- **Runs keep judge v1**, and no judge-based limit goes into the eval gate. Faithfulness and citation precision stay out of the reports until a judge meets the target.
+- **Correctness figures stay uncalibrated.** They come from judge v1, which this calibration didn't measure, so use them to compare runs, not as absolute quality.
+- **Next prompt version:** say that gold-answer extras the question doesn't ask for never lower the grade, and that a source from a different Act doesn't support a sentence about this one. Changes should be drafted from one half of the sheet and measured on the other, so the prompt isn't fitted to the answers that score it.
