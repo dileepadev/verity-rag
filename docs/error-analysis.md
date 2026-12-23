@@ -14,6 +14,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | E8 full pipeline, smoke (#23) | 2026-12-21 | The 8 failed answers of the 20 smoke questions in golden set v1 | 2 answers cut off at the token limit; the verifier declined 2 answerable questions, both times blocking a wrong draft; gate 1 at τ₁ = τ₂ = 0.03 would have declined 1 of the 2 unanswered-question failures |
 | Ablations E4 to E7 (#22) | 2026-12-22 | Generator swap and context budget on the 20 smoke questions, query rewrite on retrieval for the 105 dev questions, all on golden set v1 | No change beats the default within its interval; at high reasoning effort `gpt-oss-20b` hits the output token limit on 17 of 20 answers |
 | Judge calibration (#20) | 2026-12-23 | Judge v2 against the calibration labels on 100 answers from six runs | κ is below the 0.70 target on all three criteria: correctness 0.65, faithfulness 0.68, citation support 0.40. The judge is stricter than the labels on correctness and more lenient on support, so runs keep judge v1 |
+| E8-gate1 full pipeline, test split (#23) | 2026-12-23 | Run once on the 45 test questions of golden set v1 for the `v0.5.0` release | Not analysed: the test split is never used for tuning |
 
 ## Parsing spot-check (#10), 2026-12-15
 
