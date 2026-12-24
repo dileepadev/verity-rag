@@ -10,7 +10,7 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
 | --- | --- | --- |
 | Unit | Chunker, RRF, citation parser, threshold logic, redaction, cost calculator | `pytest` (no network) |
 | Property-based | Chunker invariants: no text lost, page ranges valid, tables never split mid-row | `hypothesis` |
-| Integration | Ingest a 3-PDF fixture corpus into Postgres, then query end-to-end | `docker compose` or a CI service container; recorded LLM responses (`pytest-recording`) so tests are free and deterministic |
+| Integration | Ingest a 3-PDF fixture corpus into Postgres, then query end-to-end | `docker compose` or a CI service container; recorded LLM responses (the client's disk cache, committed in `tests/fixtures/corpus/replies/`) so tests are free and deterministic |
 | End-to-end | Ask → open a citation → give feedback | Playwright (one test) |
 | Evals | Quality metrics (separate, cost-incurring) | `make eval` |
 | Security | Injection set; dependency scans | Eval suite; `pip-audit` |

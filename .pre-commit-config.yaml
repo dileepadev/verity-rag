@@ -5,6 +5,7 @@ repos:
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md] # two trailing spaces are a Markdown line break
       - id: end-of-file-fixer
+        exclude: ^tests/fixtures/corpus/replies/ # recorded by the LLM call cache
       - id: check-yaml
       - id: check-toml
       - id: check-added-large-files

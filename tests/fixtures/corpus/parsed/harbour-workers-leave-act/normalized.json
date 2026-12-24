@@ -1,0 +1,172 @@
+{
+ "normalized_version": 2,
+ "source": {
+  "id": "harbour-workers-leave-act",
+  "title": "Harbour Workers (Leave) Act",
+  "publisher": "Assembly of Meridia (fictional)",
+  "url": "https://example.org/harbour-workers-leave-act.pdf",
+  "language": "en",
+  "version_label": null,
+  "effective_date": "2023-07-01",
+  "supersedes": null,
+  "amends": [],
+  "license": "Written for these tests",
+  "sha256": null
+ },
+ "sha256": "f5b60da45600f946bb9e137ecb4d12b91410018edb71f36a236a30bca3b714ec",
+ "page_count": 2,
+ "pages": [
+  {
+   "page_no": 1,
+   "width": 595.2756,
+   "height": 841.8898,
+   "text_layer": true,
+   "characters": 431,
+   "image": "pages/harbour-workers-leave-act/0001.webp"
+  },
+  {
+   "page_no": 2,
+   "width": 595.2756,
+   "height": 841.8898,
+   "text_layer": true,
+   "characters": 348,
+   "image": "pages/harbour-workers-leave-act/0002.webp"
+  }
+ ],
+ "items": [
+  {
+   "type": "section_header",
+   "text": "HARBOUR WORKERS (LEAVE) ACT OF MERIDIA",
+   "section_path": [
+    "HARBOUR WORKERS (LEAVE) ACT OF MERIDIA"
+   ],
+   "provenance": [
+    {
+     "page_no": 1,
+     "bbox": [
+      87.15,
+      83.08,
+      508.13,
+      99.73
+     ]
+    }
+   ]
+  },
+  {
+   "type": "section_header",
+   "text": "PART I ANNUAL LEAVE",
+   "section_path": [
+    "PART I ANNUAL LEAVE"
+   ],
+   "provenance": [
+    {
+     "page_no": 1,
+     "bbox": [
+      78.0,
+      131.95,
+      237.45,
+      144.9
+     ]
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "text": "1. Every harbour worker who has completed twelve months of continuous service with the same employer is entitled to seventeen days of annual leave with full pay in the next twelve months.",
+   "section_path": [
+    "PART I ANNUAL LEAVE"
+   ],
+   "provenance": [
+    {
+     "page_no": 1,
+     "bbox": [
+      78.0,
+      170.82,
+      501.5,
+      192.07
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_item",
+   "text": "2. An employer shall allow at least five of those days to be taken on consecutive days. Leave that is not taken within the twelve months lapses, unless the employer refused it in writing.",
+   "section_path": [
+    "PART I ANNUAL LEAVE"
+   ],
+   "provenance": [
+    {
+     "page_no": 1,
+     "bbox": [
+      78.0,
+      210.82,
+      517.28,
+      232.07
+     ]
+    }
+   ]
+  },
+  {
+   "type": "section_header",
+   "text": "PART II SICK LEAVE",
+   "section_path": [
+    "PART II SICK LEAVE"
+   ],
+   "provenance": [
+    {
+     "page_no": 2,
+     "bbox": [
+      78.0,
+      81.95,
+      215.69,
+      94.9
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_item",
+   "text": "3. A harbour worker who is ill is entitled to nine days of sick leave with full pay in each year. A certificate from a registered medical practitioner is required for an absence of more than two days.",
+   "section_path": [
+    "PART II SICK LEAVE"
+   ],
+   "provenance": [
+    {
+     "page_no": 2,
+     "bbox": [
+      78.0,
+      120.82,
+      510.95,
+      142.07
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_item",
+   "text": "4. An employer who refuses leave due under this Act commits an offence and is liable to a fine not exceeding four thousand crowns.",
+   "section_path": [
+    "PART II SICK LEAVE"
+   ],
+   "provenance": [
+    {
+     "page_no": 2,
+     "bbox": [
+      78.0,
+      160.82,
+      512.1,
+      182.07
+     ]
+    }
+   ]
+  }
+ ],
+ "stats": {
+  "pages": 2,
+  "text_layer_pages": 2,
+  "ocr_pages": 0,
+  "tables": 0,
+  "characters": 779,
+  "seconds": 35.7
+ }
+}
