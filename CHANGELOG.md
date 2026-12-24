@@ -21,6 +21,7 @@ Every release also includes an **Eval results** table measured on the test split
 - Feedback and page images: `POST /v1/feedback` rates an answer by its trace ID; every question and answer is stored after emails, phone numbers and NIC numbers are redacted (`queries` and `feedback` tables, migration `0005`); `GET /v1/documents/{id}/pages/{n}` returns a short-lived signed link to a page image in a private Supabase Storage bucket, filled by `make upload-pages` (refs #25)
 - End-to-end API tests over a fixture corpus of three fictional PDFs, one of which carries an injected instruction, with recorded LLM replies ([tests/integration/test_api_pipeline.py](./tests/integration/test_api_pipeline.py), refs #25)
 - Tracing: one OpenTelemetry trace per request with a span per stage, GenAI attributes and tokens on every LLM call, exported over OTLP (Langfuse) when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; traces hold no question or answer text. JSON logs with trace IDs (`LOG_FORMAT=json`). The dashboard's charts are in [docs/runbook.md](./docs/runbook.md) (refs #27)
+- Web app ([web/](./web/), `make web`): streams the answer, opens each citation on its page image with the passage highlighted, shows the three closest sections when it declines, lists sources, effective dates and the check of each sentence, and takes ratings; with the notices and a privacy page. One Playwright test covers ask → open a citation → give feedback (`make e2e`, refs #26)
 
 ## [v0.5.0] - 2026-12-23
 
