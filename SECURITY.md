@@ -21,7 +21,7 @@ We will respond to your email as soon as possible and work with you to address a
 
 ## Scope
 
-Verity RAG is a public, read-only question-answering service over public documents. The threat model and the mapping to the OWASP Top 10 for LLM Applications (2025) are in `docs/security.md` (planned in [#29](https://github.com/dileepadev/verity-rag/issues/29)) and [docs/design.md §14](docs/design/07-security-and-privacy.md#14-security).
+Verity RAG is a public, read-only question-answering service over public documents. The threat model and the mapping to the OWASP Top 10 for LLM Applications (2025) are in [docs/security.md](docs/security.md) and [docs/design.md §14](docs/design/07-security-and-privacy.md#14-security).
 
 **In scope:**
 
