@@ -13,6 +13,7 @@ import uuid
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from importlib.metadata import version
+from typing import Literal
 
 from opentelemetry import trace
 from opentelemetry.sdk.resources import Resource
@@ -27,6 +28,9 @@ ENDPOINT_ENV = "OTEL_EXPORTER_OTLP_ENDPOINT"
 REQUEST = "verity_rag.request"
 # Langfuse filters and charts only on metadata it finds under this prefix.
 METADATA = "langfuse.observation.metadata."
+# What a step is, for Langfuse's filters and graph; without one it is a plain span.
+OBSERVATION_TYPE = "langfuse.observation.type"
+ObservationType = Literal["retriever", "guardrail", "evaluator"]
 
 _tracer = trace.get_tracer("verity_rag")  # follows the provider that setup_tracing sets
 
@@ -58,9 +62,13 @@ def flush(timeout_ms: int = 2000) -> None:
 
 
 @contextmanager
-def stage(name: str, **attributes: AttributeValue) -> Iterator[Span]:
+def stage(
+    name: str, kind: ObservationType | None = None, **attributes: AttributeValue
+) -> Iterator[Span]:
     """A span around a stage; it becomes the parent of the spans inside. An exception
     marks it as failed with the exception's type only: messages can quote user text."""
+    if kind is not None:
+        attributes[OBSERVATION_TYPE] = kind
     with _tracer.start_as_current_span(
         name, attributes=attributes, record_exception=False, set_status_on_exception=False
     ) as span:

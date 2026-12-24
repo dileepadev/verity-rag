@@ -139,7 +139,7 @@ def _checked(
         return Response(answer.text, sources, True, "model", answer, None)
     if not settings.verification.enabled:
         return Response(answer.text, sources, False, None, answer, None)
-    with stage("verify"):
+    with stage("verify", "evaluator"):
         checked = verify(
             client,
             settings.verification,

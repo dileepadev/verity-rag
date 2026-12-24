@@ -70,6 +70,15 @@ def test_the_daily_limit_shows_on_the_trace(serve: Any, spans: InMemorySpanExpor
     assert attributes(root)[tracing.METADATA + "daily_limit_reached"] is True
 
 
+def test_stages_carry_their_observation_type(serve: Any, spans: InMemorySpanExporter) -> None:
+    serve(engine("Ten days [S1].", SUPPORTED)).post("/v1/ask", json=QUESTION)
+
+    found = {span.name: attributes(span) for span in spans.get_finished_spans()}
+    assert found["guard"][tracing.OBSERVATION_TYPE] == "guardrail"
+    assert found["verify"][tracing.OBSERVATION_TYPE] == "evaluator"
+    assert tracing.OBSERVATION_TYPE not in found["assemble_context"]
+
+
 def test_a_failed_stage_keeps_only_the_error_type(spans: InMemorySpanExporter) -> None:
     with pytest.raises(ValueError, match="secret"), tracing.stage("rerank"):
         raise ValueError("secret question text")
