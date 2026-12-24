@@ -107,6 +107,14 @@ verification: # gate 3 (§8.7): a small model checks each cited sentence after g
   prompt: src/verity_rag/verification/prompts/verify_v1.md
   max_unsupported: 0.3 # more than 30% of pairs unsupported: the answer becomes an abstention
 
+api: # §8.8; make run
+  pipeline: configs/experiments/serving.yaml # the pipeline that is served, merged over this file
+  generation_enabled: true # false: search-only mode; GENERATION_ENABLED overrides it
+  request_timeout_s: 30 # for the whole request
+  llm_max_retries: 2 # live requests wait less than evals do
+  closest_sections: 3 # passages shown with a refusal (§8.9)
+  pool_size: 4
+
 evals:
   golden:
     path: evals/datasets/golden_v1.jsonl # golden set v1 (#20); datasheet in evals/datasets/README.md

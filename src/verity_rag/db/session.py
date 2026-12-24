@@ -4,6 +4,7 @@ import os
 
 import psycopg
 from pgvector.psycopg import register_vector
+from psycopg_pool import ConnectionPool
 
 DATABASE_URL_ENV = "DATABASE_URL"
 
@@ -33,3 +34,22 @@ def connect(url: str | None = None) -> psycopg.Connection:
     connection = psycopg.connect(url or database_url())
     register_vector(connection)
     return connection
+
+
+def connection_pool(url: str | None = None, *, max_size: int) -> ConnectionPool[psycopg.Connection]:
+    """A pool of such connections for the API. It opens them in the background, so the
+    app starts (and `/readyz` says so) even when the database is down."""
+    return ConnectionPool(
+        url or database_url(),
+        min_size=1,
+        max_size=max_size,
+        timeout=5,
+        configure=_configure,
+        check=ConnectionPool.check_connection,
+        open=True,
+    )
+
+
+def _configure(connection: psycopg.Connection) -> None:
+    register_vector(connection)
+    connection.commit()
