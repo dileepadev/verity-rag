@@ -127,7 +127,7 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
 ### 8.11 Observability (summary; details in §13)
 
 - **OpenTelemetry spans:** `verity_rag.request` → `guard`, `rewrite`, `retrieve.dense`, `retrieve.keyword`, `fuse`, `rerank`, `assemble_context`, `generate`, `verify`.
-- LLM spans follow the OpenTelemetry GenAI semantic conventions (`gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`). Traces are exported via OTLP to Langfuse.
+- LLM spans follow the OpenTelemetry GenAI semantic conventions (`gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`). Traces are exported via OTLP to Langfuse. Spans hold no text that people or models wrote: Langfuse's free plan hides traces after 30 days but keeps them, so the question and answer stay in Postgres, redacted, under the same trace ID.
 - Tokens per request come from `usage`. Requests and tokens per model are counted per day, to stay inside the free limits.
 
 ### 8.12 Agentic retrieval mode (should-have)

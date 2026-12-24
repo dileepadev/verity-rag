@@ -149,13 +149,20 @@ Both queries also filter on `chunker_version` and leave out superseded documents
 ### Appendix F: `.env.example`
 
 ```bash
-DATABASE_URL=postgresql://verity_rag_app:***@localhost:5432/verity_rag
+# Local development: the owner from docker-compose.yml. #28 adds least-privilege roles (design §9).
+DATABASE_URL=postgresql://verity_rag:verity_rag@localhost:5432/verity_rag
+HOSTED_DATABASE_URL=       # Supabase owner, session pooler: make migrate ingest on the hosted index (docs/runbook.md)
 GROQ_API_KEY=              # free plan
-DAILY_REQUEST_LIMIT=30     # generated answers per day; then search-only mode (§17.2)
+DAILY_REQUEST_LIMIT=30     # generated answers per day; then search-only mode (design §17.2)
 GENERATION_ENABLED=true    # false = search-only mode
-OTEL_EXPORTER_OTLP_ENDPOINT=
-LANGFUSE_PUBLIC_KEY=
-LANGFUSE_SECRET_KEY=
+ALLOWED_ORIGINS=http://localhost:3000  # the web app's origins, comma-separated (CORS)
+TRUSTED_PROXIES=0          # proxies that append to X-Forwarded-For; 1 on Cloud Run
+PAGE_STORE=local           # supabase = signed links to the private bucket (make upload-pages)
+SUPABASE_URL=
+SUPABASE_SECRET_KEY=       # API and upload-pages only; never in the web app
+OTEL_EXPORTER_OTLP_ENDPOINT=   # traces; Langfuse EU: https://cloud.langfuse.com/api/public/otel
+OTEL_EXPORTER_OTLP_HEADERS=    # secret; docs/runbook.md has the value's format
+LOG_FORMAT=                # json in deployments
 TURNSTILE_SECRET=          # optional; only if bots appear
 # Provider URL, model IDs and reasoning effort live in configs/, not here.
 ```

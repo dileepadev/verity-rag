@@ -26,3 +26,34 @@ documents.gov.lk, the Government Printer's site, drops the TLS connection for co
 3. Run `make ingest`. The fetcher checks the hash, moves the file to `data/raw/[sha256].pdf` and parses it. A file with another hash fails with both hashes in the ingestion report: compare it with the official PDF before you change the pin.
 
 On a new machine, repeat step 1 for every pinned source before the first `make ingest`.
+
+## Traces and the dashboard (Langfuse)
+
+The API sends one OpenTelemetry trace per request ([design §8.11](design/03-components.md#811-observability-summary-details-in-13)) when these two variables are set, and none otherwise. The project's own keys are under **Settings → API keys** in Langfuse:
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=https://cloud.langfuse.com/api/public/otel
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer [secret key],langfuse-project-id=[project ID],x-langfuse-ingestion-version=4"
+```
+
+A request's root span is `verity_rag.request`. Its metadata has the fields below, and the `chat [model]` spans carry the model and its tokens. No span holds a question, an answer, a prompt or an error message; look the trace ID up in the `queries` table for the redacted question and answer.
+
+Build the dashboard from these charts:
+
+| Chart | Measure | Filter and grouping |
+| --- | --- | --- |
+| Latency | p50 and p95 latency | Name is `verity_rag.request` |
+| Latency per stage | p95 latency | By observation name |
+| Tokens per day per model | Sum of tokens, per day | Type is generation; by model |
+| Abstention rate | Count | Name is `verity_rag.request`; by metadata `abstained` |
+| Gates | Count | Metadata `abstained` is `true`; by metadata `gate` |
+| Daily-limit hits | Count, per day | Metadata `daily_limit_reached` is `true` |
+
+Ratings are in Postgres. The share of rated answers with a thumbs-up, per day:
+
+```sql
+SELECT f.created_at::date AS day, count(*) AS ratings, avg((f.rating = 1)::int) AS thumbs_up
+FROM feedback f GROUP BY 1 ORDER BY 1;
+```
+
+To follow one answer, search for its trace ID in Langfuse, in the `queries` table or in the logs. The web app shows it under the answer.

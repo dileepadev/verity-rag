@@ -32,6 +32,7 @@ from verity_rag.generation.generator import (
     stream,
 )
 from verity_rag.retrieval.dense import RetrievedChunk
+from verity_rag.tracing import stage, start, within
 from verity_rag.verification.verifier import Verification, verify
 
 Gate = Literal["retrieval", "model", "verifier"]
@@ -97,11 +98,19 @@ def stream_response(
         return
     yield Sources(sources)
     dates = settings.context.assemble
-    for piece in stream(client, settings.generation, question, sources, root, dates):
-        if isinstance(piece, Answer):
-            yield _checked(client, settings, question, sources, piece, root)
-        else:
-            yield Token(piece)
+    pieces = stream(client, settings.generation, question, sources, root, dates)
+    span = start("generate")
+    answer: Answer | None = None
+    try:
+        for piece in within(span, pieces):
+            if isinstance(piece, Answer):
+                answer = piece
+            else:
+                yield Token(piece)
+    finally:
+        span.end()
+    if answer is not None:
+        yield _checked(client, settings, question, sources, answer, root)
 
 
 def _sources(
@@ -112,7 +121,8 @@ def _sources(
     if settings.abstention.enabled and not confident(top, settings.abstention):
         return Response(settings.generation.no_answer, top, True, "retrieval", None, None)
     if settings.context.assemble:
-        return assemble(top, settings.context.budget_tokens, count_tokens)
+        with stage("assemble_context"):
+            return assemble(top, settings.context.budget_tokens, count_tokens)
     return top
 
 
@@ -129,14 +139,15 @@ def _checked(
         return Response(answer.text, sources, True, "model", answer, None)
     if not settings.verification.enabled:
         return Response(answer.text, sources, False, None, answer, None)
-    checked = verify(
-        client,
-        settings.verification,
-        question,
-        answer.text,
-        format_sources(sources, settings.context.assemble),
-        root,
-    )
+    with stage("verify"):
+        checked = verify(
+            client,
+            settings.verification,
+            question,
+            answer.text,
+            format_sources(sources, settings.context.assemble),
+            root,
+        )
     if checked.unsupported_share > settings.verification.max_unsupported:
         marker = settings.generation.no_answer
         return Response(marker, sources, True, "verifier", answer, checked, draft=answer.text)
