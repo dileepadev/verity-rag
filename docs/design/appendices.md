@@ -160,7 +160,7 @@ TRUSTED_PROXIES=0          # proxies that append to X-Forwarded-For; 1 on Cloud 
 PAGE_STORE=local           # supabase = signed links to the private bucket (make upload-pages)
 SUPABASE_URL=
 SUPABASE_SECRET_KEY=       # API and upload-pages only; never in the web app
-OTEL_EXPORTER_OTLP_ENDPOINT=   # traces; Langfuse EU: https://cloud.langfuse.com/api/public/otel
+OTEL_EXPORTER_OTLP_ENDPOINT=   # traces; Langfuse US: https://us.cloud.langfuse.com/api/public/otel
 OTEL_EXPORTER_OTLP_HEADERS=    # secret; docs/runbook.md has the value's format
 LOG_FORMAT=                # json in deployments
 TURNSTILE_SECRET=          # optional; only if bots appear

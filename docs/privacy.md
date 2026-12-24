@@ -27,7 +27,7 @@ The LLM call cache is switched off in the API, because it would write questions 
 | Supabase | The redacted question and answer, ratings | [Privacy policy](https://supabase.com/privacy) |
 | Google Cloud | The request, in transit | [Privacy notice](https://cloud.google.com/terms/cloud-privacy-notice) |
 | Vercel | Page views of the web app; the browser sends questions straight to the API | [Privacy policy](https://vercel.com/legal/privacy-policy) |
-| Langfuse | Traces without text | [Privacy policy](https://langfuse.com/privacy) |
+| Langfuse | Traces without text | [Privacy policy](https://langfuse.com/privacy). Stored in the United States |
 
 The question goes to Groq before redaction: replacing parts of it could change the answer. Turn on Zero Data Retention in Groq's data controls for the project's organization, so that it isn't logged there either.
 

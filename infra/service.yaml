@@ -49,7 +49,9 @@ spec:
             - name: SUPABASE_URL
               value: ${SUPABASE_URL}
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
-              value: https://cloud.langfuse.com/api/public/otel
+              value: https://us.cloud.langfuse.com/api/public/otel
+            - name: OTEL_RESOURCE_ATTRIBUTES # keeps live traces apart from local ones
+              value: deployment.environment.name=production
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef: { name: database-url, key: latest }

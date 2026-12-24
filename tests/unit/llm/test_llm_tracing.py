@@ -38,7 +38,7 @@ def test_a_call_is_a_genai_span_without_its_messages(
 
     [span] = spans.get_finished_spans()
     values = dict(span.attributes or {})
-    assert span.name == f"chat {values['gen_ai.request.model']}"
+    assert span.name == "chat generator"
     usage = (values["gen_ai.usage.input_tokens"], values["gen_ai.usage.output_tokens"])
     assert usage == TOKENS[streamed]
     assert "private question" not in str(values)
