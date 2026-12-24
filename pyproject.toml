@@ -12,7 +12,7 @@ dependencies = [
     "alembic>=1.20.1",
     "docling-core>=2.109.0",
     "fastapi>=0.168.4",
-    "openai>=3.69.0",
+    "openai>=3.74.1",
     "opentelemetry-exporter-otlp-proto-http>=1.46.2",
     "opentelemetry-sdk>=1.46.2",
     "pgvector>=0.5.1",
@@ -58,7 +58,7 @@ torch = [{ index = "pytorch-cpu" }]
 torchvision = [{ index = "pytorch-cpu" }]
 
 [build-system]
-requires = ["uv_build>=0.13.17,<0.14.0"]
+requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 [tool.ruff]

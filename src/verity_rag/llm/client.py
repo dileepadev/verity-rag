@@ -84,7 +84,7 @@ class LLMClient:
         if cached is not None:
             return cached
         started = time.perf_counter()
-        span = self._start_span(settings)
+        span = self._start_span(role, settings)
         try:
             return self._complete(role, messages, settings, key, started, span)
         finally:
@@ -125,7 +125,7 @@ class LLMClient:
                 yield cached.text
             yield cached
             return
-        span = self._start_span(settings)
+        span = self._start_span(role, settings)
         try:
             yield from self._stream(role, messages, settings, key, span)
         finally:
@@ -164,9 +164,10 @@ class LLMClient:
             raise LLMError("LLM stream ended without a finish_reason")
         yield self._finish(role, settings, key, "".join(parts), finish_reason, usage, started, span)
 
-    def _start_span(self, settings: RoleConfig) -> Span:
-        """A span with the OpenTelemetry GenAI attributes; never the messages."""
-        span = start(f"chat {settings.model}")
+    def _start_span(self, role: str, settings: RoleConfig) -> Span:
+        """A span with the OpenTelemetry GenAI attributes; never the messages. It is named
+        after the role, so charts by name survive a change of model."""
+        span = start(f"chat {role}")
         span.set_attributes(
             {
                 "gen_ai.operation.name": "chat",

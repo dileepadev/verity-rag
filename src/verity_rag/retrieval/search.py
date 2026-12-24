@@ -57,11 +57,11 @@ def search(
 ) -> list[RetrievedChunk]:
     """The `top_k` chunks for the question, best first."""
     depth = top_k if retrieval.mode == "dense" else max(top_k, retrieval.candidates)
-    with stage("retrieve.dense"):
+    with stage("retrieve.dense", "retriever"):
         dense = dense_search(connection, embedder, question, depth, index_version)
     if retrieval.mode == "dense":
         return dense
-    with stage("retrieve.keyword"):
+    with stage("retrieve.keyword", "retriever"):
         keyword = keyword_search(connection, question, depth, index_version)
     with stage("fuse"):
         return reciprocal_rank_fusion([dense, keyword], retrieval.rrf_k)[:top_k]

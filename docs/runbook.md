@@ -29,14 +29,14 @@ On a new machine, repeat step 1 for every pinned source before the first `make i
 
 ## Traces and the dashboard (Langfuse)
 
-The API sends one OpenTelemetry trace per request ([design §8.11](design/03-components.md#811-observability-summary-details-in-13)) when these two variables are set, and none otherwise. The project's own keys are under **Settings → API keys** in Langfuse:
+The API sends one OpenTelemetry trace per request ([design §8.11](design/03-components.md#811-observability-summary-details-in-13)) when these two variables are set, and none otherwise. The project is in Langfuse's US region, and a key works only in its own region. The project's own keys are under **Settings → API keys** in Langfuse:
 
 ```bash
-OTEL_EXPORTER_OTLP_ENDPOINT=https://cloud.langfuse.com/api/public/otel
+OTEL_EXPORTER_OTLP_ENDPOINT=https://us.cloud.langfuse.com/api/public/otel
 OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer [secret key],langfuse-project-id=[project ID],x-langfuse-ingestion-version=4"
 ```
 
-A request's root span is `verity_rag.request`. Its metadata has the fields below, and the `chat [model]` spans carry the model and its tokens. No span holds a question, an answer, a prompt or an error message; look the trace ID up in the `queries` table for the redacted question and answer.
+A request's root span is `verity_rag.request`. Its metadata has the fields below, and the `chat [role]` spans (`generator` answers, `small` verifies) carry the model and its tokens. The live service's traces have the environment `production`. No span holds a question, an answer, a prompt or an error message; look the trace ID up in the `queries` table for the redacted question and answer.
 
 Build the dashboard from these charts:
 
