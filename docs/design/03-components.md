@@ -61,7 +61,7 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
 2. **Dense search:** top 50 by cosine distance.
 3. **Keyword search:** top 50 by `ts_rank_cd`, matching any of the question's stemmed words. `websearch_to_tsquery` would require every word, so a whole question would rarely match.
 4. **Reciprocal Rank Fusion** (k = 60) merges the two lists without needing to normalize their scores (code in Appendix E).
-5. **Rerank** the fused top 50 with a local cross-encoder (`BAAI/bge-reranker-v2-m3`) on CPU. The depth is configurable; lower it if reranking is too slow.
+5. **Rerank** the fused list with a local cross-encoder on CPU. The experiments rerank the top 50 with `BAAI/bge-reranker-v2-m3`. That takes about 110 s a question, so the API uses a much smaller model ([ADR-012](../adr/012-reranker-for-serving.md)).
 6. **Version filter:** skip chunks from superseded documents. (Answering as of a past date is a stretch goal.)
 7. **Context engineering:** assemble the context within a token budget (default 6,000 tokens):
    - merge adjacent chunks from the same section into one passage;

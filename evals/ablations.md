@@ -16,6 +16,7 @@ Answers: `all` dev questions, the 20-question `smoke` sample, or `none` (retriev
 | E7-top12 | context budget, top 12 chunks | smoke | 0.772 | 0.843 | 0.654 | 0.533 | 0.675 | n/a | n/a | 0.667 | 0.000 | 5,076 | 42.6 s | 0.3 s | [report](reports/2026-12-21-a278921-E7-top12-smoke.md) |
 | E7-top5 | context budget, top 5 chunks | smoke | 0.772 | 0.843 | 0.654 | 0.533 | 0.700 | n/a | n/a | 0.667 | 0.000 | 2,432 | 19.7 s | 0.3 s | [report](reports/2026-12-21-a278921-E7-top5-smoke.md) |
 | E8 | + context assembly, verifier (gate 1 swept) | smoke | 0.772 | 0.843 | 0.654 | 0.533 | 0.650 | n/a | n/a | 0.500 | 0.125 | 3,544 | 42.4 s | 0.3 s | [report](reports/2026-12-21-a278921-E8-smoke.md) |
+| serving | Served pipeline (E8 + gate 1, small reranker on the top 20) | none | 0.637 | 0.768 | 0.523 | 0.423 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | 3.8 s | [report](reports/2026-12-24-b4bf812-serving-dev-retrieval.md) |
 
 Quality against cost on golden set v1, for rows with answers:
 

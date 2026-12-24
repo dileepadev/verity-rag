@@ -13,6 +13,10 @@ Every release also includes an **Eval results** table measured on the test split
 
 ## [Unreleased]
 
+### Added - Unreleased
+
+- Served pipeline config `serving`: `cross-encoder/ettin-reranker-32m-v1` on the top 20, 3.8 s a question at p95 instead of about 110 s, with gate 1 swept again for its scores ([ADR-012](./docs/adr/012-reranker-for-serving.md)). The gate and `make sweep` accept any score scale (fixes #112)
+
 ## [v0.5.0] - 2026-12-23
 
 ### Added - v0.5.0

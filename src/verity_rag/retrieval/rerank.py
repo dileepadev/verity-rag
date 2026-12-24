@@ -1,11 +1,12 @@
-"""Reranking with a local cross-encoder, `bge-reranker-v2-m3` on CPU (ADR-004,
-docs/design.md §8.5 step 5, experiment E4).
+"""Reranking with a local cross-encoder on CPU (ADR-004, ADR-012, docs/design.md
+§8.5 step 5, experiment E4).
 
 The cross-encoder reads the question and each chunk together, so it ranks better
 than the vectors and the keyword scores it reorders, and costs more: only the top
 `rerank.depth` chunks are scored, and the rest keep their order after them. A
-chunk is scored with the header line it was embedded with (E2). Scores run from 0
-to 1 (a sigmoid over the model's logit); the abstention gate (§8.7) can use them.
+chunk is scored with the header line it was embedded with (E2). Each model
+scores on its own scale (`bge-reranker-v2-m3`: 0 to 1), so the abstention gate's
+thresholds (§8.7) hold for one model only.
 `sentence-transformers` is in the `embed` dependency group, so it is imported only
 when the model is loaded.
 """

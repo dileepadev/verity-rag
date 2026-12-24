@@ -15,6 +15,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | Ablations E4 to E7 (#22) | 2026-12-22 | Generator swap and context budget on the 20 smoke questions, query rewrite on retrieval for the 105 dev questions, all on golden set v1 | No change beats the default within its interval; at high reasoning effort `gpt-oss-20b` hits the output token limit on 17 of 20 answers |
 | Judge calibration (#20) | 2026-12-23 | Judge v2 against the calibration labels on 100 answers from six runs | κ is below the 0.70 target on all three criteria: correctness 0.65, faithfulness 0.68, citation support 0.40. The judge is stricter than the labels on correctness and more lenient on support, so runs keep judge v1 |
 | E8-gate1 full pipeline, test split (#23) | 2026-12-23 | Run once on the 45 test questions of golden set v1 for the `v0.5.0` release | Not analysed: the test split is never used for tuning |
+| Reranker for serving (#112) | 2026-12-24 | Five rerankers on the same 50 candidates for the 105 dev questions of golden set v1, and gate 1 swept for the chosen one | A 32M-parameter reranker takes 3.8 s a question at p95 instead of about 110 s, and sends the generator less of the evidence: 0.727 against 0.816 |
 
 ## Parsing spot-check (#10), 2026-12-15
 
@@ -415,3 +416,32 @@ Intervals are bootstrapped over answers. For citations that keeps an answer's pa
 - **Runs keep judge v1**, and no judge-based limit goes into the eval gate. Faithfulness and citation precision stay out of the reports until a judge meets the target.
 - **Correctness figures stay uncalibrated.** They come from judge v1, which this calibration didn't measure, so use them to compare runs, not as absolute quality.
 - **Next prompt version:** say that gold-answer extras the question doesn't ask for never lower the grade, and that a source from a different Act doesn't support a sentence about this one. Changes should be drafted from one half of the sheet and measured on the other, so the prompt isn't fitted to the answers that score it.
+
+## Reranker for serving (#112), 2026-12-24
+
+The choice and the full comparison are in [ADR-012](adr/012-reranker-for-serving.md). This section covers how it was measured and gate 1 for the chosen reranker. Chosen by the coding agent at the maintainer's request, for the maintainer to review.
+
+### Serving reranker method
+
+- **Candidates:** the 50 chunks that hybrid search finds for each dev question, saved once, so every reranker orders the same lists. The scores of `bge-reranker-v2-m3` come from the same index.
+- **Check:** the chosen setting then ran through the eval runner on 2 CPU threads: run `serving-dev-retrieval-b4bf812-f3ecaabb` ([report](../evals/reports/2026-12-24-b4bf812-serving-dev-retrieval.md)). It gives the same Recall@10 (0.768) and MRR@10 (0.523) as the comparison.
+
+### Serving gate 1
+
+`make sweep` on that run ([report](../evals/reports/2026-12-24-b4bf812-serving-dev-retrieval-sweep.md)), with the rule from #21: the best F1 with false refusals at or below 10%, then the lowest thresholds. The median best score is 7.3 for questions without an answer and 9.1 for questions with one.
+
+| Reranker | τ₁ | τ₂ | Precision | Recall | F1 | False refusals |
+| --- | --- | --- | --- | --- | --- | --- |
+| `bge-reranker-v2-m3`, depth 50 (#21) | 0.03 | 0.03 | 0.73 | 0.70 (16 of 23) | 0.71 | 0.073 (6 of 82) |
+| `ettin-reranker-32m-v1`, depth 20 | 7.6 | 1.0 | 0.65 | 0.65 (15 of 23) | 0.65 | 0.098 (8 of 82) |
+
+- **Declined although there is an answer:** q023, q035, q041, q071, q075, q080, q095 and q106. Some are everyday questions, such as breaks for breastfeeding (q035).
+- **Let through without an answer:** q011, q128, q130, q131, q135, q137, q138 and q148 (out of scope). Gates 2 and 3 have to decline those.
+- **τ₂ does nothing here:** no value improves on τ₁ alone.
+
+### Serving reranker limits
+
+- **Tuned and measured on the same questions.** Depth and thresholds were chosen on the dev split, so expect somewhat worse on new questions.
+- **Small differences.** One question moves false refusals by 0.012 and gate 1's recall by 0.043. The intervals of the small models overlap.
+- **No room below the false-refusal limit.** Gate 1 alone uses 9.8 of the 10 points, and gates 2 and 3 add their own refusals.
+- **`v0.5.0`'s test results don't describe the served pipeline:** they were measured with `bge-reranker-v2-m3` at depth 50.

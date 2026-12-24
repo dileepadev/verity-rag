@@ -4,7 +4,7 @@ import pytest
 
 from verity_rag.evals.charts import scatter_svg
 from verity_rag.evals.run import QuestionResult, RetrievedRecord
-from verity_rag.evals.sweep import candidates, grid, render_sweep, sweep
+from verity_rag.evals.sweep import candidates, grid, render_sweep, score_range, sweep
 
 
 def result(
@@ -40,6 +40,18 @@ RESULTS = [
 
 def test_the_grid_runs_from_zero_below_one() -> None:
     assert grid(0.25) == [0.0, 0.25, 0.5, 0.75]
+
+
+def test_the_grid_covers_a_model_that_scores_outside_zero_to_one() -> None:
+    logits = [result("q1", True, [7.5, 2.0]), result("q2", False, [-1.5, -1.8])]
+
+    assert score_range(RESULTS, 8) == (0.0, 1.0)
+    assert score_range(logits, 8) == (-2, 8)
+    thresholds = grid(0.1, *score_range(logits, 8))
+    assert thresholds[:3] == [-2.0, -1.0, 0.0] and thresholds[-1] == 7.0
+    points = sweep(logits, thresholds, 2, 8)
+    assert points[0].declined == 0
+    assert candidates(points, 0.0)[0].recall == 1.0
 
 
 def test_each_threshold_pair_replays_gate_1_over_the_run() -> None:

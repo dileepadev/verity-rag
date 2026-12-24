@@ -155,8 +155,9 @@ class AbstentionConfig(_Settings):
     The thresholds are chosen by the maintainer from the E8 sweep (make sweep)."""
 
     enabled: bool = False
-    top_score_min: float = Field(default=0.0, ge=0, le=1)  # τ₁: the best rerank score
-    passage_score_min: float = Field(default=0.0, ge=0, le=1)  # τ₂
+    # Both on the reranker's own scale: a new model or depth needs a new sweep.
+    top_score_min: float = 0.0  # τ₁: the best rerank score
+    passage_score_min: float = 0.0  # τ₂
     min_passages: int = Field(default=2, ge=0)  # chunks at τ₂ or above, among those sent
 
 
@@ -236,7 +237,7 @@ class GateConfig(_Settings):
 class SweepConfig(_Settings):
     """The gate 1 threshold sweep (docs/design.md §8.7, E8): make sweep."""
 
-    step: float = Field(gt=0, lt=1)  # τ₁ and τ₂ run over 0, step, 2 step, ... below 1
+    step: float = Field(gt=0, lt=1)  # τ₁ and τ₂ move by this share of the score range
     max_false_refusal: float = Field(ge=0, le=1)  # §8.7: candidates keep false refusals here
 
 

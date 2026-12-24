@@ -131,7 +131,7 @@ FastAPI publishes OpenAPI docs automatically at `/docs`. Link them from the READ
 | Parsing | Docling (+ OCR engine); page images rendered by Docling | Open source, strong on tables, keeps provenance | Unstructured, LlamaParse, Azure Document Intelligence |
 | Database | PostgreSQL 15+ with pgvector ≥ 0.7, full-text search, `pg_trgm` | One store for vectors, text and metadata; plain SQL | Qdrant, Weaviate, Pinecone, OpenSearch |
 | Embeddings | `BAAI/bge-m3` run locally on CPU (open model, 1,024 dimensions) | Free, no API key or limits; strong multilingual quality | Hosted embedding APIs (Voyage AI, Cohere) |
-| Reranker | `BAAI/bge-reranker-v2-m3` run locally on CPU (cross-encoder) | Free; big quality gain | Hosted rerank APIs |
+| Reranker | A cross-encoder run locally on CPU: `cross-encoder/ettin-reranker-32m-v1` when serving ([ADR-012](../adr/012-reranker-for-serving.md)), `BAAI/bge-reranker-v2-m3` in the experiments | Free; big quality gain | Hosted rerank APIs |
 | LLMs | Groq free plan through one OpenAI-compatible client; generator `openai/gpt-oss-120b`, judge `qwen/qwen3.8-27b`, small tasks `openai/gpt-oss-20b` ([§17.1](06-operations-and-cost.md#171-models), [ADR-011](../adr/011-judge-and-small-task-models.md)) | Free and fast; open models; changing provider is a config change | Gemini API free tier; Ollama locally for offline work |
 | Evals | Custom harness: metrics, judge, gate and report | You understand every number | Ragas, DeepEval, promptfoo, Inspect |
 | Observability | OpenTelemetry (GenAI semantic conventions) → Langfuse | Vendor-neutral standard | Arize Phoenix, LangSmith, Datadog |

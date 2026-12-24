@@ -133,7 +133,7 @@ evals:
       confidence: 0.95
       seed: 13
   sweep: # gate 1 thresholds replayed on a run with the reranker on (§8.7, E8): make sweep
-    step: 0.01 # rerank scores of weak matches sit below 0.1; a 0.05 step skips the trade-off
+    step: 0.01 # of the score range; weak matches score below 0.1 of 1, so 0.05 skips the trade-off
     max_false_refusal: 0.10 # §8.7: "pick the point that meets false refusals <= 10%"
   calibration: # the judge against hand labels (docs/design.md §12.3): make calibrate
     judge_prompt: evals/judges/judge_v2.md # adds faithfulness and citation support to v1
