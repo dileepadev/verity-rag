@@ -25,6 +25,8 @@ Every release also includes an **Eval results** table measured on the test split
 - Prompt-injection test set: 20 attacks, half in the question and half in a planted passage, checked with plain text rules ([evals/security/injection.yaml](./evals/security/injection.yaml), `make injection`); it runs in the eval workflow, and one success fails it (refs #29)
 - The served pipeline (new config `serving`) keeps the generator's rules in a system message, apart from the sources, which are marked as quoted text (`generation.system_prompt`, prompts `system_v3` and `answer_v3`). With the earlier single-message prompt, 4 of the 20 attacks worked, all from planted passages; with this one, none did (refs #29)
 - [docs/security.md](./docs/security.md): threat model, OWASP mapping with the code behind each control, known gaps and the application checklist; [docs/privacy.md](./docs/privacy.md): data inventory, retention, provider terms and deletion. CodeQL now covers TypeScript (refs #29)
+- Deployment: an API image without Docling or model weights, `infra/` for a Cloud Run service that sleeps when idle, and a deploy workflow that signs in without a key. Migration `0006` adds the roles `verity_rag_app` and `verity_rag_ingest` and deletes questions after 30 days (refs #28)
+- A security workflow: `pip-audit` on every locked package and a gitleaks scan of the whole history (refs #28)
 
 ## [v0.5.0] - 2026-12-23
 

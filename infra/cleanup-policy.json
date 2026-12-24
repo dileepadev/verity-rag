@@ -1,0 +1,12 @@
+[
+  {
+    "name": "keep-latest",
+    "action": { "type": "Keep" },
+    "mostRecentVersions": { "keepCount": 1 }
+  },
+  {
+    "name": "delete-the-rest",
+    "action": { "type": "Delete" },
+    "condition": { "tagState": "any" }
+  }
+]

@@ -1,0 +1,10 @@
+# Only what the API needs; everything else stays out of the image and the build cache.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src/
+!configs/
+**/__pycache__
+**/.mypy_cache

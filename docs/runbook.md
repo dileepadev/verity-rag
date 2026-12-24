@@ -1,10 +1,10 @@
 # Runbook
 
-Operations for Verity RAG ([design §13](design/06-operations-and-cost.md#13-observability-and-operations)). The API, deployment and incident sections come with v1.0 (#31).
+Operations for Verity RAG ([design §13](design/06-operations-and-cost.md#13-observability-and-operations)). Incidents and rollbacks: [When something breaks](#when-something-breaks).
 
 ## Hosted eval index (Supabase)
 
-The CI eval gate ([design §12.5](design/05-evaluation.md#125-ci-gating)) reads the index on the Supabase project `verity-rag` with the read-only role `verity_rag_eval`. Ingestion runs from your machine as the database owner.
+The CI eval gate ([design §12.5](design/05-evaluation.md#125-ci-gating)) reads the index on the Supabase project `verity-rag` with the read-only role `verity_rag_eval`. The API reads the same database as `verity_rag_app`. Ingestion runs from your machine as the database owner, or as `verity_rag_ingest` when no migration is needed.
 
 - **Owner connection:** put the session pooler URL (IPv4) with the database password in `.env` as `HOSTED_DATABASE_URL`. CI never sees it.
 - **Migrate and load the index:** `DATABASE_URL="$HOSTED_DATABASE_URL" make migrate ingest`. Ingestion re-embeds only the documents whose file, chunker or embedding model changed.
@@ -57,3 +57,52 @@ FROM feedback f GROUP BY 1 ORDER BY 1;
 ```
 
 To follow one answer, search for its trace ID in Langfuse, in the `queries` table or in the logs. The web app shows it under the answer.
+
+## Deploy the API (Cloud Run)
+
+Merging to `main` builds the image and deploys it once CI passes ([deploy.yml](../.github/workflows/deploy.yml)). Until the setup below is done, the workflow skips itself.
+
+**Once, in this order:**
+
+1. **Hosted database:** as the owner, bring the tables up to date and load the index of the served pipeline (`api.pipeline` in `configs/default.yaml`). The two index versions sit side by side, so the eval gate keeps its own:
+
+   ```bash
+   DATABASE_URL="$HOSTED_DATABASE_URL" make migrate
+   DATABASE_URL="$HOSTED_DATABASE_URL" make ingest E=serving
+   ```
+
+2. **The API's database role:** in the Supabase SQL editor, `ALTER ROLE verity_rag_app WITH LOGIN PASSWORD '...'`. Its connection string is the session pooler URL with the user name `verity_rag_app.[project ref]`. It can write questions but not read them back.
+3. **Retention:** check that the nightly job exists: `SELECT jobname, schedule, active FROM cron.job;` should list `delete-old-queries`. To see its last runs: `SELECT * FROM cron.job_run_details ORDER BY runid DESC LIMIT 5;`.
+4. **Page images:** put `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env`, then run `make upload-pages`.
+5. **Google Cloud:** create a project with billing on, sign in with `gcloud auth login`, then run the setup script. It asks for the four secrets without showing them, and it can be run again safely:
+
+   ```bash
+   GCP_PROJECT_ID=[project ID] BILLING_ACCOUNT=[account ID] infra/setup.sh
+   ```
+
+6. **GitHub:** set the Actions variables the script prints, then start the first deploy: `gh workflow run deploy.yml`. Its last step fails this first time, because the API isn't public yet.
+7. **Make it public**, once: `gcloud run services add-iam-policy-binding verity-rag-api --region [region] --member allUsers --role roles/run.invoker`.
+8. **Groq:** turn on Zero Data Retention in the console's data controls.
+
+**Limits worth knowing:**
+
+- The instance's disk is in memory, so the downloaded models (2.4 GB) count towards its 4 GiB. Measured in a local container with the same limits: 3.4 GB used, ready 38 s after the models are downloaded, 1.7 to 2.9 s a search.
+- The free tier covers 180,000 vCPU-seconds and 360,000 GiB-seconds a month: about 25 hours of request time.
+- The registry's free 0.5 GB holds one image (0.35 GB). The cleanup policy removes the previous one within a day.
+- Google's front end may answer paths that end in `z` itself, so check the live service with `/v1/search`, not `/healthz`. The startup probe is internal and isn't affected.
+
+## Deploy the web app (Vercel)
+
+Import the repository in Vercel with `web` as the root directory. Set `NEXT_PUBLIC_API_URL` to the Cloud Run address, and set the `WEB_ORIGIN` Actions variable to the web app's address, so the API's CORS rules let it in. Vercel then deploys `main` and gives every PR a preview. Previews can't call the live API: their address isn't an allowed origin.
+
+## When something breaks
+
+| Symptom | Do this |
+| --- | --- |
+| Groq is down or its limits are used up | Nothing at first: search-only mode starts by itself at the daily limit. To force it: `gcloud run services update verity-rag-api --region [region] --update-env-vars GENERATION_ENABLED=false`. The next deploy turns it back on |
+| Answers got worse after a deploy | Deploy the last good commit: `gh workflow run deploy.yml -f ref=[commit]`. Older images are deleted, so this rebuilds it. Then add the failing questions to the golden set |
+| Someone uses up the daily answers | Lower `DAILY_REQUEST_LIMIT` in `infra/service.yaml` or the rate limits in `configs/default.yaml` |
+| "The document index is unavailable" | Supabase pauses a free project after a week without activity. Restore it from the dashboard |
+| A document was parsed badly | Take it out of `corpus/sources.yaml` or fix the parser settings, run `make ingest`, and compare the ingestion reports |
+| The first answer after a break is slow | Expected: the instance starts and downloads its models |
+| A secret leaked | Revoke it at the provider first, then add the new value: `gcloud secrets versions add [name] --data-file=-`, and deploy |
