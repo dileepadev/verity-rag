@@ -1,29 +1,109 @@
 # Verity RAG
 
-> Ask questions about long, messy official documents and get answers you can check. Every claim cites a page. When the documents don't answer the question, Verity RAG says "I don't have that information."
+[![ci](https://github.com/dileepadev/verity-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/dileepadev/verity-rag/actions/workflows/ci.yml)
+[![evals](https://github.com/dileepadev/verity-rag/actions/workflows/evals.yml/badge.svg)](https://github.com/dileepadev/verity-rag/actions/workflows/evals.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Status:** in development.
+> Ask questions about long, messy official documents and get answers you can check. Every claim cites a page. When the documents don't answer the question, Verity RAG says so.
 
-**Stack:** Python · FastAPI · PostgreSQL/pgvector · Docling · Groq · bge-m3 · Next.js · OpenTelemetry · Google Cloud Run · Supabase · Vercel. Runs on free plans only.
+The documents are Sri Lanka's labour law: 62 Acts, ordinances and regulations. The system runs on free plans only.
 
-## Docs
+**Status:** built and tested on one machine, not deployed yet. A live demo and a video will be linked here with `v1.0.0`.
 
-| File | What it's for |
+## Results
+
+Release [v0.5.0](https://github.com/dileepadev/verity-rag/releases/tag/v0.5.0) on the **test split**: 45 questions that were never used for tuning ([report](evals/reports/2026-12-23-49a488b-E8-gate1-test.md)).
+
+| Metric | Result | 95% interval | Target | Met |
+| --- | --- | --- | --- | --- |
+| Recall@10 | 0.960 | 0.893 to 1.000 | ≥ 0.90 | Yes |
+| MRR@10 | 0.805 | 0.713 to 0.899 | ≥ 0.70 | Yes |
+| Abstention recall | 0.900 | 0.667 to 1.000 | ≥ 0.85 | Yes |
+| Answer correctness (uncalibrated judge) | 0.733 | 0.622 to 0.856 | ≥ 0.85 | No |
+| False refusals | 0.143 | 0.029 to 0.257 | ≤ 0.10 | No |
+| Latency p95 | 117 s | | ≤ 8 s | No |
+
+With 45 questions the intervals are wide.
+
+That release reranks with a large model that takes nearly two minutes on a CPU. The API uses a small one instead ([ADR-012](docs/adr/012-reranker-for-serving.md)), which trades quality for speed. On the dev split, search is measured on 105 questions and answers on 20:
+
+| Metric | API pipeline | Target | Met |
+| --- | --- | --- | --- |
+| Recall@10 | 0.768 | ≥ 0.90 | No |
+| MRR@10 | 0.523 | ≥ 0.70 | No |
+| Answer correctness (uncalibrated judge) | 0.750 | ≥ 0.85 | No |
+| False refusals | 0.125 | ≤ 0.10 | No |
+| Search and reranking, p95 | 3.8 s | | |
+
+These two tables use different questions, so don't compare them line by line. The API pipeline hasn't been measured on the test split. Reports: [search](evals/reports/2026-12-24-b4bf812-serving-dev-retrieval.md), [answers](evals/reports/2026-12-24-0e7ddbf-serving-smoke.md).
+
+![Answer correctness against tokens per question, by experiment](evals/ablations.svg)
+
+## How it works
+
+![Query pipeline: search, reranking, three checks that can decline, and an answer with page citations](docs/design/diagrams/query.gif)
+
+1. Documents are parsed with their layout and split along their own structure: parts, sections and tables. Each piece keeps its page and position.
+2. A question runs a vector search and a keyword search. The two lists are merged, and a cross-encoder reranks the best passages.
+3. If the passages look too weak, the system declines before it calls the LLM.
+4. Otherwise the LLM answers from those passages only, with a citation after every claim, or replies that they don't contain the answer.
+5. A second, smaller model checks each sentence against the passage it cites. If too many fail, the answer is withdrawn.
+
+The full design is in [docs/design.md](docs/design.md).
+
+## Evaluation
+
+- **Golden set:** 150 questions with evidence quotes from the law, 45 of which should be declined or corrected ([datasheet](evals/datasets/README.md)). 106 are paraphrased from official FAQs.
+- **One change at a time:** each experiment is a config file and a report ([ablation table](evals/ablations.md)).
+- **Judge:** an LLM scores the answers. Against 100 labelled answers it reaches Cohen's κ of 0.65 for correctness, below the 0.70 target ([report](evals/judges/calibration/report_v2.md)). Use its scores to compare runs, not as absolute quality.
+- **CI gate:** a PR that changes the pipeline is measured, and fails if a metric drops below its [limit](evals/thresholds.yaml).
+- **When to decline:** the threshold comes from a sweep over the dev split ([curve](evals/reports/2026-12-20-a278921-E8-dev-retrieval-sweep.md)).
+
+## What still goes wrong
+
+- **It declines questions it could answer:** 5 of the 15 failures on the test split ([report](evals/reports/2026-12-23-49a488b-E8-gate1-test.md)).
+- **It gets a condition wrong or leaves it out:** 2 of the 8 failures in the first full-pipeline run ([error analysis](docs/error-analysis.md)).
+- **Answers were cut off at the output limit:** 2 more of those 8. The limit is now four times higher, and none of the API pipeline's 20 answers was cut off.
+
+## Quickstart
+
+Needs Python 3.12, [uv](https://docs.astral.sh/uv/), Docker, Node 24 for the web app, and a free [Groq](https://console.groq.com) key.
+
+```bash
+cp .env.example .env      # add GROQ_API_KEY
+make setup up migrate
+make ingest E=serving     # slow the first time: it downloads, parses and embeds the corpus
+make ask E=serving Q="How many days of annual leave does an employee get?"
+make run                  # the API on http://localhost:8000, documentation at /docs
+make web                  # the web app on http://localhost:3000, in a second terminal
+```
+
+The Government Printer's site refuses downloads by a script, so four Acts have to be saved by hand: see the [runbook](docs/runbook.md#add-a-source-the-fetcher-cant-download). `make ingest` lists any it couldn't get and indexes the rest.
+
+## Configuration and deployment
+
+Models, prompts, limits and thresholds are in [configs/](configs/). The API is set up for Google Cloud Run, the web app for Vercel, and the index for Supabase. The [runbook](docs/runbook.md) covers setup, deployment and incidents.
+
+## Security and privacy
+
+No accounts and no cookies. Questions are stored for 30 days with emails, phone numbers and ID numbers removed. They are sent to Groq to be answered. A set of 20 prompt-injection attacks runs with the eval gate. See [docs/security.md](docs/security.md) and [docs/privacy.md](docs/privacy.md).
+
+## Limitations
+
+- It is not legal advice, and it knows only the documents in its index.
+- One area of law, in English only.
+- The free plan allows about 30 answers a day. After that it shows the matching passages without an answer.
+- Once deployed, the service sleeps when nobody uses it, so the first question after a break will take a minute or more.
+- The LLM judge misses its calibration target, so read the correctness scores as comparisons between runs.
+
+## More
+
+| | |
 | --- | --- |
-| [docs/design.md](docs/design.md) | Index of the full design, with each section in its own file under [docs/design/](docs/design/): problem, architecture, components, data model, evaluation, security, privacy, costs, implementation phases ([§22](docs/design/09-plan-and-risks.md#22-implementation-plan-phases-and-milestones)), stretch goals ([§23](docs/design/09-plan-and-risks.md#23-stretch-goals)) |
-| [docs/engineering-standards.md](docs/engineering-standards.md) | Repository, code, LLM, eval, observability and security standards, plus the definition of done |
-| [AGENTS.md](AGENTS.md) | Rules and workflow for coding agents (also loaded by `CLAUDE.md`) |
+| [docs/design.md](docs/design.md) | The design, with its [decisions](docs/design/10-decisions-and-deliverables.md#25-architecture-decision-records) and [ADRs](docs/adr/) |
+| [docs/engineering-standards.md](docs/engineering-standards.md) | Code, eval and security standards |
+| [docs/build-log.md](docs/build-log.md) | How this was built with coding agents, including what they got wrong |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute. Report a wrong answer with the **Answer Quality** issue template |
+| [SECURITY.md](SECURITY.md) | How to report a vulnerability |
 
-## Contributing
-
-Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and follow the [branch](BRANCH_NAMING_GUIDELINES.md), [commit](COMMIT_MESSAGE_GUIDELINES.md) and [pull request](PULL_REQUEST_GUIDELINES.md) guidelines. Report wrong or badly cited answers with the **Answer Quality** issue template, and security issues privately as described in [SECURITY.md](SECURITY.md). Releases follow [VERSIONING.md](VERSIONING.md) and are recorded in [CHANGELOG.md](CHANGELOG.md). This project follows the [Code of Conduct](CODE_OF_CONDUCT.md) and is released under the [MIT License](LICENSE).
-
-## First steps
-
-The plan lives in GitHub issues: start with [#1](https://github.com/dileepadev/verity-rag/issues/1) and work through [Phase 0](https://github.com/dileepadev/verity-rag/issues/2) in order.
-
-1. Pick the corpus: public, legally reusable, 500–2,000 pages, ideally with tables and scanned pages ([#6](https://github.com/dileepadev/verity-rag/issues/6)).
-2. Collect 20 real questions people ask about it ([#7](https://github.com/dileepadev/verity-rag/issues/7)).
-3. Write golden set v0 **before** tuning anything ([design §12.1](docs/design/05-evaluation.md#121-golden-dataset)).
-
-> When the project ships, replace this README with the blueprint in [design §26](docs/design/10-decisions-and-deliverables.md#26-deliverables-readme-demo-video-write-up): results first, then how it works, then setup.
+Released under the [MIT License](LICENSE). The laws are published by the Government of Sri Lanka; each source and its link is in [corpus/sources.yaml](corpus/sources.yaml).
