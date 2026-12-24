@@ -52,3 +52,44 @@ jobs:
         run: uv run pytest -m integration --no-cov
         env:
           DATABASE_URL: postgresql://verity_rag:verity_rag@localhost:5432/verity_rag
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_NO_GROUP: ingest embed
+      NEXT_TELEMETRY_DISABLED: 1
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - uses: astral-sh/setup-uv@v10.4.2 # the end-to-end test runs the API
+        with:
+          version: "0.11.32"
+          enable-cache: true
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      - run: npm test
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: End-to-end test
+        run: npm run e2e
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: playwright-results
+          path: web/test-results/
+          retention-days: 7

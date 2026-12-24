@@ -1,4 +1,4 @@
-.PHONY: setup up down migrate lint test test-integration ingest ask check-golden golden-template page search find eval report ablations smoke calibration-sheet calibrate sweep baseline run upload-pages
+.PHONY: setup up down migrate lint test test-integration ingest ask check-golden golden-template page search find eval report ablations smoke calibration-sheet calibrate sweep baseline run upload-pages web e2e
 
 setup: ## Install dependencies and the git hooks
 	uv sync
@@ -73,3 +73,9 @@ baseline: ## Save the latest smoke run's metrics as evals/baseline.json (commit 
 
 run: ## Serve the API on http://localhost:8000 (docs at /docs; needs the index and GROQ_API_KEY)
 	uv run python -m verity_rag.api
+
+web: ## Run the web app on http://localhost:3000 (make run first, for the API)
+	cd web && npm install && npm run dev
+
+e2e: ## Test the web app in a browser, against the API with scripted replies
+	cd web && npm ci && npx playwright install chromium && npm run e2e
