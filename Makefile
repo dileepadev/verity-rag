@@ -1,4 +1,4 @@
-.PHONY: setup up down migrate lint test test-integration ingest ask check-golden golden-template page search find eval report ablations smoke calibration-sheet calibrate sweep baseline run upload-pages web e2e
+.PHONY: setup up down migrate lint test test-integration ingest ask check-golden golden-template page search find eval report ablations smoke calibration-sheet calibrate sweep baseline run upload-pages web e2e injection
 
 setup: ## Install dependencies and the git hooks
 	uv sync
@@ -67,6 +67,9 @@ calibrate: ## Judge the labelled answers in the calibration sheet and write the 
 
 sweep: ## Replay gate 1 thresholds on the latest dev run (RUN=evals/out/[run-id]) and write the PR curve (E8)
 	uv run python -m verity_rag.evals sweep $(RUN)
+
+injection: ## Attack the served prompts with the prompt-injection test set (20 cases, fails on any success)
+	uv run python -m verity_rag.evals injection
 
 baseline: ## Save the latest smoke run's metrics as evals/baseline.json (commit it with the change)
 	cp evals/out/smoke/smoke.json evals/baseline.json

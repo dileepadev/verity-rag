@@ -1,6 +1,6 @@
 # The served pipeline: E8 with gate 1, and a reranker small enough for the API's time
 # limit (ADR-012, #112). Merged over default.yaml.
-description: Served pipeline (E8 + gate 1, small reranker on the top 20)
+description: Served pipeline (E8 + gate 1, small reranker on the top 20, rules in a system prompt)
 chunking:
   strategy: structure
   max_tokens: 512
@@ -42,7 +42,8 @@ abstention:
 
 generation:
   role: generator
-  prompt: src/verity_rag/generation/prompts/answer_v2.md
+  prompt: src/verity_rag/generation/prompts/answer_v3.md
+  system_prompt: src/verity_rag/generation/prompts/system_v3.md # #29
   no_answer: NO_ANSWER
 
 verification:

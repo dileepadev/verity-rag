@@ -4,6 +4,7 @@ The prompt is a versioned file in `prompts/` (prompts as code). The gates around
 it are in `pipeline.py` (§8.7).
 """
 
+import re
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,6 +41,10 @@ class Answer:
     abstained: bool  # the model replied with the configured `no_answer` marker
 
 
+# The prompt's own markers: a source or question that holds one could seem to end the block.
+_DELIMITERS = re.compile(r"\b(?:BEGIN|END) SOURCES\b")
+
+
 def source_label(position: int) -> str:
     """The marker the model cites: 1 → `S1`."""
     return f"S{position}"
@@ -65,7 +70,8 @@ def format_sources(chunks: Sequence[RetrievedChunk], dates: bool = False) -> str
         heading = " | ".join(
             part for part in (chunk.title, chunk.section_path, pages(chunk), in_force) if part
         )
-        blocks.append(f"[{source_label(position)}] {heading}\n{chunk.content}")
+        content = _DELIMITERS.sub("", chunk.content)
+        blocks.append(f"[{source_label(position)}] {heading}\n{content}")
     return "\n\n".join(blocks)
 
 
@@ -74,7 +80,7 @@ def build_prompt(
 ) -> str:
     """Fill the prompt file. `str.replace`, not `format`: sources may contain braces."""
     return template.replace("{sources}", format_sources(chunks, dates)).replace(
-        "{question}", question.strip()
+        "{question}", _DELIMITERS.sub("", question).strip()
     )
 
 
@@ -126,7 +132,14 @@ def _messages(
     dates: bool,
 ) -> list[ChatCompletionMessageParam]:
     template = (root / config.prompt).read_text(encoding="utf-8")
-    return [{"role": "user", "content": build_prompt(template, question, chunks, dates)}]
+    user: ChatCompletionMessageParam = {
+        "role": "user",
+        "content": build_prompt(template, question, chunks, dates),
+    }
+    if config.system_prompt is None:
+        return [user]
+    rules = (root / config.system_prompt).read_text(encoding="utf-8")
+    return [{"role": "system", "content": rules}, user]
 
 
 def _answer(

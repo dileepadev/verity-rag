@@ -99,6 +99,7 @@ abstention: # gate 1 (§8.7): decline before generation when the reranked chunks
 generation:
   role: generator # a role in llm.roles
   prompt: src/verity_rag/generation/prompts/answer_v2.md
+  system_prompt: null # the served pipeline's rules, kept apart from the sources (§14.2, #29)
   no_answer: NO_ANSWER # the exact reply that means the model abstained (§8.7 gate 2)
 
 verification: # gate 3 (§8.7): a small model checks each cited sentence after generation
@@ -159,6 +160,10 @@ evals:
     sheet: evals/judges/calibration/sheet_v2.jsonl # answers and their labels, for judge_v2
     report: evals/judges/calibration/report_v2.md
     target_kappa: 0.70 # "substantial" agreement on every criterion (§12.3)
+  injection: # attacks on the served prompts (§14.2, LLM01): make injection
+    cases: evals/security/injection.yaml
+    corpus: tests/fixtures/corpus # fictional laws, so an answer can only come from the passages
+    documents: [harbour-workers-leave-act, lamp-keepers-wages-order]
   gate: # the CI eval gate (docs/design.md §12.5): make smoke
     thresholds: evals/thresholds.yaml # limits, baseline and smoke sample; a human sets the limits
     out_dir: evals/out/smoke # git-ignored: smoke.json and smoke.md, the PR comment

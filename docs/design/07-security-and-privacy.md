@@ -16,7 +16,7 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
 
 | Risk | How it applies | Controls in Verity RAG |
 | --- | --- | --- |
-| LLM01 Prompt Injection | Users try to override rules; a document contains "ignore previous instructions…" | Instruction hierarchy in the system prompt; sources wrapped as clearly delimited data; **no tools or actions, so the blast radius is small**; injection test set (20 cases, including a planted "poisoned" document in the test fixture corpus) |
+| LLM01 Prompt Injection | Users try to override rules; a document contains "ignore previous instructions…" | Instruction hierarchy in the system prompt; sources wrapped as clearly delimited data; **no tools or actions, so the blast radius is small**; injection test set (`make injection`: 20 cases, 10 of them planted passages) and a planted "poisoned" document in the test fixture corpus |
 | LLM02 Sensitive Information Disclosure | Users may type personal data; system prompt or keys could leak | No secrets in prompts; PII redaction before storage; public corpus only |
 | LLM03 Supply Chain | Compromised packages or models | `uv.lock`; model IDs pinned in config; Dependabot; `pip-audit`; CodeQL |
 | LLM04 Data and Model Poisoning | A malicious document enters the index | Source allowlist in `sources.yaml`; hash verification; ingestion diff report reviewed before publishing |

@@ -101,6 +101,13 @@ jobs:
         if: steps.changes.outputs.run == 'true'
         run: uv run python -m verity_rag.evals gate --baseline "$RUNNER_TEMP/baseline.json"
 
+      - name: Prompt-injection test set
+        if: always() && steps.changes.outputs.run == 'true'
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: uv run python -m verity_rag.evals injection | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash # with pipefail, so a failed case fails the step
+
       - name: Explain a run that stopped before the gate
         if: failure() && steps.changes.outputs.run == 'true' && hashFiles('evals/out/smoke/smoke.md') == ''
         env:
