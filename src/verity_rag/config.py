@@ -179,8 +179,8 @@ class GenerationConfig(_Settings):
 
 
 class ApiConfig(_Settings):
-    """The HTTP API (docs/design.md §8.8). Its on/off switch and limit can be set per
-    deployment with environment variables, see `serving_settings`."""
+    """The HTTP API (docs/design.md §8.8). A deployment sets some of these with
+    environment variables, see `api.engine.ENV_OVERRIDES`."""
 
     pipeline: Path  # the experiment file merged over the defaults: the pipeline that is served
     generation_enabled: bool = True  # false: search-only mode
@@ -188,6 +188,12 @@ class ApiConfig(_Settings):
     llm_max_retries: int = Field(ge=0)
     closest_sections: int = Field(gt=0)  # passages shown with a refusal
     pool_size: int = Field(gt=0)  # database connections
+    daily_request_limit: int = Field(ge=0)  # generated answers a day; then search-only mode
+    rate_limit_ip: str = Field(min_length=1)  # per IP, e.g. "10/minute" (slowapi)
+    rate_limit_global: str = Field(min_length=1)  # everyone together
+    max_body_bytes: int = Field(gt=0)
+    allowed_origins: list[str]  # CORS: the web app's origins
+    trusted_proxies: int = Field(default=0, ge=0)  # that append to X-Forwarded-For
 
 
 class GoldenConfig(_Settings):

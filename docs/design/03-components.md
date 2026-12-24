@@ -104,7 +104,8 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
 - **Timeouts:** 30 s total per request; per-stage timeouts in config.
 - **Retries:** exponential backoff with jitter (max 2) for provider 429/5xx and connection errors, using the SDK's built-in retries.
 - **Degraded mode:** search-only results when the daily request limit is reached, generation is switched off (`GENERATION_ENABLED=false`) or the LLM is unavailable. There is no second LLM provider in v1.
-- **Rate limiting:** per IP and global, using `slowapi` in memory (enough for one or two instances).
+- **Rate limiting:** per IP and global, using `slowapi` in memory (enough for one or two instances). Behind a proxy, the caller's IP is read from `X-Forwarded-For`, counting only the entries that `api.trusted_proxies` proxies appended.
+- **Daily limit:** generated answers are counted per UTC day in the `daily_usage` table, because the API scales to zero and a counter in memory would start again. Questions that gate 1 declines make no LLM call and don't count.
 
 ### 8.9 Web UI
 

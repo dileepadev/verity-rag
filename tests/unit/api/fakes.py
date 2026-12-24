@@ -60,6 +60,7 @@ class FakeEngine(Engine):
 
     found: Found
     is_ready: bool
+    answers_left: int
 
     def search(self, question: str, *, rewrite: bool = True) -> Found:
         return self.found
@@ -68,6 +69,10 @@ class FakeEngine(Engine):
         box = {"page": 1, "x0": 1.0, "y0": 2.0, "x1": 3.0, "y1": 4.0}
         details: dict[str, Any] = {c.chunk_id: ([box], "https://example.gov/a.pdf") for c in chunks}
         return [_source(position, c, details) for position, c in enumerate(chunks, start=1)]
+
+    def take_answer(self) -> bool:
+        self.answers_left -= 1
+        return self.answers_left >= 0
 
     def ready(self) -> bool:
         return self.is_ready
@@ -94,4 +99,5 @@ def engine(*replies: str | Exception, **sections: dict[str, object]) -> FakeEngi
     )
     built.found = Found([chunk(1), chunk(4), chunk(7), chunk(9)])
     built.is_ready = True
+    built.answers_left = 100
     return built

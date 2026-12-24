@@ -36,7 +36,7 @@ _WORST_FIRST: tuple[Verified, ...] = ("unsupported", "partial", "unchecked", "su
 
 
 @dataclass(slots=True)
-class Request:
+class Question:
     """A question being answered."""
 
     trace_id: str
@@ -51,23 +51,23 @@ class Request:
 
 
 def answer_events(
-    engine: Engine, request: Request, search_only: SearchOnlyReason | None = None
+    engine: Engine, asked: Question, search_only: SearchOnlyReason | None = None
 ) -> Iterator[Event]:
     """The events for one question. It always ends with `done` or `error`."""
     if search_only is not None:
-        yield from _search_only(engine, request, search_only)
+        yield from _search_only(engine, asked, search_only)
         return
-    deadline = request.started + engine.settings.api.request_timeout_s
+    deadline = asked.started + engine.settings.api.request_timeout_s
     try:
-        for event in engine.answer(request.question, request.found):
-            yield from _events(engine, request, event)
+        for event in engine.answer(asked.question, asked.found):
+            yield from _events(engine, asked, event)
             if not isinstance(event, Response) and time.perf_counter() > deadline:
                 yield ErrorEvent(code="timeout", message="The answer took too long. Try again.")
                 return
     except (openai.OpenAIError, LLMError) as error:
         logger.warning("LLM unavailable: %s", type(error).__name__)
-        if request.first_token_at is None:
-            yield from _search_only(engine, request, "llm_unavailable")
+        if asked.first_token_at is None:
+            yield from _search_only(engine, asked, "llm_unavailable")
         else:
             yield ErrorEvent(code="internal", message="The answer was interrupted. Try again.")
     except Exception:
@@ -75,58 +75,58 @@ def answer_events(
         yield ErrorEvent(code="internal", message="Something went wrong. Try again.")
 
 
-def _events(engine: Engine, request: Request, event: Sources | Token | Response) -> Iterator[Event]:
+def _events(engine: Engine, asked: Question, event: Sources | Token | Response) -> Iterator[Event]:
     if isinstance(event, Sources):
-        request.sources = engine.sources(event.chunks)
+        asked.sources = engine.sources(event.chunks)
         yield MetaEvent(
-            trace_id=request.trace_id,
+            trace_id=asked.trace_id,
             mode="answer",
             reason=None,
-            sources=request.sources,
-            degraded=request.found.degraded,
+            sources=asked.sources,
+            degraded=asked.found.degraded,
         )
     elif isinstance(event, Token):
-        if request.first_token_at is None:
-            request.first_token_at = time.perf_counter()
+        if asked.first_token_at is None:
+            asked.first_token_at = time.perf_counter()
         yield TokenEvent(text=event.text)
     else:
         sentences = sentence_checks(event.verification)
         if sentences:
             yield VerificationEvent(sentences=sentences)
-        yield _done(engine, request, event, sentences)
+        yield _done(engine, asked, event, sentences)
 
 
 def _done(
-    engine: Engine, request: Request, response: Response, sentences: list[SentenceOut]
+    engine: Engine, asked: Question, response: Response, sentences: list[SentenceOut]
 ) -> DoneEvent:
-    first = request.first_token_at
+    first = asked.first_token_at
     return DoneEvent(
-        trace_id=request.trace_id,
+        trace_id=asked.trace_id,
         mode="answer",
         reason=None,
         abstained=response.abstained,
         gate=response.gate,
         answer=None if response.abstained else response.text,
         sentences=[] if response.abstained else sentences,
-        sources=request.sources,
-        closest=_closest(engine, request) if response.abstained else [],
+        sources=asked.sources,
+        closest=_closest(engine, asked) if response.abstained else [],
         usage=usage(response),
-        latency_ms=request.elapsed_ms(),
-        ttft_ms=None if first is None else request.elapsed_ms(first),
+        latency_ms=asked.elapsed_ms(),
+        ttft_ms=None if first is None else asked.elapsed_ms(first),
     )
 
 
-def _search_only(engine: Engine, request: Request, reason: SearchOnlyReason) -> Iterator[Event]:
-    passages = engine.sources(request.found.chunks)
+def _search_only(engine: Engine, asked: Question, reason: SearchOnlyReason) -> Iterator[Event]:
+    passages = engine.sources(asked.found.chunks)
     yield MetaEvent(
-        trace_id=request.trace_id,
+        trace_id=asked.trace_id,
         mode="search_only",
         reason=reason,
         sources=passages,
-        degraded=request.found.degraded,
+        degraded=asked.found.degraded,
     )
     yield DoneEvent(
-        trace_id=request.trace_id,
+        trace_id=asked.trace_id,
         mode="search_only",
         reason=reason,
         abstained=False,
@@ -136,13 +136,13 @@ def _search_only(engine: Engine, request: Request, reason: SearchOnlyReason) -> 
         sources=passages,
         closest=passages[: engine.settings.api.closest_sections],
         usage=None,
-        latency_ms=request.elapsed_ms(),
+        latency_ms=asked.elapsed_ms(),
         ttft_ms=None,
     )
 
 
-def _closest(engine: Engine, request: Request) -> list[SourceOut]:
-    return engine.sources(request.found.chunks[: engine.settings.api.closest_sections])
+def _closest(engine: Engine, asked: Question) -> list[SourceOut]:
+    return engine.sources(asked.found.chunks[: engine.settings.api.closest_sections])
 
 
 def sentence_checks(verification: Verification | None) -> list[SentenceOut]:
