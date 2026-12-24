@@ -71,9 +71,14 @@ CREATE TABLE feedback (
   reason      TEXT,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE TABLE daily_usage (   -- the daily answer limit (§8.8); counts only
+  day      DATE PRIMARY KEY,  -- UTC
+  answers  INT NOT NULL CHECK (answers >= 0)
+);
 ```
 
-**Database roles (least privilege):** `verity_rag_app` (the API) can `SELECT` on `documents`/`chunks` and `INSERT` on `queries`/`feedback`. `verity_rag_ingest` (the `make ingest` CLI) can write `documents`/`chunks`. `verity_rag_eval` (CI) can only `SELECT` on `documents`/`chunks`. Migrations run as the owner role only. Use Alembic for migrations. Eval results are files in `evals/reports/`, not database rows.
+**Database roles (least privilege):** `verity_rag_app` (the API) can `SELECT` on `documents`/`chunks`, `INSERT` on `queries`/`feedback`, and add to `daily_usage`. `verity_rag_ingest` (the `make ingest` CLI) can write `documents`/`chunks`. `verity_rag_eval` (CI) can only `SELECT` on `documents`/`chunks`. Migrations run as the owner role only. Use Alembic for migrations. Eval results are files in `evals/reports/`, not database rows.
 
 ---
 

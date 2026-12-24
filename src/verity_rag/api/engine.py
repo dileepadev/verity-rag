@@ -15,11 +15,18 @@ from typing import Any
 import psycopg
 from psycopg_pool import ConnectionPool
 
-from verity_rag.api.schemas import Box, SourceOut
-from verity_rag.config import DEFAULT_CONFIG_PATH, Settings, load_settings
+from verity_rag.api.limits import take_answer
+from verity_rag.api.schemas import Box, SearchOnlyReason, SourceOut
+from verity_rag.config import DEFAULT_CONFIG_PATH, ApiConfig, Settings, load_settings
 from verity_rag.db.session import connection_pool
 from verity_rag.generation.generator import StreamingClient, source_label
-from verity_rag.generation.pipeline import Response, Sources, Token, stream_response
+from verity_rag.generation.pipeline import (
+    Response,
+    Sources,
+    Token,
+    confident,
+    stream_response,
+)
 from verity_rag.ingest.embed import Embedder
 from verity_rag.retrieval.dense import RetrievedChunk
 from verity_rag.retrieval.rerank import Reranker
@@ -27,6 +34,14 @@ from verity_rag.retrieval.rewrite import Rewriter
 from verity_rag.retrieval.search import retrieve
 
 logger = logging.getLogger(__name__)
+
+# What a deployment can set without a new image: environment variable → `api` field.
+ENV_OVERRIDES = {
+    "GENERATION_ENABLED": "generation_enabled",
+    "DAILY_REQUEST_LIMIT": "daily_request_limit",
+    "ALLOWED_ORIGINS": "allowed_origins",
+    "TRUSTED_PROXIES": "trusted_proxies",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,15 +95,38 @@ class Engine:
             connection, self.embedder, question, top_k, self.settings, reranker, rewriter
         )
 
+    def search_only(self, found: Found) -> SearchOnlyReason | None:
+        """Why this question gets no generated answer, if it doesn't. A question gate 1
+        declines makes no LLM call, so it doesn't count towards the daily limit."""
+        api = self.settings.api
+        if not api.generation_enabled:
+            return "generation_off"
+        gate = self._for(found).abstention
+        if gate.enabled and not confident(found.chunks, gate):
+            return None
+        return None if self.take_answer() else "daily_limit"
+
+    def take_answer(self) -> bool:
+        """Use one of today's answers; false when none are left."""
+        with self.pool.connection() as connection:
+            taken = take_answer(connection, self.settings.api.daily_request_limit)
+        if not taken:
+            logger.warning("Daily answer limit reached; serving passages only")
+        return taken
+
     def answer(self, question: str, found: Found) -> Iterator[Sources | Token | Response]:
-        """The streamed response. Gate 1 reads rerank scores, so it is off without them."""
-        settings = self.settings
-        if "rerank" in found.degraded:
-            gate = settings.abstention.model_copy(update={"enabled": False})
-            settings = settings.model_copy(update={"abstention": gate})
+        """The streamed response."""
         return stream_response(
-            self.client, settings, question, found.chunks, self.count_tokens, self.root
+            self.client, self._for(found), question, found.chunks, self.count_tokens, self.root
         )
+
+    def _for(self, found: Found) -> Settings:
+        """The settings for these chunks. Gate 1 reads rerank scores, so it is off
+        without them."""
+        if "rerank" not in found.degraded:
+            return self.settings
+        gate = self.settings.abstention.model_copy(update={"enabled": False})
+        return self.settings.model_copy(update={"abstention": gate})
 
     def sources(self, chunks: Sequence[RetrievedChunk]) -> list[SourceOut]:
         """The chunks as the API returns them, with their boxes and the document's URL."""
@@ -151,9 +189,15 @@ def serving_settings(root: Path = Path()) -> Settings:
             "max_retries": api.llm_max_retries,
         }
     )
-    switch = os.environ.get("GENERATION_ENABLED", "").strip().lower()
-    if switch:
-        api = api.model_copy(update={"generation_enabled": switch in {"1", "true", "yes", "on"}})
+    overrides = {
+        field: value
+        for name, field in ENV_OVERRIDES.items()
+        if (value := os.environ.get(name, "").strip())
+    }
+    if "allowed_origins" in overrides:
+        origins = [origin.strip() for origin in overrides.pop("allowed_origins").split(",")]
+        api = api.model_copy(update={"allowed_origins": origins})
+    api = ApiConfig.model_validate(api.model_dump() | overrides)
     return settings.model_copy(update={"llm": llm, "api": api})
 
 

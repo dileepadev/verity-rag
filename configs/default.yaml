@@ -114,6 +114,12 @@ api: # §8.8; make run
   llm_max_retries: 2 # live requests wait less than evals do
   closest_sections: 3 # passages shown with a refusal (§8.9)
   pool_size: 4
+  daily_request_limit: 30 # generated answers a day (§17.2); DAILY_REQUEST_LIMIT overrides it
+  rate_limit_ip: 10/minute
+  rate_limit_global: 60/minute
+  max_body_bytes: 8192 # a question has at most 1,000 characters
+  allowed_origins: [http://localhost:3000] # the web app; ALLOWED_ORIGINS, comma-separated
+  trusted_proxies: 0 # 1 on Cloud Run; TRUSTED_PROXIES overrides it
 
 evals:
   golden:

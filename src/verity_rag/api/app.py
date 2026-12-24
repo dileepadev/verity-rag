@@ -3,17 +3,23 @@
 import logging
 import time
 import uuid
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
 from importlib.metadata import version
-from typing import Annotated
+from typing import Annotated, Any
 
 import psycopg
 from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
+from slowapi.errors import RateLimitExceeded
 
 from verity_rag.api import answer, schemas
 from verity_rag.api.engine import Engine, load_engine, serving_settings
+from verity_rag.api.limits import BodyLimit, SecurityHeaders, make_limiter, too_many_requests
+from verity_rag.config import ApiConfig
+
+Endpoint = Callable[..., Any]
 
 logger = logging.getLogger(__name__)
 
@@ -30,10 +36,11 @@ EngineDep = Annotated[Engine, Depends(get_engine)]
 
 def create_app(engine: Engine | None = None) -> FastAPI:
     """The app. Tests pass an engine; otherwise it is loaded from the config at startup."""
+    settings = engine.settings if engine else serving_settings()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.engine = engine or load_engine(serving_settings())
+        app.state.engine = engine or load_engine(settings)
         yield
         app.state.engine.close()
 
@@ -44,11 +51,35 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.add_exception_handler(psycopg.Error, _database_unavailable)
-    app.post("/v1/ask", response_class=StreamingResponse, responses=ASK_RESPONSES)(ask)
-    app.post("/v1/search")(search)
+    limited = _add_protection(app, settings.api)
+    app.post("/v1/ask", response_class=StreamingResponse, responses=ASK_RESPONSES)(limited(ask))
+    app.post("/v1/search")(limited(search))
     app.get("/healthz")(healthz)
     app.get("/readyz")(readyz)
     return app
+
+
+def _add_protection(app: FastAPI, api: ApiConfig) -> Callable[[Endpoint], Endpoint]:
+    """CORS, body size, headers and rate limits; returns the decorator that applies the
+    rate limits, for everyone together and then per IP."""
+    app.add_middleware(BodyLimit, max_bytes=api.max_body_bytes)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=api.allowed_origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
+    app.add_middleware(SecurityHeaders)
+    limiter = make_limiter(api.trusted_proxies)
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, too_many_requests)
+
+    def limited(endpoint: Endpoint) -> Endpoint:
+        per_ip = limiter.limit(api.rate_limit_ip)(endpoint)
+        both: Endpoint = limiter.limit(api.rate_limit_global, key_func=lambda: "everyone")(per_ip)
+        return both
+
+    return limited
 
 
 ASK_RESPONSES: dict[int | str, dict[str, object]] = {
@@ -61,21 +92,23 @@ ASK_RESPONSES: dict[int | str, dict[str, object]] = {
 }
 
 
-def ask(body: schemas.AskRequest, engine: EngineDep) -> StreamingResponse:
+def ask(request: Request, body: schemas.AskRequest, engine: EngineDep) -> StreamingResponse:
     """Ask a question; the answer is streamed."""
     started = time.perf_counter()
-    off = not engine.settings.api.generation_enabled
-    found = engine.search(body.question, rewrite=not off)
-    request = answer.Request(new_trace_id(), body.question, found, started)
+    found = engine.search(body.question, rewrite=engine.settings.api.generation_enabled)
+    question = answer.Question(new_trace_id(), body.question, found, started)
+    search_only = engine.search_only(found)
 
     def stream() -> Iterator[str]:
-        for event in answer.answer_events(engine, request, "generation_off" if off else None):
+        for event in answer.answer_events(engine, question, search_only):
             yield schemas.sse(event)
 
     return StreamingResponse(stream(), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
-def search(body: schemas.SearchRequest, engine: EngineDep) -> schemas.SearchResponse:
+def search(
+    request: Request, body: schemas.SearchRequest, engine: EngineDep
+) -> schemas.SearchResponse:
     """The passages closest to a question, without an answer (no LLM call)."""
     found = engine.search(body.question, rewrite=False)
     return schemas.SearchResponse(
