@@ -130,7 +130,7 @@ To see how many answers a day the free plan allows, divide the generator's daily
 - **Retrieval metrics:** no LLM calls, so they're free and unlimited. Do most of your tuning here, because most RAG gains come from retrieval.
 - **Generation metrics:** about 6,000 tokens on the generator and 6,000 on the judge per question. A full run can take more than one day on the free limits, so the runner caches every call and resumes where it stopped ([§12.5](05-evaluation.md#125-ci-gating)).
 - **CI smoke run (20 questions):** about 120,000 tokens on the generator and 120,000 on the judge, which fits inside one day's free limits.
-- **Token limit per answer:** 1,024 output tokens for the generator, set from the E0 baseline, where the largest answer used 641 ([error analysis](../error-analysis.md#e0-decisions)).
+- **Token limit per answer:** 4,096 output tokens for the generator, reasoning included. The first limit, 1,024, was set from the E0 baseline ([error analysis](../error-analysis.md#e0-decisions)) and later cut answers off (#106). It is a safety limit, not a budget: Groq counts the tokens used, not the limit.
 
 ### 17.6 Guardrails that keep it at $0
 

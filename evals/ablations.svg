@@ -32,6 +32,7 @@
 <circle cx="439.7" cy="132.3" r="3" fill="#999" fill-opacity="0.6"/>
 <circle cx="244.0" cy="125.2" r="3" fill="#999" fill-opacity="0.6"/>
 <circle cx="326.3" cy="139.4" r="3" fill="#999" fill-opacity="0.6"/>
+<circle cx="333.9" cy="111.0" r="3" fill="#999" fill-opacity="0.6"/>
 <text x="335.7" y="104.0">E4</text>
 <text x="363.7" y="281.5">E6-20b-high</text>
 <text x="318.8" y="132.4">E6-20b-low</text>
@@ -39,4 +40,5 @@
 <text x="446.7" y="125.3">E7-top12</text>
 <text x="251.0" y="118.2">E7-top5</text>
 <text x="333.3" y="132.4">E8</text>
+<text x="340.9" y="104.0">serving</text>
 </svg>

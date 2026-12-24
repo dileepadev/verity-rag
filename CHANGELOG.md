@@ -27,6 +27,7 @@ Every release also includes an **Eval results** table measured on the test split
 - [docs/security.md](./docs/security.md): threat model, OWASP mapping with the code behind each control, known gaps and the application checklist; [docs/privacy.md](./docs/privacy.md): data inventory, retention, provider terms and deletion. CodeQL now covers TypeScript (refs #29)
 - Deployment: an API image without Docling or model weights, `infra/` for a Cloud Run service that sleeps when idle, and a deploy workflow that signs in without a key. Migration `0006` adds the roles `verity_rag_app` and `verity_rag_ingest` and deletes questions after 30 days (refs #28)
 - A security workflow: `pip-audit` on every locked package and a gitleaks scan of the whole history (refs #28)
+- The generator's output limit is 4,096 tokens instead of 1,024, which cut answers off in E6 and E8. Eval reports tag a cut-off answer as `cut-off`. The served pipeline scores 0.750 on the 20 smoke questions, against 0.650 for E8 (refs #106)
 
 ## [v0.5.0] - 2026-12-23
 
