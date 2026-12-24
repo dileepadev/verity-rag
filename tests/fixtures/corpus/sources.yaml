@@ -1,0 +1,21 @@
+# The fixture corpus: fictional documents, see build.py.
+- id: harbour-workers-leave-act
+  title: Harbour Workers (Leave) Act
+  publisher: Assembly of Meridia (fictional)
+  url: https://example.org/harbour-workers-leave-act.pdf
+  language: en
+  effective_date: 2023-07-01
+  license: Written for these tests
+- id: lamp-keepers-wages-order
+  title: Lamp Keepers (Wages) Order
+  publisher: Assembly of Meridia (fictional)
+  url: https://example.org/lamp-keepers-wages-order.pdf
+  language: en
+  effective_date: 2024-03-01
+  license: Written for these tests
+- id: ferry-crews-safety-circular
+  title: Ferry Crews (Safety) Circular
+  publisher: Assembly of Meridia (fictional)
+  url: https://example.org/ferry-crews-safety-circular.pdf
+  language: en
+  license: Written for these tests

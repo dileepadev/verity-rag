@@ -1,0 +1,172 @@
+{
+ "normalized_version": 2,
+ "source": {
+  "id": "lamp-keepers-wages-order",
+  "title": "Lamp Keepers (Wages) Order",
+  "publisher": "Assembly of Meridia (fictional)",
+  "url": "https://example.org/lamp-keepers-wages-order.pdf",
+  "language": "en",
+  "version_label": null,
+  "effective_date": "2024-03-01",
+  "supersedes": null,
+  "amends": [],
+  "license": "Written for these tests",
+  "sha256": null
+ },
+ "sha256": "48d8b6ebd01ee8a884e86f2421355b248d79681e9ad1555fa858e0e9e234d0ab",
+ "page_count": 2,
+ "pages": [
+  {
+   "page_no": 1,
+   "width": 595.2756,
+   "height": 841.8898,
+   "text_layer": true,
+   "characters": 294,
+   "image": "pages/lamp-keepers-wages-order/0001.webp"
+  },
+  {
+   "page_no": 2,
+   "width": 595.2756,
+   "height": 841.8898,
+   "text_layer": true,
+   "characters": 234,
+   "image": "pages/lamp-keepers-wages-order/0002.webp"
+  }
+ ],
+ "items": [
+  {
+   "type": "section_header",
+   "text": "LAMP KEEPERS (WAGES) ORDER OF MERIDIA",
+   "section_path": [
+    "LAMP KEEPERS (WAGES) ORDER OF MERIDIA"
+   ],
+   "provenance": [
+    {
+     "page_no": 1,
+     "bbox": [
+      93.63,
+      83.08,
+      501.65,
+      99.73
+     ]
+    }
+   ]
+  },
+  {
+   "type": "section_header",
+   "text": "PART I MINIMUM WAGES",
+   "section_path": [
+    "PART I MINIMUM WAGES"
+   ],
+   "provenance": [
+    {
+     "page_no": 1,
+     "bbox": [
+      78.0,
+      131.95,
+      247.55,
+      144.9
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_item",
+   "text": "1. The minimum wage of a lamp keeper is six hundred and forty crowns a month from the first day of March 2024.",
+   "section_path": [
+    "PART I MINIMUM WAGES"
+   ],
+   "provenance": [
+    {
+     "page_no": 1,
+     "bbox": [
+      78.0,
+      170.82,
+      510.39,
+      192.07
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_item",
+   "text": "2. Work beyond forty-two hours in a week is overtime. Overtime is paid at one and three quarter times the ordinary hourly rate.",
+   "section_path": [
+    "PART I MINIMUM WAGES"
+   ],
+   "provenance": [
+    {
+     "page_no": 1,
+     "bbox": [
+      78.0,
+      210.82,
+      500.95,
+      232.07
+     ]
+    }
+   ]
+  },
+  {
+   "type": "section_header",
+   "text": "PART II PAYMENT",
+   "section_path": [
+    "PART II PAYMENT"
+   ],
+   "provenance": [
+    {
+     "page_no": 2,
+     "bbox": [
+      78.0,
+      81.95,
+      200.12,
+      94.9
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_item",
+   "text": "3. Wages shall be paid within six days after the end of the month in which they were earned.",
+   "section_path": [
+    "PART II PAYMENT"
+   ],
+   "provenance": [
+    {
+     "page_no": 2,
+     "bbox": [
+      78.0,
+      120.82,
+      485.42,
+      130.07
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_item",
+   "text": "4. An employer may deduct from wages only the cost of lodging supplied to the lamp keeper, up to one tenth of the monthly wage.",
+   "section_path": [
+    "PART II PAYMENT"
+   ],
+   "provenance": [
+    {
+     "page_no": 2,
+     "bbox": [
+      78.0,
+      148.82,
+      512.66,
+      170.07
+     ]
+    }
+   ]
+  }
+ ],
+ "stats": {
+  "pages": 2,
+  "text_layer_pages": 2,
+  "ocr_pages": 0,
+  "tables": 0,
+  "characters": 528,
+  "seconds": 5.6
+ }
+}
