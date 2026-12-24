@@ -49,26 +49,28 @@ CREATE INDEX chunks_tsv_gin        ON chunks USING gin (tsv);
 CREATE INDEX chunks_document       ON chunks (document_id);
 
 CREATE TABLE queries (
-  id                 UUID PRIMARY KEY,
+  id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  trace_id           TEXT NOT NULL UNIQUE,    -- what a rating refers to
   question_redacted  TEXT NOT NULL,           -- PII-redacted
-  rewritten_query    TEXT,
-  answer             TEXT,
+  mode               TEXT NOT NULL CHECK (mode IN ('answer', 'search_only')),
+  reason             TEXT,                    -- why it was search-only
+  answer             TEXT,                    -- PII-redacted; NULL when declined
   abstained          BOOLEAN NOT NULL,
-  abstain_gate       SMALLINT,                -- 1, 2 or 3
+  abstain_gate       TEXT CHECK (abstain_gate IN ('retrieval', 'model', 'verifier')),
   model              TEXT NOT NULL,
   input_tokens       INT, output_tokens INT,
-  cost_usd           NUMERIC(10, 6),
-  latency_ms         INT, ttft_ms INT,
-  config_hash        TEXT NOT NULL,
-  trace_id           TEXT NOT NULL
+  latency_ms         INT NOT NULL, ttft_ms INT,
+  config_hash        TEXT NOT NULL
 );
+CREATE INDEX queries_created_at ON queries (created_at);
 
-CREATE TABLE feedback (
-  id          UUID PRIMARY KEY,
-  query_id    UUID NOT NULL REFERENCES queries(id) ON DELETE CASCADE,
+CREATE TABLE feedback (      -- one rating per answer; a new one replaces it
+  query_id    UUID PRIMARY KEY REFERENCES queries(id) ON DELETE CASCADE,
   rating      SMALLINT NOT NULL CHECK (rating IN (-1, 1)),
-  reason      TEXT,
+  reason      TEXT CHECK (reason IN ('wrong', 'missing_citation',
+                'should_have_answered', 'should_have_refused', 'other')),
+  comment     TEXT,           -- PII-redacted
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -91,6 +93,10 @@ CREATE TABLE daily_usage (   -- the daily answer limit (§8.8); counts only
 | `GET /v1/documents/{id}/pages/{n}` | Signed URL for a page image | Public (signed, short TTL) |
 | `POST /v1/feedback` | Rate an answer | Public, rate-limited |
 | `GET /healthz`, `GET /readyz` | Liveness, readiness (DB reachable) | Public |
+
+**`POST /v1/feedback`:** `{"trace_id": "…", "rating": "up" | "down", "reason": "wrong", "comment": "…"}`. The reason (one of the values in the `feedback` table) and the comment are optional. It answers `204`, or `404` when the answer isn't stored (anymore).
+
+**`GET /v1/documents/{id}/pages/{n}`:** `{"url": "…", "scale": 1.5, "page": 14, "page_count": 32}`. The link works for `api.pages.url_ttl_s` seconds. A passage's boxes are in PDF points; multiply them by `scale` for image pixels.
 
 There are no admin endpoints: ingestion runs from the command line (`make ingest`).
 
@@ -135,7 +141,7 @@ There are no admin endpoints: ingestion runs from the command line (`make ingest
 }
 ```
 
-When the answer is refused, `abstained` is true, `gate` names the gate, `answer` is null and `closest` holds the 3 best-ranked passages. In search-only mode, `reason` is `generation_off`, `daily_limit` or `llm_unavailable`. Boxes are in PDF points from the page's top left.
+When the answer is refused, `abstained` is true, `gate` names the gate, `answer` is null and `closest` holds the 3 best-ranked passages. In search-only mode, `reason` is `generation_off`, `daily_limit` or `llm_unavailable`. Boxes are in PDF points from the page's top left. Every answer is stored with its question, both redacted, under its `trace_id` ([§15.1](07-security-and-privacy.md#151-data-inventory)).
 
 FastAPI publishes OpenAPI docs automatically at `/docs`. Link them from the README.
 

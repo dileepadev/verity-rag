@@ -18,6 +18,7 @@ Every release also includes an **Eval results** table measured on the test split
 - Served pipeline config `serving`: `cross-encoder/ettin-reranker-32m-v1` on the top 20, 3.8 s a question at p95 instead of about 110 s, with gate 1 swept again for its scores ([ADR-012](./docs/adr/012-reranker-for-serving.md)). The gate and `make sweep` accept any score scale (fixes #112)
 - API ([src/verity_rag/api/](./src/verity_rag/api/), `make run`): `POST /v1/ask` streams the answer as server-sent events, with its sources, the check of each cited sentence and a final payload; `POST /v1/search` returns passages only; `/healthz` and `/readyz`. It serves the pipeline in `api.pipeline`, falls back to passages when generation is off or the LLM is unavailable, and to the fused order when the reranker fails (refs #25)
 - API protection: rate limits per IP and for everyone together, a daily limit on generated answers that falls back to search-only mode (`DAILY_REQUEST_LIMIT`, counted in the new `daily_usage` table, migration `0004`), a cap on request bodies, a CORS allowlist (`ALLOWED_ORIGINS`) and security headers (refs #25)
+- Feedback and page images: `POST /v1/feedback` rates an answer by its trace ID; every question and answer is stored after emails, phone numbers and NIC numbers are redacted (`queries` and `feedback` tables, migration `0005`); `GET /v1/documents/{id}/pages/{n}` returns a short-lived signed link to a page image in a private Supabase Storage bucket, filled by `make upload-pages` (refs #25)
 
 ## [v0.5.0] - 2026-12-23
 

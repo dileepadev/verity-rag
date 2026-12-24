@@ -13,11 +13,25 @@ from pathlib import Path
 from typing import Any
 
 import psycopg
-from psycopg_pool import ConnectionPool
+from psycopg_pool import ConnectionPool, PoolTimeout
 
 from verity_rag.api.limits import take_answer
-from verity_rag.api.schemas import Box, SearchOnlyReason, SourceOut
-from verity_rag.config import DEFAULT_CONFIG_PATH, ApiConfig, Settings, load_settings
+from verity_rag.api.records import page_count, save_feedback, save_query
+from verity_rag.api.schemas import (
+    Box,
+    DoneEvent,
+    FeedbackRequest,
+    PageOut,
+    SearchOnlyReason,
+    SourceOut,
+)
+from verity_rag.config import (
+    DEFAULT_CONFIG_PATH,
+    ApiConfig,
+    Settings,
+    config_hash,
+    load_settings,
+)
 from verity_rag.db.session import connection_pool
 from verity_rag.generation.generator import StreamingClient, source_label
 from verity_rag.generation.pipeline import (
@@ -28,6 +42,7 @@ from verity_rag.generation.pipeline import (
     stream_response,
 )
 from verity_rag.ingest.embed import Embedder
+from verity_rag.pages import PageStore, page_store
 from verity_rag.retrieval.dense import RetrievedChunk
 from verity_rag.retrieval.rerank import Reranker
 from verity_rag.retrieval.rewrite import Rewriter
@@ -42,6 +57,7 @@ ENV_OVERRIDES = {
     "ALLOWED_ORIGINS": "allowed_origins",
     "TRUSTED_PROXIES": "trusted_proxies",
 }
+PAGE_STORE_ENV = "PAGE_STORE"
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +79,7 @@ class Engine:
     count_tokens: Callable[[str], int]
     reranker: Reranker | None = None
     rewriter: Rewriter | None = None
+    pages: PageStore | None = None
     root: Path = Path()
     _models: threading.Lock = field(default_factory=threading.Lock)
 
@@ -143,6 +160,34 @@ class Engine:
         details: dict[str, tuple[Any, str | None]] = {row[0]: (row[1], row[2]) for row in rows}
         return [_source(position, chunk, details) for position, chunk in enumerate(chunks, start=1)]
 
+    def record(self, question: str, done: DoneEvent) -> None:
+        """Store the redacted question and answer. A failure is only logged: the person
+        still gets the answer."""
+        role = self.settings.llm.roles[self.settings.generation.role]
+        try:
+            with self.pool.connection() as connection:
+                save_query(connection, question, done, role.model, config_hash(self.settings))
+        except (psycopg.Error, PoolTimeout) as error:
+            logger.error("Query not stored: %s", type(error).__name__)
+
+    def feedback(self, feedback: FeedbackRequest) -> bool:
+        """Store a rating; false when the answer isn't known."""
+        with self.pool.connection() as connection:
+            return save_feedback(connection, feedback)
+
+    def page(self, document_id: str, page: int, base_url: str) -> PageOut | None:
+        """A link to a page image; None when the document has no such page."""
+        with self.pool.connection() as connection:
+            pages = page_count(connection, document_id)
+        if self.pages is None or pages is None or not 1 <= page <= pages:
+            return None
+        url = self.pages.link(document_id, page, base_url)
+        if url is None:
+            return None
+        return PageOut(
+            url=url, scale=self.settings.ingest.page_images.scale, page=page, page_count=pages
+        )
+
     def ready(self) -> bool:
         """Whether the database answers."""
         try:
@@ -154,6 +199,8 @@ class Engine:
 
     def close(self) -> None:
         self.pool.close()
+        if self.pages is not None:
+            self.pages.close()
 
 
 def _source(
@@ -189,7 +236,7 @@ def serving_settings(root: Path = Path()) -> Settings:
             "max_retries": api.llm_max_retries,
         }
     )
-    overrides = {
+    overrides: dict[str, Any] = {
         field: value
         for name, field in ENV_OVERRIDES.items()
         if (value := os.environ.get(name, "").strip())
@@ -197,6 +244,8 @@ def serving_settings(root: Path = Path()) -> Settings:
     if "allowed_origins" in overrides:
         origins = [origin.strip() for origin in overrides.pop("allowed_origins").split(",")]
         api = api.model_copy(update={"allowed_origins": origins})
+    if kind := os.environ.get(PAGE_STORE_ENV, "").strip():
+        overrides["pages"] = api.pages.model_dump() | {"kind": kind}
     api = ApiConfig.model_validate(api.model_dump() | overrides)
     return settings.model_copy(update={"llm": llm, "api": api})
 
@@ -218,5 +267,10 @@ def load_engine(settings: Settings, root: Path = Path()) -> Engine:
         count_tokens=lambda text: len(embedder.encode(text)),
         reranker=CrossEncoderReranker(settings.rerank) if settings.rerank.enabled else None,
         rewriter=Rewriter(client, settings.rewrite, root) if settings.rewrite.enabled else None,
+        pages=page_store(
+            settings.api.pages,
+            root / settings.ingest.data_dir / "pages",
+            settings.ingest.page_images.format,
+        ),
         root=root,
     )

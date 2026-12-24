@@ -7,7 +7,7 @@ from typing import Any
 from openai.types.chat import ChatCompletionMessageParam
 
 from verity_rag.api.engine import Engine, Found, _source
-from verity_rag.api.schemas import SourceOut
+from verity_rag.api.schemas import DoneEvent, FeedbackRequest, PageOut, SourceOut
 from verity_rag.config import DEFAULT_CONFIG_PATH, Settings, load_settings, merge
 from verity_rag.llm import Completion, Usage
 from verity_rag.retrieval.dense import RetrievedChunk
@@ -61,6 +61,8 @@ class FakeEngine(Engine):
     found: Found
     is_ready: bool
     answers_left: int
+    recorded: list[tuple[str, DoneEvent]]
+    rated: list[FeedbackRequest]
 
     def search(self, question: str, *, rewrite: bool = True) -> Found:
         return self.found
@@ -73,6 +75,18 @@ class FakeEngine(Engine):
     def take_answer(self) -> bool:
         self.answers_left -= 1
         return self.answers_left >= 0
+
+    def record(self, question: str, done: DoneEvent) -> None:
+        self.recorded.append((question, done))
+
+    def feedback(self, feedback: FeedbackRequest) -> bool:
+        self.rated.append(feedback)
+        return feedback.trace_id in {done.trace_id for _, done in self.recorded}
+
+    def page(self, document_id: str, page: int, base_url: str) -> PageOut | None:
+        if (document_id, page) != ("leave-act", 1):
+            return None
+        return PageOut(url=f"{base_url}page-images/leave-act/1", scale=1.5, page=1, page_count=1)
 
     def ready(self) -> bool:
         return self.is_ready
@@ -100,4 +114,6 @@ def engine(*replies: str | Exception, **sections: dict[str, object]) -> FakeEngi
     built.found = Found([chunk(1), chunk(4), chunk(7), chunk(9)])
     built.is_ready = True
     built.answers_left = 100
+    built.recorded = []
+    built.rated = []
     return built

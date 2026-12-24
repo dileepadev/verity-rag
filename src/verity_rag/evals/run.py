@@ -21,7 +21,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from verity_rag.config import Settings
+from verity_rag.config import Settings, config_hash
 from verity_rag.evals.golden import GoldenRecord
 from verity_rag.evals.judge import CompletionClient, Judgement, judge_abstention, judge_answer
 from verity_rag.evals.metrics import Verdict, evidence_hits
@@ -168,14 +168,14 @@ def build_meta(
     used += [settings.rewrite.prompt] if settings.rewrite.enabled else []
     used += [settings.verification.prompt] if settings.verification.enabled else []
     prompts = {str(path): sha256_file(root / path) for path in used}
-    config_hash = hashlib.sha256(settings.model_dump_json().encode()).hexdigest()
+    settings_hash = config_hash(settings)
     dataset_hash = sha256_file(dataset)
     sha, dirty = git
     inputs = "|".join(
         [
             sha,
             str(dirty),
-            config_hash,
+            settings_hash,
             *sorted(prompts.values()),
             dataset_hash,
             *sorted(smoke_ids),
@@ -197,7 +197,7 @@ def build_meta(
         git_sha=sha,
         git_dirty=dirty,
         inputs_hash=inputs_hash,
-        config_hash=config_hash,
+        config_hash=settings_hash,
         prompt_hashes=prompts,
         dataset_path=str(dataset.relative_to(root) if dataset.is_relative_to(root) else dataset),
         dataset_version=records[0].dataset_version if records else "",

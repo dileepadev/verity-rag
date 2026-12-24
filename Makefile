@@ -1,4 +1,4 @@
-.PHONY: setup up down migrate lint test test-integration ingest ask check-golden golden-template page search find eval report ablations smoke calibration-sheet calibrate sweep baseline run
+.PHONY: setup up down migrate lint test test-integration ingest ask check-golden golden-template page search find eval report ablations smoke calibration-sheet calibrate sweep baseline run upload-pages
 
 setup: ## Install dependencies and the git hooks
 	uv sync
@@ -24,6 +24,9 @@ test-integration: ## Run the integration tests against Postgres (make up first; 
 
 ingest: ## Fetch, parse and index the corpus, then print the ingestion report (E=E0 for an experiment)
 	uv run python -m verity_rag.ingest $(if $(E),--experiment $(E))
+
+upload-pages: ## Copy the page images to Supabase Storage (needs SUPABASE_URL, SUPABASE_SECRET_KEY)
+	uv run python -m verity_rag.upload_pages
 
 ask: ## Answer a question from the index: make ask Q="..." (E=E0 for an experiment)
 	@uv run python -m verity_rag.ask $(if $(E),--experiment $(E)) "$(Q)"

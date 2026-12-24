@@ -120,6 +120,11 @@ api: # §8.8; make run
   max_body_bytes: 8192 # a question has at most 1,000 characters
   allowed_origins: [http://localhost:3000] # the web app; ALLOWED_ORIGINS, comma-separated
   trusted_proxies: 0 # 1 on Cloud Run; TRUSTED_PROXIES overrides it
+  pages: # page images for the citation viewer (§8.9)
+    kind: local # data/pages, for development; supabase: signed links; PAGE_STORE overrides it
+    bucket: page-images # private; make upload-pages
+    url_ttl_s: 600
+    timeout_s: 10
 
 evals:
   golden:

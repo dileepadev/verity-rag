@@ -46,7 +46,7 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
 | Data | Personal? | Stored where | Retention |
 | --- | --- | --- | --- |
 | Corpus documents | No (public) | Object storage + DB | Until removed from `sources.yaml` |
-| User questions | Possibly (people describe their situation) | DB (redacted), traces (redacted) | 30 days raw traces; metrics aggregated |
+| User questions and their answers | Possibly (people describe their situation) | DB (redacted), traces (redacted) | 30 days raw traces; metrics aggregated |
 | Feedback | Possibly | DB | 30 days, then anonymized aggregate |
 | IP addresses | Yes | Rate limiter memory only | Not persisted |
 
