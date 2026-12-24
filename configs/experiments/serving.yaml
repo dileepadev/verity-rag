@@ -1,0 +1,52 @@
+# The served pipeline: E8 with gate 1, and a reranker small enough for the API's time
+# limit (ADR-012, #112). Merged over default.yaml.
+description: Served pipeline (E8 + gate 1, small reranker on the top 20)
+chunking:
+  strategy: structure
+  max_tokens: 512
+  overlap_tokens: 64
+  min_tokens: 300
+  contextual_headers: true
+  layout_cleanup: false
+  chunker_version: structure-512-v1 # stored as structure-512-v1+ctx
+
+embedding:
+  model: BAAI/bge-m3
+  dimensions: 1024
+  batch_size: 16
+  device: cpu
+
+retrieval:
+  mode: hybrid
+  candidates: 50
+  rrf_k: 60
+  dense_top_k: 8
+
+rerank:
+  enabled: true
+  model: cross-encoder/ettin-reranker-32m-v1
+  depth: 20
+  batch_size: 1 # no padding, which costs time on CPU
+  max_length: 1024
+  device: cpu
+
+context:
+  assemble: true
+  budget_tokens: 6000
+
+abstention:
+  enabled: true
+  top_score_min: 7.6 # τ₁, on this reranker's own scale
+  passage_score_min: 1.0 # τ₂: the sweep found no value that helps
+  min_passages: 2
+
+generation:
+  role: generator
+  prompt: src/verity_rag/generation/prompts/answer_v2.md
+  no_answer: NO_ANSWER
+
+verification:
+  enabled: true
+  role: small
+  prompt: src/verity_rag/verification/prompts/verify_v1.md
+  max_unsupported: 0.3

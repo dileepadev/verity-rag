@@ -1,16 +1,17 @@
 """The gate 1 threshold sweep (docs/design.md §8.7, ablation E8).
 
 From one dev run with the reranker on and gate 1 off, every (τ₁, τ₂) pair on a
-grid is replayed without new LLM calls: a question is declined if gate 1 would
-decline it (its best rerank score among the chunks sent is below τ₁, or fewer than
-`min_passages` reach τ₂) or if the run declined it (gates 2 and 3). A retrieval-only
-run has no answers, so gate 1 is replayed alone over every question: the false
-refusals it adds. The abstention precision, recall and false-refusal rate of each
-pair give the PR curve. The
-maintainer chooses the operating point; the candidates listed are the pairs that
-keep false refusals within the limit, best F1 first.
+grid over the reranker's score range is replayed without new LLM calls: a question
+is declined if gate 1 would decline it (its best rerank score among the chunks sent
+is below τ₁, or fewer than `min_passages` reach τ₂) or if the run declined it (gates
+2 and 3). A retrieval-only run has no answers, so gate 1 is replayed alone over every
+question: the false refusals it adds. The abstention precision, recall and
+false-refusal rate of each pair give the PR curve. The maintainer chooses the
+operating point; the candidates listed are the pairs that keep false refusals within
+the limit, best F1 first.
 """
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -36,10 +37,18 @@ class Point:
     declined: int
 
 
-def grid(step: float) -> list[float]:
-    """0, step, 2 step, ... below 1."""
+def score_range(results: Sequence[QuestionResult], top_k: int) -> tuple[float, float]:
+    """0 to 1, or the lowest and highest rerank score when a model scores outside that."""
+    scores = [score for result in results for score in _scores(result, top_k)]
+    if all(0 <= score <= 1 for score in scores):
+        return 0.0, 1.0
+    return math.floor(min(scores)), math.ceil(max(scores))
+
+
+def grid(step: float, low: float = 0.0, high: float = 1.0) -> list[float]:
+    """From `low`, in equal steps of `step` times the range, to below `high`."""
     count = round(1 / step)
-    return [round(index * step, 6) for index in range(count)]
+    return [round(low + index * step * (high - low), 6) for index in range(count)]
 
 
 def sweep(
@@ -114,7 +123,7 @@ def render_sweep(
         else "Gates 2 and 3 are as the run had them."
     )
     best = candidates(points, max_false_refusal)
-    off = next(p for p in points if p.top_score_min == 0 and p.passage_score_min == 0)
+    off = points[0]  # the lowest thresholds, which every question passes
     lines = [
         "# Gate 1 threshold sweep (E8)",
         "",

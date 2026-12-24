@@ -41,7 +41,7 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
 | Query rewrite | 200–500 ms | Small model; skip for short queries |
 | Query embedding | 50–200 ms | Local model on CPU |
 | Dense + keyword search | 30–80 ms | In parallel; HNSW + GIN |
-| Rerank (local, on CPU) | 0.5–2 s | Measure it; lower the depth if it's too slow |
+| Rerank (local, on CPU) | 0.5–2 s | Not met: about 3.5 s, searches included, on 2 laptop threads ([ADR-012](../adr/012-reranker-for-serving.md)) |
 | Generation TTFT | 0.5–1.5 s | Streaming; the reasoning effort set in config adds time before the first token |
 | Generation complete | 1–4 s | Depends on model and answer length |
 | Verification | 0.3–0.8 s | Small model; batched sentences; runs after streaming |
@@ -99,7 +99,7 @@ Free limits change. Check each pricing page before you rely on a number, and kee
 | Judge | `qwen/qwen3.8-27b` (fallback `openai/gpt-oss-120b`, [ADR-011](../adr/011-judge-and-small-task-models.md)) | Evals only; a different model family from the generator |
 | Small tasks: query rewrite, verifier | `openai/gpt-oss-20b` | Every answer |
 | Embeddings | `BAAI/bge-m3` (1,024 dimensions, multilingual), local | Ingestion and every query |
-| Reranker | `BAAI/bge-reranker-v2-m3`, local | Every query |
+| Reranker | `cross-encoder/ettin-reranker-32m-v1`, local ([ADR-012](../adr/012-reranker-for-serving.md)); `BAAI/bge-reranker-v2-m3` in the experiments | Every query |
 
 Groq sets its free limits **per model**, so giving each role its own model also gives each role its own daily limit. These are starting choices: E6 compares generators, and the IDs live in `configs/`.
 

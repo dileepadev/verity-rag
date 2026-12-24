@@ -411,7 +411,7 @@ def _sweep(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     from verity_rag.evals.charts import scatter_svg
     from verity_rag.evals.report import report_name
     from verity_rag.evals.run import load_meta, load_results
-    from verity_rag.evals.sweep import candidates, grid, render_sweep, sweep
+    from verity_rag.evals.sweep import candidates, grid, render_sweep, score_range, sweep
 
     config, run_config = settings.evals.sweep, settings.evals.run
     run_dir = Path(args.run_dir) if args.run_dir else _latest_run(root / run_config.out_dir, "dev")
@@ -423,7 +423,7 @@ def _sweep(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     try:
         points = sweep(
             results,
-            grid(config.step),
+            grid(config.step, *score_range(results, meta.generator_top_k)),
             settings.abstention.min_passages,
             meta.generator_top_k,
         )
