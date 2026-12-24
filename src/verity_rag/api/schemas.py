@@ -13,6 +13,10 @@ Question = Annotated[
 Verified = Literal["supported", "partial", "unsupported", "unchecked"]
 SearchOnlyReason = Literal["generation_off", "daily_limit", "llm_unavailable"]
 
+FeedbackReason = Literal[
+    "wrong", "missing_citation", "should_have_answered", "should_have_refused", "other"
+]
+
 
 class _Body(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -56,6 +60,24 @@ class SearchResponse(_Body):
     trace_id: str
     passages: list[SourceOut]
     degraded: list[str]
+
+
+class FeedbackRequest(_Body):
+    """A rating of one answer; sending another replaces it."""
+
+    trace_id: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")]
+    rating: Literal["up", "down"]
+    reason: FeedbackReason | None = None
+    comment: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
+
+
+class PageOut(_Body):
+    """A page image. A passage's box is in PDF points: multiply by `scale` for pixels."""
+
+    url: str  # stops working after a few minutes
+    scale: float
+    page: int
+    page_count: int
 
 
 class MetaEvent(_Body):

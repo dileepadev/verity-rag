@@ -9,17 +9,21 @@ from importlib.metadata import version
 from typing import Annotated, Any
 
 import psycopg
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Path as PathParam
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 
 from verity_rag.api import answer, schemas
 from verity_rag.api.engine import Engine, load_engine, serving_settings
 from verity_rag.api.limits import BodyLimit, SecurityHeaders, make_limiter, too_many_requests
 from verity_rag.config import ApiConfig
+from verity_rag.pages import LOCAL_ROUTE, PageStoreError
 
 Endpoint = Callable[..., Any]
+DOCUMENT_ID = r"^[a-z0-9]+(-[a-z0-9]+)*$"  # as in corpus/sources.yaml
 
 logger = logging.getLogger(__name__)
 
@@ -51,9 +55,15 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.add_exception_handler(psycopg.Error, _database_unavailable)
+    app.add_exception_handler(PageStoreError, _pages_unavailable)
     limited = _add_protection(app, settings.api)
     app.post("/v1/ask", response_class=StreamingResponse, responses=ASK_RESPONSES)(limited(ask))
     app.post("/v1/search")(limited(search))
+    app.post("/v1/feedback", status_code=204)(limited(feedback))
+    app.get("/v1/documents/{document_id}/pages/{page}")(limited(document_page))
+    if settings.api.pages.kind == "local":
+        folder = settings.ingest.data_dir / "pages"
+        app.mount(LOCAL_ROUTE, StaticFiles(directory=folder, check_dir=False))
     app.get("/healthz")(healthz)
     app.get("/readyz")(readyz)
     return app
@@ -101,6 +111,8 @@ def ask(request: Request, body: schemas.AskRequest, engine: EngineDep) -> Stream
 
     def stream() -> Iterator[str]:
         for event in answer.answer_events(engine, question, search_only):
+            if isinstance(event, schemas.DoneEvent):
+                engine.record(body.question, event)  # first, so its rating finds it
             yield schemas.sse(event)
 
     return StreamingResponse(stream(), media_type="text/event-stream", headers=SSE_HEADERS)
@@ -114,6 +126,25 @@ def search(
     return schemas.SearchResponse(
         trace_id=new_trace_id(), passages=engine.sources(found.chunks), degraded=found.degraded
     )
+
+
+def feedback(request: Request, body: schemas.FeedbackRequest, engine: EngineDep) -> None:
+    """Rate an answer by its trace ID."""
+    if not engine.feedback(body):
+        raise HTTPException(404, "There is no such answer. Ratings close after 30 days.")
+
+
+def document_page(
+    request: Request,
+    document_id: Annotated[str, PathParam(pattern=DOCUMENT_ID, max_length=100)],
+    page: Annotated[int, PathParam(ge=1)],
+    engine: EngineDep,
+) -> schemas.PageOut:
+    """A short-lived link to a page image."""
+    found = engine.page(document_id, page, str(request.base_url))
+    if found is None:
+        raise HTTPException(404, "There is no image of this page.")
+    return found
 
 
 def healthz() -> dict[str, str]:
@@ -137,4 +168,11 @@ async def _database_unavailable(_: Request, error: Exception) -> JSONResponse:
     return JSONResponse(
         {"detail": "The document index is unavailable. Try again in a few minutes."},
         status_code=503,
+    )
+
+
+async def _pages_unavailable(_: Request, error: Exception) -> JSONResponse:
+    logger.error("Page images: %s", error)
+    return JSONResponse(
+        {"detail": "Page images are unavailable. Try again in a few minutes."}, status_code=503
     )

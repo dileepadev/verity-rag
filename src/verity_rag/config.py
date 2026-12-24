@@ -1,5 +1,6 @@
 """Typed, read-only settings loaded from `configs/` (12-factor: no values in code)."""
 
+import hashlib
 from pathlib import Path
 from typing import Any, Literal, Self
 
@@ -178,6 +179,15 @@ class GenerationConfig(_Settings):
     no_answer: str = Field(min_length=1)  # the exact reply that means "abstained"
 
 
+class PageStoreConfig(_Settings):
+    """Where the citation viewer's page images are (docs/design.md §8.9)."""
+
+    kind: Literal["local", "supabase"] = "local"
+    bucket: str = Field(min_length=1)
+    url_ttl_s: int = Field(gt=0)  # how long a signed link works
+    timeout_s: float = Field(gt=0)
+
+
 class ApiConfig(_Settings):
     """The HTTP API (docs/design.md §8.8). A deployment sets some of these with
     environment variables, see `api.engine.ENV_OVERRIDES`."""
@@ -194,6 +204,7 @@ class ApiConfig(_Settings):
     max_body_bytes: int = Field(gt=0)
     allowed_origins: list[str]  # CORS: the web app's origins
     trusted_proxies: int = Field(default=0, ge=0)  # that append to X-Forwarded-For
+    pages: PageStoreConfig
 
 
 class GoldenConfig(_Settings):
@@ -319,6 +330,11 @@ def load_settings(path: Path = DEFAULT_CONFIG_PATH, experiment: Path | None = No
     if experiment is not None:
         data = merge(data, _read_yaml(experiment))
     return Settings.model_validate(data)
+
+
+def config_hash(settings: Settings) -> str:
+    """Identifies the exact settings an answer or an eval run was made with."""
+    return hashlib.sha256(settings.model_dump_json().encode()).hexdigest()
 
 
 def experiment_path(name: str, root: Path = Path()) -> Path:
