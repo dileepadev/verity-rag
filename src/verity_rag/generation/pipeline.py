@@ -10,16 +10,27 @@
 
 Each gate is switched on in the config. Between gates 1 and 2, the chunks become
 sources: as retrieved, or assembled (`context.assemble`, §8.5 step 7).
+
+`respond` returns the finished response (evals, `make ask`); `stream_response` is the
+same pipeline as events (the API). Gate 3 runs after streaming, so a streamed answer
+can still be replaced: the last event, the `Response`, is what counts.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
 from verity_rag.config import AbstentionConfig, Settings
 from verity_rag.generation.context import assemble
-from verity_rag.generation.generator import Answer, CompletionClient, format_sources, generate
+from verity_rag.generation.generator import (
+    Answer,
+    CompletionClient,
+    StreamingClient,
+    format_sources,
+    generate,
+    stream,
+)
 from verity_rag.retrieval.dense import RetrievedChunk
 from verity_rag.verification.verifier import Verification, verify
 
@@ -48,13 +59,72 @@ def respond(
     root: Path = Path(),
 ) -> Response:
     """Answer from the top `retrieval.dense_top_k` chunks, or decline at a gate."""
+    sources = _sources(settings, chunks, count_tokens)
+    if isinstance(sources, Response):
+        return sources
+    dates = settings.context.assemble
+    answer = generate(client, settings.generation, question, sources, root, dates)
+    return _checked(client, settings, question, sources, answer, root)
+
+
+@dataclass(frozen=True, slots=True)
+class Sources:
+    """The first event of a streamed response: what the answer will be written from."""
+
+    chunks: list[RetrievedChunk]  # labelled S1, S2, ... in this order
+
+
+@dataclass(frozen=True, slots=True)
+class Token:
+    """A piece of the answer's text."""
+
+    text: str
+
+
+def stream_response(
+    client: StreamingClient,
+    settings: Settings,
+    question: str,
+    chunks: Sequence[RetrievedChunk],
+    count_tokens: Callable[[str], int],
+    root: Path = Path(),
+) -> Iterator[Sources | Token | Response]:
+    """`respond` as events: the sources, the answer's text, then the response."""
+    sources = _sources(settings, chunks, count_tokens)
+    if isinstance(sources, Response):
+        yield Sources(sources.sources)
+        yield sources
+        return
+    yield Sources(sources)
+    dates = settings.context.assemble
+    for piece in stream(client, settings.generation, question, sources, root, dates):
+        if isinstance(piece, Answer):
+            yield _checked(client, settings, question, sources, piece, root)
+        else:
+            yield Token(piece)
+
+
+def _sources(
+    settings: Settings, chunks: Sequence[RetrievedChunk], count_tokens: Callable[[str], int]
+) -> list[RetrievedChunk] | Response:
+    """The generator's sources, or gate 1's refusal."""
     top = list(chunks[: settings.retrieval.dense_top_k])
-    marker = settings.generation.no_answer
     if settings.abstention.enabled and not confident(top, settings.abstention):
-        return Response(marker, top, True, "retrieval", None, None)
-    context = settings.context
-    sources = assemble(top, context.budget_tokens, count_tokens) if context.assemble else top
-    answer = generate(client, settings.generation, question, sources, root, context.assemble)
+        return Response(settings.generation.no_answer, top, True, "retrieval", None, None)
+    if settings.context.assemble:
+        return assemble(top, settings.context.budget_tokens, count_tokens)
+    return top
+
+
+def _checked(
+    client: CompletionClient,
+    settings: Settings,
+    question: str,
+    sources: list[RetrievedChunk],
+    answer: Answer,
+    root: Path,
+) -> Response:
+    """Gates 2 and 3 on the generator's reply."""
     if answer.abstained:
         return Response(answer.text, sources, True, "model", answer, None)
     if not settings.verification.enabled:
@@ -64,10 +134,11 @@ def respond(
         settings.verification,
         question,
         answer.text,
-        format_sources(sources, context.assemble),
+        format_sources(sources, settings.context.assemble),
         root,
     )
     if checked.unsupported_share > settings.verification.max_unsupported:
+        marker = settings.generation.no_answer
         return Response(marker, sources, True, "verifier", answer, checked, draft=answer.text)
     return Response(answer.text, sources, False, None, answer, checked)
 

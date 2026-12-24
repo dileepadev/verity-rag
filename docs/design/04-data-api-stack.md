@@ -95,27 +95,42 @@ There are no admin endpoints: ingestion runs from the command line (`make ingest
 { "question": "How many days of annual leave do I get after one year?" }
 ```
 
-**SSE events:** `meta` (trace_id, sources list), `token` (text delta), `verification` (per-sentence status), `done` (final payload), `error`.
+**SSE events:**
+
+| Event | Data |
+| --- | --- |
+| `meta` | `trace_id`, `mode` (`answer` or `search_only`), the sources, and `degraded`: stages that were skipped, such as `rerank`. A second `meta` replaces the first when the LLM fails before writing anything and the request falls back to search-only mode. |
+| `token` | A piece of the answer's text |
+| `verification` | Each cited sentence with its status: `supported`, `partial`, `unsupported` or `unchecked` |
+| `done` | The final payload. It overrides the streamed text: gate 3 runs after streaming, so a refused answer has to be withdrawn ([§8.7](03-components.md#87-verification-and-abstention-three-gates)). |
+| `error` | `code` (`timeout` or `internal`) and a message to show |
 
 **Final payload (`done`):**
 
 ```json
 {
-  "trace_id": "4bf92f3577b34da6",
+  "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "mode": "answer",
+  "reason": null,
   "abstained": false,
+  "gate": null,
   "answer": "You are entitled to ... [S1]. If you work part-time ... [S2].",
   "sentences": [
     {"text": "You are entitled to ...", "citations": ["S1"], "verified": "supported"},
     {"text": "If you work part-time ...", "citations": ["S2"], "verified": "supported"}
   ],
   "sources": [
-    {"id": "S1", "chunk_id": "…", "document": "Employment Act 2019", "section": "Part III > Section 12",
-     "page_start": 14, "page_end": 14, "effective_date": "2024-07-01"}
+    {"id": "S1", "chunk_id": "…", "document_id": "employment-act", "document": "Employment Act 2019",
+     "section": "Part III > Section 12", "page_start": 14, "page_end": 14, "effective_date": "2024-07-01",
+     "url": "https://…", "text": "…", "boxes": [{"page": 14, "x0": 57.6, "y0": 105.3, "x1": 123.6, "y1": 121.5}]}
   ],
-  "usage": {"input_tokens": 5120, "output_tokens": 410, "cost_usd": 0.0142},
+  "closest": [],
+  "usage": {"input_tokens": 5120, "output_tokens": 410},
   "latency_ms": 4310, "ttft_ms": 1180
 }
 ```
+
+When the answer is refused, `abstained` is true, `gate` names the gate, `answer` is null and `closest` holds the 3 best-ranked passages. In search-only mode, `reason` is `generation_off`, `daily_limit` or `llm_unavailable`. Boxes are in PDF points from the page's top left.
 
 FastAPI publishes OpenAPI docs automatically at `/docs`. Link them from the README.
 

@@ -178,6 +178,18 @@ class GenerationConfig(_Settings):
     no_answer: str = Field(min_length=1)  # the exact reply that means "abstained"
 
 
+class ApiConfig(_Settings):
+    """The HTTP API (docs/design.md §8.8). Its on/off switch and limit can be set per
+    deployment with environment variables, see `serving_settings`."""
+
+    pipeline: Path  # the experiment file merged over the defaults: the pipeline that is served
+    generation_enabled: bool = True  # false: search-only mode
+    request_timeout_s: float = Field(gt=0)
+    llm_max_retries: int = Field(ge=0)
+    closest_sections: int = Field(gt=0)  # passages shown with a refusal
+    pool_size: int = Field(gt=0)  # database connections
+
+
 class GoldenConfig(_Settings):
     """The golden dataset and the rules it is checked against (docs/design.md §12.1)."""
 
@@ -275,6 +287,7 @@ class Settings(_Settings):
     abstention: AbstentionConfig
     generation: GenerationConfig
     verification: VerificationConfig
+    api: ApiConfig
     evals: EvalsConfig
 
     @model_validator(mode="after")

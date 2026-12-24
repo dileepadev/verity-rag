@@ -68,5 +68,5 @@ sweep: ## Replay gate 1 thresholds on the latest dev run (RUN=evals/out/[run-id]
 baseline: ## Save the latest smoke run's metrics as evals/baseline.json (commit it with the change)
 	cp evals/out/smoke/smoke.json evals/baseline.json
 
-run:
-	@echo "make run: not implemented yet (see #25)" && exit 1
+run: ## Serve the API on http://localhost:8000 (docs at /docs; needs the index and GROQ_API_KEY)
+	uv run python -m verity_rag.api

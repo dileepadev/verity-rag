@@ -4,7 +4,7 @@ The prompt is a versioned file in `prompts/` (prompts as code). The gates around
 it are in `pipeline.py` (§8.7).
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -20,6 +20,14 @@ class CompletionClient(Protocol):
     """The part of `LLMClient` the generator uses."""
 
     def complete(self, role: str, messages: Sequence[ChatCompletionMessageParam]) -> Completion: ...
+
+
+class StreamingClient(CompletionClient, Protocol):
+    """A client that can also stream: text pieces, then the `Completion`."""
+
+    def stream(
+        self, role: str, messages: Sequence[ChatCompletionMessageParam]
+    ) -> Iterator[str | Completion]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,9 +87,51 @@ def generate(
     dates: bool = False,
 ) -> Answer:
     """Ask the configured role to answer from the given chunks."""
+    messages = _messages(config, question, chunks, root, dates)
+    return _answer(client.complete(config.role, messages), config, chunks)
+
+
+def stream(
+    client: StreamingClient,
+    config: GenerationConfig,
+    question: str,
+    chunks: Sequence[RetrievedChunk],
+    root: Path = Path(),
+    dates: bool = False,
+) -> Iterator[str | Answer]:
+    """`generate`, streamed: the answer's text pieces, then the `Answer`. The first pieces
+    are held back while they could still be the no-answer marker, so it is never shown."""
+    held: str | None = ""  # None once the text can't be the marker any more
+    for piece in client.stream(config.role, _messages(config, question, chunks, root, dates)):
+        if not isinstance(piece, str):
+            answer = _answer(piece, config, chunks)
+            if held and not answer.abstained:
+                yield held
+            yield answer
+            return
+        if held is None:
+            yield piece
+            continue
+        held += piece
+        if not _may_be_marker(held, config.no_answer):
+            yield held
+            held = None
+
+
+def _messages(
+    config: GenerationConfig,
+    question: str,
+    chunks: Sequence[RetrievedChunk],
+    root: Path,
+    dates: bool,
+) -> list[ChatCompletionMessageParam]:
     template = (root / config.prompt).read_text(encoding="utf-8")
-    prompt = build_prompt(template, question, chunks, dates)
-    completion = client.complete(config.role, [{"role": "user", "content": prompt}])
+    return [{"role": "user", "content": build_prompt(template, question, chunks, dates)}]
+
+
+def _answer(
+    completion: Completion, config: GenerationConfig, chunks: Sequence[RetrievedChunk]
+) -> Answer:
     text = completion.text.strip()
     return Answer(
         text=text,
@@ -94,3 +144,9 @@ def generate(
 def is_no_answer(text: str, marker: str) -> bool:
     """True when the whole reply is the marker, allowing code quotes and a full stop."""
     return text.strip().strip("`").strip().rstrip(".") == marker
+
+
+def _may_be_marker(text: str, marker: str) -> bool:
+    """Whether a reply that starts with `text` can still turn out to be the marker."""
+    start = text.lstrip().lstrip("`").lstrip()
+    return marker.startswith(start) or is_no_answer(start, marker)
