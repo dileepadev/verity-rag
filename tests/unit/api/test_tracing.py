@@ -79,6 +79,24 @@ def test_stages_carry_their_observation_type(serve: Any, spans: InMemorySpanExpo
     assert tracing.OBSERVATION_TYPE not in found["assemble_context"]
 
 
+def test_the_web_framework_adds_no_spans_of_its_own(
+    serve: Any, spans: InMemorySpanExporter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(spans))
+    monkeypatch.setattr(trace, "_TRACER_PROVIDER", provider)  # as setup_tracing does
+    client = serve(engine("Ten days [S1].", SUPPORTED))
+    parent = {"traceparent": f"00-{'a' * 32}-{'b' * 16}-01"}  # a caller can't join traces
+
+    client.get("/healthz")
+    client.post("/v1/ask", json={"question": 5})
+    client.post("/v1/ask", json=QUESTION, headers=parent)
+
+    roots = [span for span in spans.get_finished_spans() if span.parent is None]
+    assert [span.name for span in roots] == [tracing.REQUEST]
+    assert not any(span.name.startswith(("GET", "POST")) for span in spans.get_finished_spans())
+
+
 def test_a_failed_stage_keeps_only_the_error_type(spans: InMemorySpanExporter) -> None:
     with pytest.raises(ValueError, match="secret"), tracing.stage("rerank"):
         raise ValueError("secret question text")

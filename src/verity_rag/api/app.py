@@ -57,6 +57,9 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         version=version("verity-rag"),
         description="Questions about Sri Lanka's labour law, answered with page citations.",
         lifespan=lifespan,
+        # FastAPI's own spans would wrap ours and trace every health check, and its logs
+        # quote invalid requests.
+        telemetry={"tracing": False, "metrics": False, "logs": False, "auto_configure": False},
     )
     app.add_exception_handler(psycopg.Error, _database_unavailable)
     app.add_exception_handler(PageStoreError, _pages_unavailable)
