@@ -18,6 +18,7 @@ from verity_rag.api.schemas import (
     ErrorEvent,
     Event,
     MetaEvent,
+    ModelsOut,
     SearchOnlyReason,
     SentenceOut,
     SourceOut,
@@ -110,6 +111,7 @@ def _done(
         sentences=[] if response.abstained else sentences,
         sources=asked.sources,
         closest=_closest(engine, asked) if response.abstained else [],
+        models=models(engine, asked.found, response),
         usage=usage(response),
         latency_ms=asked.elapsed_ms(),
         ttft_ms=None if first is None else asked.elapsed_ms(first),
@@ -135,6 +137,7 @@ def _search_only(engine: Engine, asked: Question, reason: SearchOnlyReason) -> I
         sentences=[],
         sources=passages,
         closest=passages[: engine.settings.api.closest_sections],
+        models=models(engine, asked.found),
         usage=None,
         latency_ms=asked.elapsed_ms(),
         ttft_ms=None,
@@ -158,6 +161,22 @@ def sentence_checks(verification: Verification | None) -> list[SentenceOut]:
         SentenceOut(text=text, citations=labels, verified=min(checks, key=_WORST_FIRST.index))
         for text, (labels, checks) in found.items()
     ]
+
+
+def models(engine: Engine, found: Found, response: Response | None = None) -> ModelsOut:
+    """What the reader is told about how the response was made. The LLMs are the ones
+    that replied, so a refusal before the first LLM call names none."""
+    settings = engine.settings
+    reranked = settings.rerank.enabled and "rerank" not in found.degraded
+    answer = response.answer if response else None
+    verification = response.verification if response else None
+    checked = verification.completion if verification else None
+    return ModelsOut(
+        embedding=settings.embedding.model,
+        reranker=settings.rerank.model if reranked else None,
+        generator=answer.completion.model if answer else None,
+        verifier=checked.model if checked else None,
+    )
 
 
 def usage(response: Response) -> UsageOut | None:

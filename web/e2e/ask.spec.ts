@@ -8,6 +8,10 @@ test("ask, open a citation, give feedback", async ({ page }) => {
   await page.getByLabel("Your question").fill("How many days of annual leave do I get?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page.getByTestId("answer")).toContainText("seventeen days of annual leave");
+  await expect(page.getByText("Written by fake")).toBeVisible();
+  await expect(page.getByText("1 of 1 cited sentence supported")).toBeVisible();
+  await page.getByText("About this answer").click();
+  await expect(page.getByText("1,100 read, 60 written")).toBeVisible();
 
   await page.getByRole("button", { name: /^Source S1: Harbour Workers/ }).click();
   const viewer = page.getByRole("dialog");
@@ -35,6 +39,20 @@ test("a refusal shows the three closest sections", async ({ page }) => {
   const answer = page.getByRole("region", { name: "Answer" });
   await expect(answer.getByText("there is no answer")).toBeVisible();
   await expect(answer.getByRole("listitem")).toHaveCount(3);
+  await expect(answer.getByText("didn't find the answer")).toBeVisible();
+
+  await page.getByRole("button", { name: "Ask another question" }).click();
+  await expect(answer).toBeHidden();
+  await expect(page.getByLabel("Your question")).toBeFocused();
+});
+
+test("everything that can be clicked has a pointer", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Your question").fill("Anything");
+  const arrows = await page
+    .locator("a[href]:visible, button:visible")
+    .evaluateAll((all) => all.filter((one) => getComputedStyle(one).cursor !== "pointer").length);
+  expect(arrows).toBe(0);
 });
 
 test("the keyboard alone opens a citation and returns to it", async ({ page }) => {
@@ -58,7 +76,7 @@ test("the keyboard alone opens a citation and returns to it", async ({ page }) =
 });
 
 test("nothing is wider than the screen", async ({ page }) => {
-  for (const path of ["/", "/privacy"]) {
+  for (const path of ["/", "/about", "/privacy"]) {
     await page.goto(path);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
