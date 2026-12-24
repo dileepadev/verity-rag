@@ -1,0 +1,132 @@
+{
+  "run_id": "serving-smoke-0e7ddbf-212fd154",
+  "experiment": "serving",
+  "description": "Served pipeline (E8 + gate 1, small reranker on the top 20, rules in a system prompt)",
+  "split": "dev",
+  "started_at": "2026-12-24T09:48:45+00:00",
+  "git_sha": "0e7ddbf12cb8b2d0e9a90bd7b23ad7291e16f414",
+  "git_dirty": false,
+  "dataset_version": "v1",
+  "answers": "smoke",
+  "questions": 105,
+  "answered": 20,
+  "report": "2026-12-24-0e7ddbf-serving-smoke.md",
+  "metrics": {
+    "Recall@5": {
+      "value": 0.6365853658536585,
+      "low": 0.5353769593563602,
+      "high": 0.7312437122736418,
+      "n": 82
+    },
+    "Recall@10": {
+      "value": 0.7676829268292683,
+      "low": 0.6807345779220779,
+      "high": 0.8520860745614036,
+      "n": 82
+    },
+    "MRR@10": {
+      "value": 0.5229916763453348,
+      "low": 0.44100172644815505,
+      "high": 0.6102614935776942,
+      "n": 82
+    },
+    "nDCG@10": {
+      "value": 0.42272880248032874,
+      "low": 0.3564609789228409,
+      "high": 0.48996415604337284,
+      "n": 82
+    },
+    "Faithfulness": {
+      "value": null,
+      "low": null,
+      "high": null,
+      "n": 0
+    },
+    "Citation precision": {
+      "value": null,
+      "low": null,
+      "high": null,
+      "n": 0
+    },
+    "Citation recall": {
+      "value": 0.5857142857142856,
+      "low": 0.319857142857143,
+      "high": 0.8333823529411765,
+      "n": 16
+    },
+    "Answer correctness (uncalibrated judge)": {
+      "value": 0.75,
+      "low": 0.575,
+      "high": 0.925,
+      "n": 20
+    },
+    "Abstention precision": {
+      "value": 0.6666666666666666,
+      "low": 0.25,
+      "high": 1.0,
+      "n": 6
+    },
+    "Abstention recall": {
+      "value": 1.0,
+      "low": 1.0,
+      "high": 1.0,
+      "n": 4
+    },
+    "Abstention F1": {
+      "value": 0.8,
+      "low": 0.4,
+      "high": 1.0,
+      "n": 20
+    },
+    "False-refusal rate": {
+      "value": 0.125,
+      "low": 0.0,
+      "high": 0.3333333333333333,
+      "n": 16
+    },
+    "Retrieval latency p50": {
+      "value": 3.4346576329990057,
+      "low": null,
+      "high": null,
+      "n": 105
+    },
+    "Retrieval latency p95": {
+      "value": 6.936600989997531,
+      "low": null,
+      "high": null,
+      "n": 105
+    },
+    "Latency p50": {
+      "value": 7.672550624998621,
+      "low": null,
+      "high": null,
+      "n": 16
+    },
+    "Latency p95": {
+      "value": 17.086980189252245,
+      "low": null,
+      "high": null,
+      "n": 16
+    },
+    "Tokens per query, mean": {
+      "value": 3646.3125,
+      "low": null,
+      "high": null,
+      "n": 16
+    },
+    "Tokens per query, p95": {
+      "value": 4062.0,
+      "low": null,
+      "high": null,
+      "n": 16
+    },
+    "Tokens per query, max": {
+      "value": 4107.0,
+      "low": null,
+      "high": null,
+      "n": 16
+    }
+  },
+  "generator_tokens": 58341,
+  "judge_tokens": 6459
+}

@@ -141,6 +141,8 @@ def test_failure_tags(config: RunConfig) -> None:
     assert failure_tag(result("q", abstained=True), cutoff) == "A1"
     assert failure_tag(result("q", answerable=False, evidence_count=0), cutoff) == "A2"
     assert failure_tag(result("q", hits_at=2), cutoff) == "?"
+    cut = result("q", hits_at=2).model_copy(update={"generation_error": "cut off"})
+    assert failure_tag(cut, cutoff) == "cut-off"
 
 
 def test_failures_are_questions_not_fully_right() -> None:

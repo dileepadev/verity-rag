@@ -16,6 +16,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | Judge calibration (#20) | 2026-12-23 | Judge v2 against the calibration labels on 100 answers from six runs | κ is below the 0.70 target on all three criteria: correctness 0.65, faithfulness 0.68, citation support 0.40. The judge is stricter than the labels on correctness and more lenient on support, so runs keep judge v1 |
 | E8-gate1 full pipeline, test split (#23) | 2026-12-23 | Run once on the 45 test questions of golden set v1 for the `v0.5.0` release | Not analysed: the test split is never used for tuning |
 | Reranker for serving (#112) | 2026-12-24 | Five rerankers on the same 50 candidates for the 105 dev questions of golden set v1, and gate 1 swept for the chosen one | A 32M-parameter reranker takes 3.8 s a question at p95 instead of about 110 s, and sends the generator less of the evidence: 0.727 against 0.816 |
+| Served pipeline, smoke (#106) | 2026-12-24 | The 6 failed answers of the 20 smoke questions in golden set v1 | Correctness 0.750 against E8's 0.650, with intervals that overlap; no answer is cut off, but none needed more than 667 output tokens, so the run doesn't test the higher limit; 4 of the 6 failures come from search or gate 1 |
 
 ## Parsing spot-check (#10), 2026-12-15
 
@@ -445,3 +446,40 @@ The choice and the full comparison are in [ADR-012](adr/012-reranker-for-serving
 - **Small differences.** One question moves false refusals by 0.012 and gate 1's recall by 0.043. The intervals of the small models overlap.
 - **No room below the false-refusal limit.** Gate 1 alone uses 9.8 of the 10 points, and gates 2 and 3 add their own refusals.
 - **`v0.5.0`'s test results don't describe the served pipeline:** they were measured with `bge-reranker-v2-m3` at depth 50.
+
+## Served pipeline, smoke split (#106), 2026-12-24
+
+The first answers from the pipeline the API serves: run `serving-smoke-0e7ddbf-212fd154` ([report](../evals/reports/2026-12-24-0e7ddbf-serving-smoke.md)). Written by the coding agent at the maintainer's request, for the maintainer to review.
+
+| Metric | E8 | Served pipeline |
+| --- | --- | --- |
+| Answer correctness (uncalibrated judge) | 0.650 (0.450 to 0.850) | 0.750 (0.575 to 0.925) |
+| Questions without an answer declined | 2 of 4 | 4 of 4 |
+| Answerable questions declined | 2 of 16 | 2 of 16 |
+| Answers cut off | 2 | 0 |
+| Tokens per query, mean | 3,544 | 3,646 |
+
+Four things changed at once: the reranker with its gate 1, the system prompt, and the output limit. The run can't say which one made a difference.
+
+### Served pipeline output limit
+
+**The higher limit wasn't needed in this run.** The longest output was 667 tokens, reasoning included, below the old limit of 1,024. The two questions that were cut off in E8 used 391 (q072) and 667 (q120) tokens. The new prompts or chance may explain that as well as anything. The limit stays at 4,096 as a safety margin, because unused tokens cost nothing.
+
+### Served pipeline failures
+
+| Question | Verdict | Tag | Cause |
+| --- | --- | --- | --- |
+| q041, q071 | no | A1 | gate 1 declined them; both were already known from the sweep |
+| q051 | no | R1 | the evidence wasn't retrieved, and the answer says that the law sets no deadline, when it is six months |
+| q120 | no | R1 | the evidence wasn't retrieved, as in E8; it names the wrong court |
+| q015 | partial | G2 | left out the recovery and penalty rules |
+| q048 | partial | G2 | left out that a woman can't be made to work at night against her will |
+
+q051 and q120 are the serious ones: they give a wrong answer with citations, and the verifier let both through.
+
+### Served pipeline limits
+
+- **20 questions, 4 of them without an answer.** One question moves correctness by 0.05.
+- **Latency here is too high:** the laptop was running tests at the same time, and the times include waits for Groq's rate limits. Take search times from the dev run (3.8 s at p95).
+- **E6-20b-high hasn't been run again** with the higher limit.
+- **Commits:** `0e7ddbf` and `b4bf812` were measured before the branches were rebased, so they aren't in `main`'s history. The pipeline code is the same; after `b4bf812`, only gate 1's thresholds in `serving.yaml` changed, to the values from its sweep.

@@ -270,6 +270,8 @@ def metric_rows(results: Sequence[QuestionResult], config: RunConfig) -> list[Ro
 
 def failure_tag(result: QuestionResult, cutoff: int) -> str:
     """The error-analysis code the numbers can tell (§12.6), or `?` for the maintainer."""
+    if result.generation_error:
+        return "cut-off"
     if not result.answerable:
         return "A2" if not result.abstained else ""
     if result.abstained:
@@ -388,7 +390,8 @@ def _failures(results: Sequence[QuestionResult], cutoff: int) -> list[str]:
         f"{_count(len(failed), 'question')} with a verdict other than `yes`. "
         "The tag is what the numbers "
         "show (R1: no gold evidence retrieved; R2: retrieved below the cutoff; A1: false "
-        "refusal; A2: answered a question with no answer); `?` is for the maintainer to tag.",
+        "refusal; A2: answered a question with no answer; cut-off: the answer hit the output "
+        "token limit); `?` is for the maintainer to tag.",
         "",
     ]
     if not failed:

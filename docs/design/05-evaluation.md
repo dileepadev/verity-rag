@@ -100,5 +100,6 @@ After every major run, sample the failures and tag each with one category:
 | A1 | False refusal | Thresholds |
 | A2 | Answered an unanswerable | Thresholds, prompt |
 | V1 | Version confusion | Version filter |
+| cut-off | Answer cut off at the output token limit | A higher limit, lower reasoning effort |
 
 Keep the table of counts in `docs/error-analysis.md` and show how it changed across runs. The goal is findings like "40% of failures were R1; after fixing chunking, R1 dropped to 12%."
