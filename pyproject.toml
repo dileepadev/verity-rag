@@ -35,7 +35,7 @@ dev = [
 ]
 embed = [
     "sentence-transformers>=6.3.0",
-    "torch>=2.15.0",
+    "torch>=2.16.0",
 ]
 ingest = [
     "docling>=2.159.1",
