@@ -46,14 +46,14 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
 | Data | Personal? | Stored where | Retention |
 | --- | --- | --- | --- |
 | Corpus documents | No (public) | Object storage + DB | Until removed from `sources.yaml` |
-| User questions and their answers | Possibly (people describe their situation) | DB (redacted), traces (redacted) | 30 days raw traces; metrics aggregated |
+| User questions and their answers | Possibly (people describe their situation) | DB (redacted); not in traces or logs | 30 days; traces and metrics without the text stay longer |
 | Feedback | Possibly | DB | 30 days, then anonymized aggregate |
 | IP addresses | Yes | Rate limiter memory only | Not persisted |
 
 ### 15.2 Controls
 
 - **Data minimization:** no accounts and no cookies beyond what's necessary. Show a "don't enter personal details" hint.
-- **PII redaction** before storage and before sending traces, with regex recognizers for emails, phone numbers and local ID formats. Test them on your language; add Microsoft Presidio only if the regexes miss too much.
+- **PII redaction** before storage, with regex recognizers for emails, phone numbers and local ID formats. Test them on your language; add Microsoft Presidio only if the regexes miss too much.
 - **Retention:** a scheduled SQL job (Supabase Cron) deletes `queries` and `feedback` older than 30 days. Check the trace retention of your Langfuse plan.
 - **LLM provider terms:** questions and passages are sent to Groq. Read Groq's data-use and retention terms for the free plan and state them on the privacy page. This is one more reason for the "don't enter personal information" notice.
 - **Privacy notice page:** what's collected, why, retention, that thumbs-down cases may be reviewed and added, anonymized, to the eval set, and how to request deletion (by trace ID).

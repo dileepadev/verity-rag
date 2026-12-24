@@ -2,7 +2,6 @@
 
 import logging
 import time
-import uuid
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
 from importlib.metadata import version
@@ -14,8 +13,10 @@ from fastapi import Path as PathParam
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from opentelemetry.trace import Span
 from slowapi.errors import RateLimitExceeded
 
+from verity_rag import tracing
 from verity_rag.api import answer, schemas
 from verity_rag.api.engine import Engine, load_engine, serving_settings
 from verity_rag.api.limits import BodyLimit, SecurityHeaders, make_limiter, too_many_requests
@@ -44,9 +45,12 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        provider = tracing.setup_tracing()
         app.state.engine = engine or load_engine(settings)
         yield
         app.state.engine.close()
+        if provider is not None:
+            provider.shutdown()
 
     app = FastAPI(
         title="Verity RAG",
@@ -105,26 +109,62 @@ ASK_RESPONSES: dict[int | str, dict[str, object]] = {
 def ask(request: Request, body: schemas.AskRequest, engine: EngineDep) -> StreamingResponse:
     """Ask a question; the answer is streamed."""
     started = time.perf_counter()
-    found = engine.search(body.question, rewrite=engine.settings.api.generation_enabled)
-    question = answer.Question(new_trace_id(), body.question, found, started)
-    search_only = engine.search_only(found)
+    span = tracing.start(tracing.REQUEST)
+    try:
+        with tracing.inside(span):
+            found = engine.search(body.question, rewrite=engine.settings.api.generation_enabled)
+            with tracing.stage("guard"):
+                search_only = engine.search_only(found)
+    except Exception as error:
+        tracing.fail(span, error)
+        span.end()
+        raise
+    question = answer.Question(tracing.trace_id(span), body.question, found, started)
 
     def stream() -> Iterator[str]:
-        for event in answer.answer_events(engine, question, search_only):
-            if isinstance(event, schemas.DoneEvent):
-                engine.record(body.question, event)  # first, so its rating finds it
-            yield schemas.sse(event)
+        try:
+            events = answer.answer_events(engine, question, search_only)
+            for event in tracing.within(span, events):
+                if isinstance(event, schemas.DoneEvent):
+                    engine.record(body.question, event)  # first, so its rating finds it
+                    _describe(span, event, found.degraded)
+                elif isinstance(event, schemas.ErrorEvent):
+                    tracing.set_metadata(span, error=event.code)
+                yield schemas.sse(event)
+        finally:
+            span.end()
+            tracing.flush()
 
     return StreamingResponse(stream(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+
+def _describe(span: Span, done: schemas.DoneEvent, degraded: list[str]) -> None:
+    """The outcome, on the request's span: what the dashboard charts (§13)."""
+    tracing.set_metadata(
+        span,
+        mode=done.mode,
+        reason=done.reason,
+        daily_limit_reached=done.reason == "daily_limit",
+        abstained=done.abstained,
+        gate=done.gate,
+        degraded=degraded or None,
+        input_tokens=done.usage.input_tokens if done.usage else None,
+        output_tokens=done.usage.output_tokens if done.usage else None,
+        latency_ms=done.latency_ms,
+        ttft_ms=done.ttft_ms,
+    )
 
 
 def search(
     request: Request, body: schemas.SearchRequest, engine: EngineDep
 ) -> schemas.SearchResponse:
     """The passages closest to a question, without an answer (no LLM call)."""
-    found = engine.search(body.question, rewrite=False)
+    with tracing.stage("verity_rag.search") as span:
+        found = engine.search(body.question, rewrite=False)
     return schemas.SearchResponse(
-        trace_id=new_trace_id(), passages=engine.sources(found.chunks), degraded=found.degraded
+        trace_id=tracing.trace_id(span),
+        passages=engine.sources(found.chunks),
+        degraded=found.degraded,
     )
 
 
@@ -157,10 +197,6 @@ def readyz(engine: EngineDep) -> JSONResponse:
     if engine.ready():
         return JSONResponse({"status": "ready"})
     return JSONResponse({"status": "database unavailable"}, status_code=503)
-
-
-def new_trace_id() -> str:
-    return uuid.uuid4().hex
 
 
 async def _database_unavailable(_: Request, error: Exception) -> JSONResponse:

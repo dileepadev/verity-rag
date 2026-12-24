@@ -5,15 +5,18 @@ import os
 import time
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 import httpx2
 from openai import OpenAI, omit
 from openai.types import CompletionUsage
 from openai.types.chat import ChatCompletionMessageParam
+from opentelemetry.trace import Span
 
 from verity_rag.config import LLMConfig, RoleConfig
 from verity_rag.llm.cache import CachedResponse, DiskCache, cache_key
 from verity_rag.llm.usage import Usage
+from verity_rag.tracing import start
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +84,21 @@ class LLMClient:
         if cached is not None:
             return cached
         started = time.perf_counter()
+        span = self._start_span(settings)
+        try:
+            return self._complete(role, messages, settings, key, started, span)
+        finally:
+            span.end()
+
+    def _complete(
+        self,
+        role: str,
+        messages: Sequence[ChatCompletionMessageParam],
+        settings: RoleConfig,
+        key: str,
+        started: float,
+        span: Span,
+    ) -> Completion:
         response = self._sdk.chat.completions.create(
             model=settings.model,
             messages=list(messages),
@@ -90,9 +108,8 @@ class LLMClient:
         )
         choice = response.choices[0]
         usage = _usage(response.usage)
-        return self._finish(
-            role, settings, key, choice.message.content or "", choice.finish_reason, usage, started
-        )
+        text = choice.message.content or ""
+        return self._finish(role, settings, key, text, choice.finish_reason, usage, started, span)
 
     def stream(
         self, role: str, messages: Sequence[ChatCompletionMessageParam]
@@ -108,6 +125,20 @@ class LLMClient:
                 yield cached.text
             yield cached
             return
+        span = self._start_span(settings)
+        try:
+            yield from self._stream(role, messages, settings, key, span)
+        finally:
+            span.end()
+
+    def _stream(
+        self,
+        role: str,
+        messages: Sequence[ChatCompletionMessageParam],
+        settings: RoleConfig,
+        key: str,
+        span: Span,
+    ) -> Iterator[str | Completion]:
         started = time.perf_counter()
         parts: list[str] = []
         finish_reason: str | None = None
@@ -131,7 +162,19 @@ class LLMClient:
                         finish_reason = choice.finish_reason
         if finish_reason is None:
             raise LLMError("LLM stream ended without a finish_reason")
-        yield self._finish(role, settings, key, "".join(parts), finish_reason, usage, started)
+        yield self._finish(role, settings, key, "".join(parts), finish_reason, usage, started, span)
+
+    def _start_span(self, settings: RoleConfig) -> Span:
+        """A span with the OpenTelemetry GenAI attributes; never the messages."""
+        span = start(f"chat {settings.model}")
+        span.set_attributes(
+            {
+                "gen_ai.operation.name": "chat",
+                "gen_ai.provider.name": urlparse(self._config.base_url).hostname or "",
+                "gen_ai.request.model": settings.model,
+            }
+        )
+        return span
 
     def _prepare(
         self, role: str, messages: Sequence[ChatCompletionMessageParam]
@@ -167,9 +210,14 @@ class LLMClient:
         finish_reason: str,
         usage: Usage | None,
         started: float,
+        span: Span,
     ) -> Completion:
+        span.set_attribute("gen_ai.response.finish_reasons", [finish_reason])
         if usage is None:
             logger.warning("LLM response for role %s has no usage; tokens not counted", role)
+        else:
+            span.set_attribute("gen_ai.usage.input_tokens", usage.input_tokens)
+            span.set_attribute("gen_ai.usage.output_tokens", usage.output_tokens)
         if finish_reason == "length":
             raise TruncatedOutputError(text, usage)
         if self._cache is not None:
