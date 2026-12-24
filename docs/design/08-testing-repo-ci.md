@@ -89,5 +89,5 @@ flowchart LR
 
 - **Eval index:** the smoke eval reads the hosted index with a read-only role, so there is no index snapshot to build or restore ([§12.5](05-evaluation.md#125-ci-gating)).
 - **Branch protection on `main`:** CI must pass. There are no required reviews for a solo maintainer; review your own PRs honestly and use draft PRs.
-- **One environment:** merging to `main` deploys the API; roll back with Cloud Run revisions. The web app gets a Vercel preview deployment on every PR.
+- **One environment:** merging to `main` deploys the API; roll back by deploying an older commit, because the registry keeps only the latest image ([runbook](../runbook.md#when-something-breaks)). The web app gets a Vercel preview deployment on every PR.
 - **Releases:** tag `v0.1.0` (baseline), `v0.5.0` (quality targets), `v1.0.0` (deployed). Each tag carries a release note with eval numbers ([VERSIONING.md](../../VERSIONING.md)).

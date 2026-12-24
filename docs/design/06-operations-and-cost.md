@@ -22,7 +22,7 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
 - **Provider outage:** flip `GENERATION_ENABLED=false` (search-only mode) and confirm traces.
 - **Daily limit reached:** search-only mode turns on by itself; check traces for the cause, and lower the rate limit if it's abuse.
 - **Bad ingestion:** quarantine the document, re-run with the fixed parser settings, compare the reports.
-- **Quality regression in production:** roll back to the previous image (Cloud Run revisions), then add failing cases to the golden set.
+- **Quality regression in production:** deploy the previous commit, then add failing cases to the golden set.
 - **Supabase project paused:** restore it from the Supabase dashboard.
 
 ---
@@ -112,7 +112,7 @@ To see how many answers a day the free plan allows, divide the generator's daily
 ### 17.3 The demo sleeps when idle
 
 - Cloud Run runs with **0 minimum and 1 maximum instance**, so it costs nothing while idle and can't scale up.
-- The instance needs about **2 vCPU and 8 GiB of memory**, because it holds both local models. Measure it and lower it if you can.
+- The instance has **2 vCPU and 4 GiB of memory**. Measured in a local container with those limits, it uses 3.4 GB: 2.4 GB of model files, which count because the disk is in memory, and 0.8 GB for the process.
 - The first request after a break takes a minute or two: the instance starts and loads the models. That's expected, and nothing keeps it awake.
 - Supabase pauses a free project after a week without activity. Restore it from the dashboard.
 

@@ -1,0 +1,64 @@
+# The Cloud Run service (docs/design.md §7.5, §17.3). The deploy workflow fills in the
+# ${...} values and applies it with `gcloud run services replace`.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: verity-rag-api
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0" # sleeps when idle, so it costs nothing
+        autoscaling.knative.dev/maxScale: "1" # and can't scale up
+        run.googleapis.com/execution-environment: gen2
+        run.googleapis.com/startup-cpu-boost: "true"
+        run.googleapis.com/cpu-throttling: "true" # CPU is billed only during requests
+    spec:
+      serviceAccountName: verity-rag-api@${GCP_PROJECT_ID}.iam.gserviceaccount.com
+      containerConcurrency: 4 # the models run one request at a time; the rest wait on the LLM
+      timeoutSeconds: 60 # the app's own limit is 30 s per LLM call
+      containers:
+        - image: ${IMAGE}
+          resources:
+            limits:
+              cpu: "2"
+              memory: 4Gi # 3.4 GB used, 2.4 GB of it the downloaded models: the disk is in memory
+          ports:
+            - containerPort: 8000
+          startupProbe: # the models are downloaded and loaded before the port opens
+            httpGet:
+              path: /readyz
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 24 # 4 minutes
+          env:
+            - name: OMP_NUM_THREADS
+              value: "2" # one per vCPU; more threads made a search three times slower
+            - name: ALLOWED_ORIGINS
+              value: ${WEB_ORIGIN}
+            - name: TRUSTED_PROXIES
+              value: "1" # Cloud Run's front end appends the caller's address
+            - name: GENERATION_ENABLED
+              value: "true"
+            - name: DAILY_REQUEST_LIMIT
+              value: "30"
+            - name: PAGE_STORE
+              value: supabase
+            - name: SUPABASE_URL
+              value: ${SUPABASE_URL}
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: https://cloud.langfuse.com/api/public/otel
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: database-url, key: latest }
+            - name: GROQ_API_KEY
+              valueFrom:
+                secretKeyRef: { name: groq-api-key, key: latest }
+            - name: SUPABASE_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: supabase-secret-key, key: latest }
+            - name: OTEL_EXPORTER_OTLP_HEADERS
+              valueFrom:
+                secretKeyRef: { name: otel-headers, key: latest }
