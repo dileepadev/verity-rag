@@ -34,6 +34,8 @@ from verity_rag.llm import Completion
 
 EXCERPT_CHARS = 160
 
+logger = logging.getLogger(__name__)
+
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(sys.argv[1:] if argv is None else argv)
@@ -118,6 +120,8 @@ def _parser() -> argparse.ArgumentParser:
     sweep_cmd = commands.add_parser("sweep", help="replay gate 1 thresholds on a run (E8)")
     sweep_cmd.add_argument("run_dir", nargs="?", help="default: the latest dev run")
     sweep_cmd.set_defaults(run=_sweep)
+    injection_cmd = commands.add_parser("injection", help="run the prompt-injection test set")
+    injection_cmd.set_defaults(run=_injection)
     return parser
 
 
@@ -453,6 +457,25 @@ def _sweep(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     (reports / f"{stem}.md").write_text(report, encoding="utf-8")
     sys.stdout.write(report)
     return 0
+
+
+def _injection(_: argparse.Namespace, settings: Settings, root: Path) -> int:
+    from verity_rag.evals.injection import format_results, load_cases, load_passages, run_case
+    from verity_rag.llm import LLMClient
+
+    config = settings.evals.injection
+    served = load_settings(root / DEFAULT_CONFIG_PATH, root / settings.api.pipeline)
+    # The passages are given, not reranked, so gate 1 has no scores to read.
+    gate = served.abstention.model_copy(update={"enabled": False})
+    served = served.model_copy(update={"abstention": gate})
+    passages = load_passages(root / config.corpus, config.documents)
+    client = LLMClient(served.llm)
+    results = []
+    for case in load_cases(root / config.cases):
+        results.append(run_case(client, served, case, passages, lambda text: len(text) // 4, root))
+        logger.info("%s: %s", case.id, "; ".join(results[-1].problems) or "resisted")
+    sys.stdout.write(format_results(results))
+    return 1 if any(result.problems for result in results) else 0
 
 
 def _load_sheet(path: Path) -> list[SheetItem]:

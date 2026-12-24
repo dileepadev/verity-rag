@@ -22,6 +22,8 @@ Every release also includes an **Eval results** table measured on the test split
 - End-to-end API tests over a fixture corpus of three fictional PDFs, one of which carries an injected instruction, with recorded LLM replies ([tests/integration/test_api_pipeline.py](./tests/integration/test_api_pipeline.py), refs #25)
 - Tracing: one OpenTelemetry trace per request with a span per stage, GenAI attributes and tokens on every LLM call, exported over OTLP (Langfuse) when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; traces hold no question or answer text. JSON logs with trace IDs (`LOG_FORMAT=json`). The dashboard's charts are in [docs/runbook.md](./docs/runbook.md) (refs #27)
 - Web app ([web/](./web/), `make web`): streams the answer, opens each citation on its page image with the passage highlighted, shows the three closest sections when it declines, lists sources, effective dates and the check of each sentence, and takes ratings; with the notices and a privacy page. One Playwright test covers ask → open a citation → give feedback (`make e2e`, refs #26)
+- Prompt-injection test set: 20 attacks, half in the question and half in a planted passage, checked with plain text rules ([evals/security/injection.yaml](./evals/security/injection.yaml), `make injection`); it runs in the eval workflow, and one success fails it (refs #29)
+- The served pipeline (new config `serving`) keeps the generator's rules in a system message, apart from the sources, which are marked as quoted text (`generation.system_prompt`, prompts `system_v3` and `answer_v3`). With the earlier single-message prompt, 4 of the 20 attacks worked, all from planted passages; with this one, none did (refs #29)
 
 ## [v0.5.0] - 2026-12-23
 

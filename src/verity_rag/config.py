@@ -176,6 +176,7 @@ class GenerationConfig(_Settings):
 
     role: str = Field(min_length=1)
     prompt: Path
+    system_prompt: Path | None = None  # sent as the system message, apart from the sources
     no_answer: str = Field(min_length=1)  # the exact reply that means "abstained"
 
 
@@ -279,6 +280,14 @@ class CalibrationConfig(_Settings):
     target_kappa: float = Field(gt=0, le=1)
 
 
+class InjectionConfig(_Settings):
+    """The prompt-injection test set (docs/design.md §14.2)."""
+
+    cases: Path
+    corpus: Path  # parsed documents the cases are asked about
+    documents: list[str] = Field(min_length=1)
+
+
 class EvalsConfig(_Settings):
     """Evaluation datasets, the runner, the CI gate and judge calibration."""
 
@@ -287,6 +296,7 @@ class EvalsConfig(_Settings):
     gate: GateConfig
     calibration: CalibrationConfig
     sweep: SweepConfig
+    injection: InjectionConfig
 
 
 class Settings(_Settings):

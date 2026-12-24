@@ -165,6 +165,7 @@ def build_meta(
     """The run's metadata; its ID hashes every input, so changing one starts a new run."""
     run_config = settings.evals.run
     used = [settings.generation.prompt, run_config.judge_prompt]
+    used += [settings.generation.system_prompt] if settings.generation.system_prompt else []
     used += [settings.rewrite.prompt] if settings.rewrite.enabled else []
     used += [settings.verification.prompt] if settings.verification.enabled else []
     prompts = {str(path): sha256_file(root / path) for path in used}

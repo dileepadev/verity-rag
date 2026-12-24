@@ -15,7 +15,7 @@ The CI eval gate ([design §12.5](design/05-evaluation.md#125-ci-gating)) reads 
 
 ## Eval gate budget
 
-The smoke run answers 20 questions, about 90,000 generator tokens when nothing is cached, out of the generator's free 200,000 a day ([design §17](design/06-operations-and-cost.md#17-cost-model)). Local `make eval` runs share that budget. The LLM call cache only carries over between runs of the same PR, so re-runs of an unchanged PR are free.
+The smoke run answers 20 questions, about 90,000 generator tokens when nothing is cached, out of the generator's free 200,000 a day ([design §17](design/06-operations-and-cost.md#17-cost-model)). The generator also has a free limit of 100 requests a day. A gate run sends 20 for the smoke questions and 20 for the prompt-injection set, so two full gate runs a day is about the most that fits. Both limits count over a rolling 24 hours: used-up requests come back one at a time, about every 14 minutes. Local `make eval` runs share that budget. The LLM call cache only carries over between runs of the same PR, so re-runs of an unchanged PR are free.
 
 ## Add a source the fetcher can't download
 
