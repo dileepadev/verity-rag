@@ -113,7 +113,7 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
 - **Chat view:**
   - streaming answer;
   - citation chips `[S3]` that open a side panel with the page image and highlight boxes drawn from the stored bounding boxes;
-  - an "About this answer" drawer listing sources, effective dates and verification status;
+  - the cited passages with their effective dates, the models that wrote and checked the answer, the time and the result of the citation check, with the rest under "About this answer" (all models, tokens, each checked sentence, the answer ID);
   - feedback buttons.
 - Clear notices: "AI-generated answer based only on the listed documents. Not legal advice." and "Don't enter personal information."
 - A short privacy page ([§15.2](07-security-and-privacy.md#152-controls)).

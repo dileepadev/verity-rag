@@ -30,6 +30,7 @@ Every release also includes an **Eval results** table measured on the test split
 - A security workflow: `pip-audit` on every locked package and a gitleaks scan of the whole history (refs #28)
 - The generator's output limit is 4,096 tokens instead of 1,024, which cut answers off in E6 and E8. Eval reports tag a cut-off answer as `cut-off`. The served pipeline scores 0.750 on the 20 smoke questions, against 0.650 for E8 (refs #106)
 - [README.md](./README.md) puts the results first, with the test-split numbers and the targets they miss, then how it works, the quickstart and the limitations (refs #31)
+- Web app redesign: a new look in light and dark, an About page (what it covers, how an answer is made, what it can't do), progress while an answer is made with a notice when the service is starting, copy and ask-another buttons, and a pointer on everything that can be clicked. Each answer shows the models that wrote and checked it, from the new `models` field of the API's `done` event, with the time, the tokens and the result of the check (fixes #136)
 
 ## [v0.5.0] - 2026-12-23
 

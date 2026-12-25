@@ -8,7 +8,7 @@ from psycopg.errors import InsufficientPrivilege
 
 from verity_rag.api.limits import take_answer
 from verity_rag.api.records import page_count, save_feedback, save_query
-from verity_rag.api.schemas import DoneEvent, FeedbackRequest
+from verity_rag.api.schemas import DoneEvent, FeedbackRequest, ModelsOut
 
 pytestmark = pytest.mark.integration
 
@@ -40,6 +40,7 @@ def _done() -> DoneEvent:
         sentences=[],
         sources=[],
         closest=[],
+        models=ModelsOut(embedding="e", reranker=None, generator=None, verifier=None),
         usage=None,
         latency_ms=5,
         ttft_ms=None,

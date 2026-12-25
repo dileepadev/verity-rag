@@ -4,7 +4,7 @@ import psycopg
 import pytest
 
 from verity_rag.api.records import page_count, save_feedback, save_query
-from verity_rag.api.schemas import DoneEvent, FeedbackRequest, UsageOut
+from verity_rag.api.schemas import DoneEvent, FeedbackRequest, ModelsOut, UsageOut
 
 pytestmark = pytest.mark.integration
 
@@ -28,6 +28,7 @@ def done(answer: str | None = "Ten days [S1].") -> DoneEvent:
         sentences=[],
         sources=[],
         closest=[],
+        models=ModelsOut(embedding="e", reranker=None, generator=None, verifier=None),
         usage=UsageOut(input_tokens=1000, output_tokens=50),
         latency_ms=4000,
         ttft_ms=900,

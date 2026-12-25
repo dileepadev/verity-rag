@@ -109,6 +109,15 @@ class UsageOut(_Body):
     output_tokens: int
 
 
+class ModelsOut(_Body):
+    """The models behind one response; null for a step that didn't run."""
+
+    embedding: str
+    reranker: str | None
+    generator: str | None
+    verifier: str | None
+
+
 class DoneEvent(_Body):
     """Last event of /v1/ask. When `abstained` is true, any streamed text is withdrawn."""
 
@@ -121,6 +130,7 @@ class DoneEvent(_Body):
     sentences: list[SentenceOut]
     sources: list[SourceOut]
     closest: list[SourceOut]  # the best-ranked passages, for a refusal or search-only mode
+    models: ModelsOut
     usage: UsageOut | None
     latency_ms: int
     ttft_ms: int | None

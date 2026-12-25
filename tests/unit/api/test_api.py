@@ -51,6 +51,8 @@ def test_ask_streams_sources_text_checks_and_the_final_answer(serve: Any) -> Non
     ]
     assert done["usage"] == {"input_tokens": 1100, "output_tokens": 60}
     assert done["ttft_ms"] <= done["latency_ms"]
+    assert done["models"]["generator"] == done["models"]["verifier"] == "fake"
+    assert done["models"]["embedding"]
 
 
 def test_the_no_answer_marker_is_never_streamed(serve: Any) -> None:

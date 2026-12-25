@@ -84,7 +84,7 @@ export function Feedback({ traceId, abstained = false }: { traceId: string; abst
                     value={value}
                     checked={reason === value}
                     onChange={() => setReason(value)}
-                    className="size-4 accent-foreground"
+                    className="size-4 accent-primary"
                   />
                   {label}
                 </label>

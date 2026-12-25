@@ -34,6 +34,11 @@ function post(path: string, body: unknown, signal?: AbortSignal): Promise<Respon
   });
 }
 
+/** Starts the service, which sleeps when nobody uses it. The reply doesn't matter. */
+export function wake(): void {
+  fetch(`${API_URL}/openapi.json`, { mode: "no-cors" }).catch(() => undefined);
+}
+
 export async function* ask(question: string, signal: AbortSignal): AsyncGenerator<ApiEvent> {
   const response = await post("/v1/ask", { question }, signal);
   if (!response.body) throw new ApiError(FAILED);

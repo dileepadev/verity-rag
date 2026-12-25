@@ -136,12 +136,13 @@ There are no admin endpoints: ingestion runs from the command line (`make ingest
      "url": "https://…", "text": "…", "boxes": [{"page": 14, "x0": 57.6, "y0": 105.3, "x1": 123.6, "y1": 121.5}]}
   ],
   "closest": [],
+  "models": {"embedding": "…", "reranker": "…", "generator": "…", "verifier": "…"},
   "usage": {"input_tokens": 5120, "output_tokens": 410},
   "latency_ms": 4310, "ttft_ms": 1180
 }
 ```
 
-When the answer is refused, `abstained` is true, `gate` names the gate, `answer` is null and `closest` holds the 3 best-ranked passages. In search-only mode, `reason` is `generation_off`, `daily_limit` or `llm_unavailable`. Boxes are in PDF points from the page's top left. Every answer is stored with its question, both redacted, under its `trace_id` ([§15.1](07-security-and-privacy.md#151-data-inventory)).
+When the answer is refused, `abstained` is true, `gate` names the gate, `answer` is null and `closest` holds the 3 best-ranked passages. In search-only mode, `reason` is `generation_off`, `daily_limit` or `llm_unavailable`. `models` names the models that made the response, with null for a step that didn't run. Boxes are in PDF points from the page's top left. Every answer is stored with its question, both redacted, under its `trace_id` ([§15.1](07-security-and-privacy.md#151-data-inventory)).
 
 FastAPI publishes OpenAPI docs automatically at `/docs`. Link them from the README.
 

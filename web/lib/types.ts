@@ -28,6 +28,13 @@ export type Meta = {
   degraded: string[];
 };
 
+export type Models = {
+  embedding: string;
+  reranker: string | null;
+  generator: string | null;
+  verifier: string | null;
+};
+
 export type Done = {
   trace_id: string;
   mode: "answer" | "search_only";
@@ -38,7 +45,10 @@ export type Done = {
   sentences: Sentence[];
   sources: Source[];
   closest: Source[];
+  models?: Models; // an API from before this field may still be running during a deploy
+  usage: { input_tokens: number; output_tokens: number } | null;
   latency_ms: number;
+  ttft_ms: number | null;
 };
 
 export type ApiEvent =

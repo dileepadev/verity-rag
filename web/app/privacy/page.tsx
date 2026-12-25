@@ -1,21 +1,13 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+
+import { Prose, Section, TextLink } from "@/components/prose";
+import { REPO } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Privacy: Verity RAG" };
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="font-serif text-2xl">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 export default function Privacy() {
   return (
-    <article className="flex flex-col gap-8">
-      <h1 className="font-serif text-4xl">Privacy</h1>
+    <Prose title="Privacy">
       <p>
         You are talking to an AI system. It has no accounts and sets no cookies. Please don&apos;t
         enter names, contact details or anything else that identifies you or someone else.
@@ -41,9 +33,7 @@ export default function Privacy() {
         <p>
           Your question and the passages found for it are sent to Groq, which runs the language
           model, under{" "}
-          <a className="underline underline-offset-4" href="https://console.groq.com/docs/your-data">
-            its data terms
-          </a>
+          <TextLink href="https://console.groq.com/docs/your-data">its data terms</TextLink>
           . Groq doesn&apos;t keep them by default, but may log them for a limited time to
           investigate faults or abuse. The app runs on Google Cloud and Vercel and stores its data
           with Supabase. Its technical records go to Langfuse, without your question or the answer.
@@ -59,15 +49,10 @@ export default function Privacy() {
         <p>
           Every answer has an ID, under &quot;About this answer&quot;. To have an answer deleted
           sooner, send its ID to the maintainer through{" "}
-          <a
-            className="underline underline-offset-4"
-            href="https://github.com/dileepadev/verity-rag/issues"
-          >
-            the project&apos;s issues
-          </a>
+          <TextLink href={`${REPO}/issues`}>the project&apos;s issues</TextLink>
           . Include only the ID, because issues are public.
         </p>
       </Section>
-    </article>
+    </Prose>
   );
 }
