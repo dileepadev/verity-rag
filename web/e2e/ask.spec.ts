@@ -75,6 +75,27 @@ test("the keyboard alone opens a citation and returns to it", async ({ page }) =
   await expect(citation).toBeFocused();
 });
 
+test("every page says how to contact the maintainer", async ({ page }) => {
+  for (const path of ["/", "/about", "/privacy"]) {
+    await page.goto(path);
+    await page.getByRole("link", { name: "Contact", exact: true }).click();
+    const email = page.getByRole("link", { name: "contact@dileepa.dev" });
+    await expect(email).toBeInViewport();
+    await expect(email).toHaveAttribute("href", "mailto:contact@dileepa.dev");
+  }
+});
+
+test("the theme follows the system until it is switched", async ({ page }) => {
+  const html = page.locator("html");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(html).toHaveClass(/\bdark\b/);
+  await page.getByRole("button", { name: "Switch between light and dark" }).click();
+  await expect(html).not.toHaveClass(/\bdark\b/);
+  await page.reload();
+  await expect(html).not.toHaveClass(/\bdark\b/);
+});
+
 test("nothing is wider than the screen", async ({ page }) => {
   for (const path of ["/", "/about", "/privacy"]) {
     await page.goto(path);

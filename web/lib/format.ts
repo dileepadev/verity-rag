@@ -32,3 +32,11 @@ export function asText(answer: string, cited: Source[]): string {
   );
   return [text, "", ...list].join("\n");
 }
+
+/** A passage as running text, without the pipes and rules of a Markdown table. */
+export function snippet(text: string): string {
+  return text
+    .replace(/\|(\s*:?-{3,}:?\s*\|)+/g, " ")
+    .replace(/\s*\|[\s|]*/g, " ")
+    .trim();
+}

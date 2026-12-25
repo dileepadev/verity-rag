@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { answerParts, pageRange, withoutBold } from "./citations.ts";
-import { asText, checkSummary, citedSources, modelName, seconds } from "./format.ts";
+import { asText, checkSummary, citedSources, modelName, seconds, snippet } from "./format.ts";
 import { readEvents } from "./sse.ts";
 import type { ApiEvent, Sentence, Source } from "./types.ts";
 
@@ -101,4 +101,9 @@ test("a copied answer keeps its sources", () => {
     asText("**Ten** days【S1】.", [source("S1", "https://example.org/act.pdf")]),
     "Ten days[S1].\n\n[S1] Leave Act, pages 2–3 https://example.org/act.pdf",
   );
+});
+
+test("a passage from a table reads as text", () => {
+  assert.equal(snippet("| Grade | Pay |\n|-------|:---:|\n| One | Rs 500 |"), "Grade Pay One Rs 500");
+  assert.equal(snippet("Ten days - or more"), "Ten days - or more");
 });

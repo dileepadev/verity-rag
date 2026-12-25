@@ -76,7 +76,7 @@ export function About({ result }: { result: Done }) {
       : []),
   ];
   return (
-    <details className="rounded-lg border bg-card p-4">
+    <details className="rounded-3xl border bg-card p-5">
       <summary className="rounded font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring">
         About this answer
       </summary>

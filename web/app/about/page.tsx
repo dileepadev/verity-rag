@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { HowItWorks } from "@/components/how-it-works";
 import { Prose, Section, TextLink } from "@/components/prose";
-import { DOCUMENTS, PAGES, REPO } from "@/lib/site";
+import { DEMO, DOCUMENTS, PAGES, REPO } from "@/lib/site";
 
 export const metadata: Metadata = { title: "About: Verity RAG" };
 
@@ -47,27 +47,35 @@ export default function About() {
     <Prose title="About Verity RAG">
       <div className="flex flex-col gap-4 text-lg">
         <p>
-          Labour law decides how much you are paid, how long you work and what you are owed when a
-          job ends. In Sri Lanka it is spread over dozens of Acts, some from the 1930s and amended
-          many times since.
+          Long official documents are hard to use. The wording is formal, the rules are spread over
+          many files, and later amendments change earlier ones.
         </p>
         <p>
-          Verity RAG answers questions from those documents and shows you the lines each answer
+          Verity RAG answers questions from documents like these and shows you the lines each answer
           comes from, so you can check it yourself. When they don&apos;t hold an answer, it says so.
+        </p>
+        <p>
+          It isn&apos;t tied to one subject. This site is a live demo of it on one set of documents:{" "}
+          {DEMO}.
         </p>
       </div>
 
       <Section title="How an answer is made">
-        <HowItWorks columns={2} />
+        <HowItWorks />
         <p>
           Open &quot;About this answer&quot; under any answer to see which models made it, how long
           it took and how each sentence did in the check.
         </p>
       </Section>
 
-      <Section title="What it covers" id="documents">
+      <Section title={`The demo: ${DEMO}`} id="documents">
         <p>
-          {DOCUMENTS} documents, {PAGES} pages, in English. Most come from the Department of Labour,
+          Labour law decides how much you are paid, how long you work and what you are owed when a
+          job ends. In Sri Lanka it is spread over dozens of Acts, some from the 1930s and amended
+          many times since.
+        </p>
+        <p>
+          The demo has read {DOCUMENTS} documents, {PAGES} pages, in English. Most come from the Department of Labour,
           and the newest from the Department of Government Printing. The main ones are:
         </p>
         <dl className="flex flex-col">
@@ -82,6 +90,19 @@ export default function About() {
           The{" "}
           <TextLink href={`${REPO}/blob/main/corpus/sources.yaml`}>full list of documents</TextLink>{" "}
           gives the source of each one.
+        </p>
+      </Section>
+
+      <Section title="Other documents">
+        <p>
+          To use Verity RAG for something else, such as company policies or manuals, you replace the
+          documents, the instructions for the models, the test questions and the texts on this site.
+          It suits documents with clear headings and numbered sections best. Only the labour law demo
+          has been tested so far.
+        </p>
+        <p>
+          The{" "}
+          <TextLink href={`${REPO}#use-it-with-your-own-documents`}>steps are on GitHub</TextLink>.
         </p>
       </Section>
 

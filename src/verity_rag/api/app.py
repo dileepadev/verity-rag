@@ -55,7 +55,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     app = FastAPI(
         title="Verity RAG",
         version=version("verity-rag"),
-        description="Questions about Sri Lanka's labour law, answered with page citations.",
+        description="Questions answered from the indexed documents, with page citations.",
         lifespan=lifespan,
         # FastAPI's own spans would wrap ours and trace every health check, and its logs
         # quote invalid requests.

@@ -1,4 +1,5 @@
 import { pageRange } from "@/lib/citations";
+import { snippet } from "@/lib/format";
 import type { Source } from "@/lib/types";
 
 /** Passages as a list; each one opens its page. `labelled` shows the label answers cite. */
@@ -18,7 +19,7 @@ export function Passages({
           <button
             type="button"
             onClick={() => onOpen(source)}
-            className="w-full rounded-lg border bg-card p-4 text-left transition-colors outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring"
+            className="w-full rounded-3xl border bg-card p-5 text-left transition-colors outline-none hover:border-search focus-visible:ring-3 focus-visible:ring-ring"
           >
             <span className="block font-medium">
               {labelled && (
@@ -32,7 +33,9 @@ export function Passages({
               {source.section ? `${source.section}, ` : ""}
               {pageRange(source.page_start, source.page_end)}
             </span>
-            <span className="mt-2 line-clamp-3 text-sm">{source.text}</span>
+            <span className="mt-3 line-clamp-3 text-sm leading-relaxed text-foreground/85">
+              {snippet(source.text)}
+            </span>
             {labelled && (
               <span className="mt-2 block text-sm text-muted-foreground">
                 {source.effective_date

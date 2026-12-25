@@ -67,7 +67,7 @@ export function Feedback({ traceId, abstained = false }: { traceId: string; abst
       </div>
       {state === "why" && (
         <form
-          className="flex flex-col gap-3 rounded-lg border bg-card p-4"
+          className="flex flex-col gap-4 rounded-3xl border bg-card p-5"
           onSubmit={(event) => {
             event.preventDefault();
             send("down");
