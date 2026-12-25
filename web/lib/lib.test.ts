@@ -62,6 +62,13 @@ test("a checked sentence shows no bold markers", () => {
   assert.equal(withoutBold("half a **pair"), "half a pair");
 });
 
+test("narrow and no-break spaces become normal ones", () => {
+  assert.deepEqual(answerParts("is\u202f30,000\u00a0rupees"), [
+    { kind: "text", text: "is 30,000 rupees" },
+  ]);
+  assert.equal(withoutBold("**1\u202fJanuary** 2026"), "1 January 2026");
+});
+
 test("page ranges", () => {
   assert.equal(pageRange(3, 3), "page 3");
   assert.equal(pageRange(3, 4), "pages 3–4");

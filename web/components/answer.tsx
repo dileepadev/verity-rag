@@ -114,7 +114,7 @@ function AnswerText({ text, sources, onOpen }: Pick<Props, "text" | "sources" | 
             type="button"
             onClick={() => onOpen(source)}
             aria-label={`Source ${part.label}: ${source.document}, ${pageRange(source.page_start, source.page_end)}`}
-            className="mx-0.5 inline-flex min-h-6 min-w-6 items-center justify-center rounded bg-marker px-1.5 align-baseline font-sans text-sm font-medium text-marker-foreground outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+            className="mx-1 inline-flex min-h-6 min-w-6 items-center justify-center rounded bg-marker px-1.5 align-baseline font-sans text-sm font-medium text-marker-foreground outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
           >
             {part.label}
           </button>

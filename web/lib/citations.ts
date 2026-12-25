@@ -8,9 +8,12 @@ export type Part =
 const MARKS =
   /[[【]([^[\]【】\n]{0,200}?(?<![A-Za-z0-9])S\d+[^[\]【】\n]{0,200})[\]】]|\*\*([^*\n]+)\*\*/g;
 const LABEL = /(?<![A-Za-z0-9])S\d+/g;
+// Models put narrow and no-break spaces around numbers, which look squashed and wrap badly.
+const SPACES = /[\u00a0\u2009\u202f]/g;
 
 /** An answer as text, bold text and one part per cited source: `[S1, S3]` gives two. */
-export function answerParts(answer: string): Part[] {
+export function answerParts(raw: string): Part[] {
+  const answer = raw.replace(SPACES, " ");
   const parts: Part[] = [];
   let end = 0;
   for (const match of answer.matchAll(MARKS)) {
@@ -28,7 +31,7 @@ export function answerParts(answer: string): Part[] {
 
 /** A sentence without bold markers: a pair can start in one sentence and end in the next. */
 export function withoutBold(sentence: string): string {
-  return sentence.replaceAll("**", "");
+  return sentence.replaceAll("**", "").replace(SPACES, " ");
 }
 
 export function pageRange(start: number, end: number): string {
