@@ -8,7 +8,9 @@
 
 The documents are Sri Lanka's labour law: 62 Acts, ordinances and regulations. The system runs on free plans only.
 
-**Status:** built and tested on one machine, not deployed yet. A live demo and a video will be linked here with `v1.0.0`.
+**Try it: [verity-rag-web.vercel.app](https://verity-rag-web.vercel.app).** The service sleeps when nobody uses it, so the first question after a quiet spell takes a minute or two.
+
+![A question typed into the web app, the cited answer, and the page of the Act with the passage highlighted](docs/assets/demo.gif)
 
 ## Results
 
@@ -82,7 +84,7 @@ The Government Printer's site refuses downloads by a script, so four Acts have t
 
 ## Configuration and deployment
 
-Models, prompts, limits and thresholds are in [configs/](configs/). The API is set up for Google Cloud Run, the web app for Vercel, and the index for Supabase. The [runbook](docs/runbook.md) covers setup, deployment and incidents.
+Models, prompts, limits and thresholds are in [configs/](configs/). The API runs on Google Cloud Run, the web app on Vercel, and the index is in Supabase. A merge to `main` deploys the API and the web app. The [runbook](docs/runbook.md) covers setup, deployment and incidents.
 
 ## Security and privacy
 
@@ -93,7 +95,7 @@ No accounts and no cookies. Questions are stored for 30 days with emails, phone 
 - It is not legal advice, and it knows only the documents in its index.
 - One area of law, in English only.
 - The free plan allows about 30 answers a day. After that it shows the matching passages without an answer.
-- Once deployed, the service sleeps when nobody uses it, so the first question after a break will take a minute or more.
+- The service sleeps when nobody uses it, so the first question after a break takes a minute or two.
 - The LLM judge misses its calibration target, so read the correctness scores as comparisons between runs.
 
 ## More
