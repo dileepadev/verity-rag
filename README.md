@@ -8,37 +8,38 @@
 
 Verity RAG isn't tied to one subject. The live demo and every result below use one set of documents, Sri Lanka's labour law: 62 Acts, ordinances and regulations. You can [use your own](#use-it-with-your-own-documents). The system runs on free plans only.
 
-**Try it: [verity-rag-web.vercel.app](https://verity-rag-web.vercel.app).** The service sleeps when nobody uses it, so the first question after a quiet spell takes a minute or two.
+**Try it: [verity-rag-web.vercel.app](https://verity-rag-web.vercel.app).** The service sleeps when nobody uses it, so the first question after a quiet spell takes a minute or two. There is also a [two-minute video](https://github.com/dileepadev/verity-rag/releases/download/v1.0.0/verity-rag-demo.mp4) (MP4).
 
 ![A question in the web app, the cited answer, and the page it comes from with the passage marked](docs/assets/demo-light.webp#gh-light-mode-only)
 ![A question in the web app, the cited answer, and the page it comes from with the passage marked, in dark mode](docs/assets/demo-dark.webp#gh-dark-mode-only)
 
 ## Results
 
-Release [v0.5.0](https://github.com/dileepadev/verity-rag/releases/tag/v0.5.0) on the **test split**: 45 questions that were never used for tuning ([report](evals/reports/2026-12-23-49a488b-E8-gate1-test.md)).
+Release [v1.0.0](https://github.com/dileepadev/verity-rag/releases/tag/v1.0.0), the pipeline behind the live app, on the **test split**: 45 questions that were never used for tuning ([report](evals/reports/2026-12-25-b151efa-serving-test.md)).
 
 | Metric | Result | 95% interval | Target | Met |
 | --- | --- | --- | --- | --- |
-| Recall@10 | 0.960 | 0.893 to 1.000 | ≥ 0.90 | Yes |
-| MRR@10 | 0.805 | 0.713 to 0.899 | ≥ 0.70 | Yes |
+| Recall@10 | 0.914 | 0.823 to 0.986 | ≥ 0.90 | Yes |
+| MRR@10 | 0.738 | 0.627 to 0.854 | ≥ 0.70 | Yes |
 | Abstention recall | 0.900 | 0.667 to 1.000 | ≥ 0.85 | Yes |
-| Answer correctness (uncalibrated judge) | 0.733 | 0.622 to 0.856 | ≥ 0.85 | No |
-| False refusals | 0.143 | 0.029 to 0.257 | ≤ 0.10 | No |
-| Latency p95 | 117 s | | ≤ 8 s | No |
+| Answer correctness (uncalibrated judge) | 0.600 | 0.478 to 0.711 | ≥ 0.85 | No |
+| False refusals | 0.200 | 0.079 to 0.333 | ≤ 0.10 | No |
+| Latency p95 | 39 s | | ≤ 8 s | No |
 
-With 45 questions the intervals are wide.
+With 45 questions the intervals are wide. The run asks its questions back to back, so the latency includes waits for the free plan's rate limits. Three questions asked one at a time in the live app took 4.4 to 5.7 s.
 
-That release reranks with a large model that takes nearly two minutes on a CPU. The API uses a small one instead ([ADR-012](docs/adr/012-reranker-for-serving.md)), which trades quality for speed. On the dev split, search is measured on 105 questions and answers on 20:
+**The speed cost quality.** The release before, [v0.5.0](evals/reports/2026-12-23-49a488b-E8-gate1-test.md), answered the same questions with a large reranker that takes nearly two minutes on a CPU. This one uses a small reranker ([ADR-012](docs/adr/012-reranker-for-serving.md)):
 
-| Metric | API pipeline | Target | Met |
-| --- | --- | --- | --- |
-| Recall@10 | 0.768 | ≥ 0.90 | No |
-| MRR@10 | 0.523 | ≥ 0.70 | No |
-| Answer correctness (uncalibrated judge) | 0.750 | ≥ 0.85 | No |
-| False refusals | 0.125 | ≤ 0.10 | No |
-| Search and reranking, p95 | 3.8 s | | |
+| Metric | v0.5.0 | v1.0.0 |
+| --- | --- | --- |
+| Recall@10 | 0.960 | 0.914 |
+| Answer correctness (uncalibrated judge) | 0.733 | 0.600 |
+| False refusals | 0.143 | 0.200 |
+| Latency p95 | 117 s | 39 s |
 
-These two tables use different questions, so don't compare them line by line. The API pipeline hasn't been measured on the test split. Reports: [search](evals/reports/2026-12-24-b4bf812-serving-dev-retrieval.md), [answers](evals/reports/2026-12-24-0e7ddbf-serving-smoke.md).
+Compared question by question, correctness fell by 0.13 (95% interval 0.02 to 0.26), which is more than chance explains. The prompts, the decline threshold and the index changed too, so the reranker may not be the only cause.
+
+On the 105 dev questions, the same search scores lower: Recall@10 is 0.768 and MRR@10 0.523 ([report](evals/reports/2026-12-24-b4bf812-serving-dev-retrieval.md)).
 
 ![Answer correctness against tokens per question, by experiment](evals/ablations.svg)
 
@@ -52,6 +53,10 @@ These two tables use different questions, so don't compare them line by line. Th
 4. Otherwise the LLM answers from those passages only, with a citation after every claim, or replies that they don't contain the answer.
 5. A second, smaller model checks each sentence against the passage it cites. If too many fail, the answer is withdrawn.
 
+Every request is traced. This is one question to the live app; reranking on a CPU takes more than half of the time:
+
+![Timeline of one question that took 4.5 seconds: vector search 0.70 s, keyword search 0.10 s, reranking 2.45 s, the relevance check 0.07 s, writing the answer 0.50 s and checking each sentence 0.48 s](docs/assets/trace.svg)
+
 The full design is in [docs/design.md](docs/design.md).
 
 ## Evaluation
@@ -64,9 +69,14 @@ The full design is in [docs/design.md](docs/design.md).
 
 ## What still goes wrong
 
-- **It declines questions it could answer:** 5 of the 15 failures on the test split ([report](evals/reports/2026-12-23-49a488b-E8-gate1-test.md)).
-- **It gets a condition wrong or leaves it out:** 2 of the 8 failures in the first full-pipeline run ([error analysis](docs/error-analysis.md)).
-- **Answers were cut off at the output limit:** 2 more of those 8. The limit is now four times higher, and none of the API pipeline's 20 answers was cut off.
+24 of the 45 test answers weren't fully correct, according to the uncalibrated judge ([report](evals/reports/2026-12-25-b151efa-serving-test.md)):
+
+- **It leaves something out:** 12 answers were right as far as they went, but missed a condition or a part.
+- **It declines questions it could answer:** 7.
+- **It gives a wrong answer:** 4. Open the citation before relying on an answer.
+- **It answers a question the documents don't cover:** 1 of the 10 such questions.
+
+The causes are studied on the dev questions only, in the [error analysis](docs/error-analysis.md).
 
 ## Quickstart
 
