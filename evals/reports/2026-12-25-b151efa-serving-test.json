@@ -1,0 +1,132 @@
+{
+  "run_id": "serving-test-b151efa-097c7494",
+  "experiment": "serving",
+  "description": "Served pipeline (E8 + gate 1, small reranker on the top 20, rules in a system prompt)",
+  "split": "test",
+  "started_at": "2026-12-25T02:57:45+00:00",
+  "git_sha": "b151efa96984cce1400989a01da30f3967a20c9e",
+  "git_dirty": false,
+  "dataset_version": "v1",
+  "answers": "all",
+  "questions": 45,
+  "answered": 45,
+  "report": "2026-12-25-b151efa-serving-test.md",
+  "metrics": {
+    "Recall@5": {
+      "value": 0.8785714285714286,
+      "low": 0.7823495370370371,
+      "high": 0.9621422558922559,
+      "n": 35
+    },
+    "Recall@10": {
+      "value": 0.9142857142857143,
+      "low": 0.8229166666666666,
+      "high": 0.9857142857142858,
+      "n": 35
+    },
+    "MRR@10": {
+      "value": 0.738095238095238,
+      "low": 0.6272905465949821,
+      "high": 0.8535511363636364,
+      "n": 35
+    },
+    "nDCG@10": {
+      "value": 0.566143329949834,
+      "low": 0.4796838653483491,
+      "high": 0.6534980314542036,
+      "n": 35
+    },
+    "Faithfulness": {
+      "value": null,
+      "low": null,
+      "high": null,
+      "n": 0
+    },
+    "Citation precision": {
+      "value": null,
+      "low": null,
+      "high": null,
+      "n": 0
+    },
+    "Citation recall": {
+      "value": 0.880952380952381,
+      "low": 0.7618849206349206,
+      "high": 0.9761904761904762,
+      "n": 35
+    },
+    "Answer correctness (uncalibrated judge)": {
+      "value": 0.6,
+      "low": 0.4777777777777778,
+      "high": 0.7113888888888886,
+      "n": 45
+    },
+    "Abstention precision": {
+      "value": 0.5625,
+      "low": 0.3123798076923078,
+      "high": 0.8183155080213903,
+      "n": 16
+    },
+    "Abstention recall": {
+      "value": 0.9,
+      "low": 0.6666666666666666,
+      "high": 1.0,
+      "n": 10
+    },
+    "Abstention F1": {
+      "value": 0.6923076923076923,
+      "low": 0.4444444444444444,
+      "high": 0.8750000000000001,
+      "n": 45
+    },
+    "False-refusal rate": {
+      "value": 0.2,
+      "low": 0.07889676113360328,
+      "high": 0.3333333333333333,
+      "n": 35
+    },
+    "Retrieval latency p50": {
+      "value": 7.118608644000005,
+      "low": null,
+      "high": null,
+      "n": 45
+    },
+    "Retrieval latency p95": {
+      "value": 11.435062296600243,
+      "low": null,
+      "high": null,
+      "n": 45
+    },
+    "Latency p50": {
+      "value": 24.77093803599996,
+      "low": null,
+      "high": null,
+      "n": 31
+    },
+    "Latency p95": {
+      "value": 38.69489166999995,
+      "low": null,
+      "high": null,
+      "n": 31
+    },
+    "Tokens per query, mean": {
+      "value": 3732.75,
+      "low": null,
+      "high": null,
+      "n": 32
+    },
+    "Tokens per query, p95": {
+      "value": 4332.55,
+      "low": null,
+      "high": null,
+      "n": 32
+    },
+    "Tokens per query, max": {
+      "value": 4521.0,
+      "low": null,
+      "high": null,
+      "n": 32
+    }
+  },
+  "generator_tokens": 119448,
+  "judge_tokens": 12803
+}

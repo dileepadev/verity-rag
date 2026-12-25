@@ -18,6 +18,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | Reranker for serving (#112) | 2026-12-24 | Five rerankers on the same 50 candidates for the 105 dev questions of golden set v1, and gate 1 swept for the chosen one | A 32M-parameter reranker takes 3.8 s a question at p95 instead of about 110 s, and sends the generator less of the evidence: 0.727 against 0.816 |
 | Served pipeline, smoke (#106) | 2026-12-24 | The 6 failed answers of the 20 smoke questions in golden set v1 | Correctness 0.750 against E8's 0.650, with intervals that overlap; no answer is cut off, but none needed more than 667 output tokens, so the run doesn't test the higher limit; 4 of the 6 failures come from search or gate 1 |
 | Judge v3 calibration (#110) | 2026-12-25 | Judge v3 and v2 against the calibration labels on the 59 answers v3 wasn't drafted from | v3 misses the 0.70 target on all three criteria: correctness 0.67, faithfulness 0.62, citation support 0.56. No difference from v2 is distinguishable from chance, so runs keep judge v1 |
+| Served pipeline, test split (#31) | 2026-12-25 | Run once on the 45 test questions of golden set v1 for the `v1.0.0` release | Not analysed: the test split is never used for tuning. Correctness is 0.133 lower than `v0.5.0`'s on the same questions (95% interval 0.022 to 0.256) |
 
 ## Parsing spot-check (#10), 2026-12-15
 
