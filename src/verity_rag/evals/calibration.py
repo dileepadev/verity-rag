@@ -9,6 +9,7 @@ correctness (yes / partial / no), faithfulness (yes / no) and citation support
 (yes / no, one decision per pair), the agreement, κ and the confusion matrix.
 """
 
+import hashlib
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -23,6 +24,7 @@ from verity_rag.generation.citations import citation_pairs
 from verity_rag.retrieval.dense import RetrievedChunk
 
 Criterion = Literal["correct", "faithful", "citation"]
+Half = Literal["draft", "measure"]
 CLASSES: dict[Criterion, tuple[str, ...]] = {
     "correct": ("yes", "partial", "no"),
     "faithful": ("yes", "no"),
@@ -219,13 +221,20 @@ def _add(
 
 
 def render_calibration(
-    agreements_: Sequence[Agreement], items: int, judge: str, prompt: str, target: float
+    agreements_: Sequence[Agreement],
+    items: int,
+    judge: str,
+    prompt: str,
+    target: float,
+    part: Half | None = None,
 ) -> str:
-    """The calibration report: κ per criterion, then each confusion matrix."""
+    """The calibration report: κ per criterion, then each confusion matrix. `part` is
+    the half of the sheet the answers are from, if not all of it."""
     lines = [
         "# Judge calibration",
         "",
         f"Judge `{judge}` with prompt `{prompt}`, against hand labels on {items} answers.",
+        *([f"The answers are the sheet's `{part}` half, split by question."] if part else []),
         f"Target: κ ≥ {target:.2f} on every criterion (docs/design.md §12.3).",
         "",
         "| Criterion | Labels | Agreement | Cohen's κ | Meets target | Judge undecided |",
@@ -253,6 +262,14 @@ def render_calibration(
             cells = " | ".join(str(matrix.get((hand, judge), 0)) for judge in classes)
             lines.append(f"| {hand} | {cells} |")
     return "\n".join(lines) + "\n"
+
+
+def half(question_id: str, seed: int) -> Half:
+    """Which half of the sheet a question's answers are in: a prompt is drafted from one
+    and measured on the other. It goes by question, so answers to the same question,
+    which tend to fail alike, never sit in both halves."""
+    digest = hashlib.sha256(f"{seed}:{question_id}".encode()).digest()
+    return "measure" if digest[0] % 2 else "draft"
 
 
 def _share(value: float | None) -> str:

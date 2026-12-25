@@ -12,7 +12,13 @@ from pathlib import Path
 from openai.types.chat import ChatCompletionMessageParam
 
 from verity_rag.config import DEFAULT_CONFIG_PATH, Settings, experiment_path, load_settings
-from verity_rag.evals.calibration import SheetItem, agreements, render_calibration, sheet_items
+from verity_rag.evals.calibration import (
+    SheetItem,
+    agreements,
+    half,
+    render_calibration,
+    sheet_items,
+)
 from verity_rag.evals.golden import (
     GoldenRecord,
     check,
@@ -114,6 +120,9 @@ def _parser() -> argparse.ArgumentParser:
 
     calibrate_cmd = commands.add_parser(
         "calibrate", help="judge the labelled answers and report Cohen's kappa"
+    )
+    calibrate_cmd.add_argument(
+        "--half", choices=["draft", "measure"], help="only one half of the sheet (default: all)"
     )
     calibrate_cmd.set_defaults(run=_calibrate)
 
@@ -381,7 +390,12 @@ def _calibrate(args: argparse.Namespace, settings: Settings, root: Path) -> int:
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     config, run_config = settings.evals.calibration, settings.evals.run
-    labelled = [item for item in _load_sheet(root / config.sheet) if item.labelled]
+    labelled = [
+        item
+        for item in _load_sheet(root / config.sheet)
+        if item.labelled
+        and (args.half is None or half(item.question_id, config.split_seed) == args.half)
+    ]
     if not labelled:
         sys.stderr.write(f"No labelled answers in {config.sheet}: make calibration-sheet\n")
         return 2
@@ -405,6 +419,7 @@ def _calibrate(args: argparse.Namespace, settings: Settings, root: Path) -> int:
         settings.llm.roles[run_config.judge_role].model,
         str(config.judge_prompt),
         config.target_kappa,
+        args.half,
     )
     (root / config.report).write_text(report, encoding="utf-8")
     sys.stdout.write(report)

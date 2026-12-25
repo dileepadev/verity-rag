@@ -58,7 +58,7 @@ The full design is in [docs/design.md](docs/design.md).
 
 - **Golden set:** 150 questions with evidence quotes from the law, 45 of which should be declined or corrected ([datasheet](evals/datasets/README.md)). 106 are paraphrased from official FAQs.
 - **One change at a time:** each experiment is a config file and a report ([ablation table](evals/ablations.md)).
-- **Judge:** an LLM scores the answers. Against 100 labelled answers it reaches Cohen's κ of 0.65 for correctness, below the 0.70 target ([report](evals/judges/calibration/report_v2.md)). Use its scores to compare runs, not as absolute quality.
+- **Judge:** an LLM scores the answers, and it isn't calibrated. Two newer judge prompts were measured against labelled answers, and both miss the target of 0.70 for Cohen's κ: 0.65 and 0.67 for correctness ([v2](evals/judges/calibration/report_v2.md), [v3](evals/judges/calibration/report_v3.md)). Use the scores to compare runs, not as absolute quality.
 - **CI gate:** a PR that changes the pipeline is measured, and fails if a metric drops below its [limit](evals/thresholds.yaml).
 - **When to decline:** the threshold comes from a sweep over the dev split ([curve](evals/reports/2026-12-20-a278921-E8-dev-retrieval-sweep.md)).
 
@@ -109,7 +109,7 @@ No accounts and no cookies. Questions are stored for 30 days with emails, phone 
 - The demo covers one area of law, in English only. Other documents haven't been tested.
 - The free plan allows about 30 answers a day. After that it shows the matching passages without an answer.
 - The service sleeps when nobody uses it, so the first question after a break takes a minute or two.
-- The LLM judge misses its calibration target, so read the correctness scores as comparisons between runs.
+- The LLM judge isn't calibrated, so read the correctness scores as comparisons between runs.
 
 ## More
 

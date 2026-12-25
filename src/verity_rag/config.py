@@ -278,6 +278,7 @@ class CalibrationConfig(_Settings):
     sheet: Path  # the labelled answers, JSONL
     report: Path  # the Markdown report, κ per criterion
     target_kappa: float = Field(gt=0, le=1)
+    split_seed: int  # which questions a prompt is drafted from and which it is measured on
 
 
 class InjectionConfig(_Settings):

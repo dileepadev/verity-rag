@@ -34,6 +34,7 @@ Every release also includes an **Eval results** table measured on the test split
 - Answers show normal spaces where the model writes narrow ones, so "30,000 rupees" no longer looks squashed (refs #136)
 - Web app: a new design in light and dark with a theme button, a home page that shows each step on a measured question, and a contact section on every page. The site, [README.md](./README.md) and the API's description now present Verity RAG as a general project, with Sri Lanka's labour law as its live demo, and explain how to use other documents. The README's clip shows the new design in the reader's GitHub theme (fixes #143)
 - [README.md](./README.md) links the live web app and shows a short clip of a question, its cited answer and the highlighted page (refs #31)
+- Judge prompt v3 and its κ report on 59 answers it wasn't drafted from (`make calibrate HALF=measure`). It misses the 0.70 target on all three criteria (correctness 0.67, faithfulness 0.62, citation support 0.56), so runs keep judge v1 and the judge-based metrics stay uncalibrated ([docs/error-analysis.md](./docs/error-analysis.md), refs #110)
 
 ## [v0.5.0] - 2026-12-23
 

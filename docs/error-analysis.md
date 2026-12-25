@@ -17,6 +17,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | E8-gate1 full pipeline, test split (#23) | 2026-12-23 | Run once on the 45 test questions of golden set v1 for the `v0.5.0` release | Not analysed: the test split is never used for tuning |
 | Reranker for serving (#112) | 2026-12-24 | Five rerankers on the same 50 candidates for the 105 dev questions of golden set v1, and gate 1 swept for the chosen one | A 32M-parameter reranker takes 3.8 s a question at p95 instead of about 110 s, and sends the generator less of the evidence: 0.727 against 0.816 |
 | Served pipeline, smoke (#106) | 2026-12-24 | The 6 failed answers of the 20 smoke questions in golden set v1 | Correctness 0.750 against E8's 0.650, with intervals that overlap; no answer is cut off, but none needed more than 667 output tokens, so the run doesn't test the higher limit; 4 of the 6 failures come from search or gate 1 |
+| Judge v3 calibration (#110) | 2026-12-25 | Judge v3 and v2 against the calibration labels on the 59 answers v3 wasn't drafted from | v3 misses the 0.70 target on all three criteria: correctness 0.67, faithfulness 0.62, citation support 0.56. No difference from v2 is distinguishable from chance, so runs keep judge v1 |
 
 ## Parsing spot-check (#10), 2026-12-15
 
@@ -483,3 +484,36 @@ q051 and q120 are the serious ones: they give a wrong answer with citations, and
 - **Latency here is too high:** the laptop was running tests at the same time, and the times include waits for Groq's rate limits. Take search times from the dev run (3.8 s at p95).
 - **E6-20b-high hasn't been run again** with the higher limit.
 - **Commits:** `0e7ddbf` and `b4bf812` were measured before the branches were rebased, so they aren't in `main`'s history. The pipeline code is the same; after `b4bf812`, only gate 1's thresholds in `serving.yaml` changed, to the values from its sweep.
+
+## Judge v3 calibration (#110), 2026-12-25
+
+Judge v3 ([evals/judges/judge_v3.md](../evals/judges/judge_v3.md)) with the same model, `qwen/qwen3.8-27b`. The 100 labelled answers are split by question into 41 to draft the prompt from and 59 to measure it on (`make calibrate HALF=measure`). Confusion matrices: [report_v3.md](../evals/judges/calibration/report_v3.md). **It misses the κ ≥ 0.70 target on every criterion.**
+
+### Judge v3 results
+
+Both judges on the same 59 answers, which cover 26 questions:
+
+| Criterion | v2 κ (95% interval) | v3 κ (95% interval) | Difference (95% interval) |
+| --- | --- | --- | --- |
+| Correctness | 0.62 (0.44 to 0.78) | 0.67 (0.46 to 0.84) | +0.05 (-0.22 to 0.31) |
+| Faithfulness | 0.72 (0.49 to 0.91) | 0.62 (0.36 to 0.83) | -0.10 (-0.33 to 0.13) |
+| Citation support | 0.43 (0.24 to 0.60) | 0.56 (0.40 to 0.73) | +0.14 (-0.12 to 0.40) |
+
+Intervals are bootstrapped over answers, 1,000 times, with the same resampled answers for both judges. Every difference includes zero, so these answers don't show that v3 is better or worse than v2. v2's 0.72 on faithfulness isn't a pass: on all 100 answers it was 0.68.
+
+### Judge v3 findings
+
+- **Correctness errors changed direction.** v2 graded 9 answers `partial` that the labels call `yes`. v3 does that to none, but gives `yes` to 6 answers labelled `partial` and 3 labelled `no`. Telling the judge to ignore extras also makes it miss conditions that matter.
+- **Citation errors moved from lenient to strict.** Of the 149 pairs, v3 accepts 9 that the labels reject (v2: 22) and rejects 18 that the labels accept (v2: 7).
+- **Faithfulness got stricter without catching more.** v3 still accepts 4 answers labelled `no` (v2: 5), and now rejects 5 labelled `yes` (v2: 1).
+
+### Judge v3 limits
+
+- **The held-out half isn't fully unseen.** v3's two main rules come from the findings on v2 above, which were made on all 100 answers, and most of the examples named there are in the measured half. That favours v3, and it still misses.
+- **c010 and c030 stay as labelled.** Reviewing them is the maintainer's, and it has to happen without looking at the judge's verdicts.
+- **A majority of 3 runs wasn't tried** (design §12.3 step 6). It triples the judge calls for the borderline answers, on a model with a daily limit.
+
+### Judge v3 decisions
+
+- **Runs keep judge v1**, and faithfulness and citation precision stay out of the reports.
+- **The judge-based metrics stay uncalibrated.** The README says so.

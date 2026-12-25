@@ -156,10 +156,11 @@ evals:
     step: 0.01 # of the score range; weak matches score below 0.1 of 1, so 0.05 skips the trade-off
     max_false_refusal: 0.10 # §8.7: "pick the point that meets false refusals <= 10%"
   calibration: # the judge against hand labels (docs/design.md §12.3): make calibrate
-    judge_prompt: evals/judges/judge_v2.md # adds faithfulness and citation support to v1
-    sheet: evals/judges/calibration/sheet_v2.jsonl # answers and their labels, for judge_v2
-    report: evals/judges/calibration/report_v2.md
+    judge_prompt: evals/judges/judge_v3.md # stricter on support, less strict on extras than v2
+    sheet: evals/judges/calibration/sheet_v2.jsonl # answers and their labels
+    report: evals/judges/calibration/report_v3.md
     target_kappa: 0.70 # "substantial" agreement on every criterion (§12.3)
+    split_seed: 110 # HALF=draft or measure in make calibrate, split by question
   injection: # attacks on the served prompts (§14.2, LLM01): make injection
     cases: evals/security/injection.yaml
     corpus: tests/fixtures/corpus # fictional laws, so an answer can only come from the passages

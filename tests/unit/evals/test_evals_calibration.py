@@ -8,6 +8,7 @@ from verity_rag.evals.calibration import (
     SheetSource,
     agreements,
     cohen_kappa,
+    half,
     render_calibration,
     sheet_items,
 )
@@ -139,3 +140,17 @@ def test_the_sheet_takes_answered_questions_with_their_sources() -> None:
     assert isinstance(answered, QuestionResult) and isinstance(
         answered.retrieved[0], RetrievedRecord
     )
+
+
+def test_half_is_stable_and_splits_the_questions_about_evenly() -> None:
+    halves = {f"q{number:03d}": half(f"q{number:03d}", 110) for number in range(1, 151)}
+
+    assert halves == {question: half(question, 110) for question in halves}
+    assert 60 <= list(halves.values()).count("measure") <= 90
+
+
+def test_report_names_the_half_it_was_measured_on() -> None:
+    report = render_calibration([], 48, "judge", "judge_v3.md", 0.7, "measure")
+
+    assert "on 48 answers" in report
+    assert "the sheet's `measure` half" in report

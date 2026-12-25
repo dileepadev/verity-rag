@@ -62,8 +62,8 @@ smoke: ## The CI eval gate: retrieval on all of dev, answers on the smoke sample
 calibration-sheet: ## Add eval runs' answers, unlabelled, to the judge calibration sheet: make calibration-sheet RUN="evals/out/[run-id] ..."
 	uv run python -m verity_rag.evals calibration-sheet $(RUN)
 
-calibrate: ## Judge the labelled answers in the calibration sheet and write the kappa report
-	uv run python -m verity_rag.evals calibrate
+calibrate: ## Judge the labelled answers in the calibration sheet and write the kappa report (HALF=measure: only the held-out half)
+	uv run python -m verity_rag.evals calibrate $(if $(HALF),--half $(HALF))
 
 sweep: ## Replay gate 1 thresholds on the latest dev run (RUN=evals/out/[run-id]) and write the PR curve (E8)
 	uv run python -m verity_rag.evals sweep $(RUN)
