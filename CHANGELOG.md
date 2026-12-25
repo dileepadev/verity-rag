@@ -32,6 +32,7 @@ Every release also includes an **Eval results** table measured on the test split
 - [README.md](./README.md) puts the results first, with the test-split numbers and the targets they miss, then how it works, the quickstart and the limitations (refs #31)
 - Web app redesign: a new look in light and dark, an About page (what it covers, how an answer is made, what it can't do), progress while an answer is made with a notice when the service is starting, copy and ask-another buttons, and a pointer on everything that can be clicked. Each answer shows the models that wrote and checked it, from the new `models` field of the API's `done` event, with the time, the tokens and the result of the check (fixes #136)
 - Answers show normal spaces where the model writes narrow ones, so "30,000 rupees" no longer looks squashed (refs #136)
+- [README.md](./README.md) links the live web app and shows a short clip of a question, its cited answer and the highlighted page (refs #31)
 
 ## [v0.5.0] - 2026-12-23
 
