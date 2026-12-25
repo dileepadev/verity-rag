@@ -117,7 +117,8 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
   - feedback buttons.
 - Clear notices: "AI-generated answer based only on the listed documents. Not legal advice." and "Don't enter personal information."
 - A short privacy page ([§15.2](07-security-and-privacy.md#152-controls)).
-- Mobile-first layout, keyboard accessible.
+- Mobile-first layout, keyboard accessible. Light and dark themes: the system's setting, until someone switches it. Animations stop when reduced motion is on.
+- The home page presents a general system, with the indexed subject labelled as the live demo.
 
 ### 8.10 Feedback and data flywheel
 

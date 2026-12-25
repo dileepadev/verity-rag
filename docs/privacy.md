@@ -15,6 +15,7 @@ The service has no accounts and sets no cookies. People may still describe their
 | IP address | Yes | The API's memory, for rate limits | Until the instance stops |
 | IP address in the hosts' own request logs | Yes | Google Cloud, Vercel | The host's retention |
 | Daily count of answers | No | Postgres (`daily_usage`) | Kept |
+| Light or dark theme, if someone switches it | No | Their own browser (`localStorage`), never sent | Until they clear it |
 | Corpus documents | No, public law | Postgres and Supabase Storage | Until removed from `corpus/sources.yaml` |
 
 The LLM call cache is switched off in the API, because it would write questions to disk.

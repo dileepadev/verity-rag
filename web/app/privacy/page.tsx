@@ -9,8 +9,9 @@ export default function Privacy() {
   return (
     <Prose title="Privacy">
       <p>
-        You are talking to an AI system. It has no accounts and sets no cookies. Please don&apos;t
-        enter names, contact details or anything else that identifies you or someone else.
+        You are talking to an AI system. It has no accounts and sets no cookies. If you switch between
+        light and dark, your browser remembers the choice. Please don&apos;t enter names, contact
+        details or anything else that identifies you or someone else.
       </p>
       <Section title="What is stored">
         <ul className="flex list-disc flex-col gap-2 pl-5">

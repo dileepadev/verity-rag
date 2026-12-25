@@ -22,6 +22,8 @@ const DECLINED: Record<NonNullable<Done["gate"]>, string> = {
   verifier: "An answer was written, but the check found too little support for it.",
 };
 
+const CARD = "rounded-[2rem] border bg-card p-6 sm:p-9";
+
 type Props = {
   text: string;
   sources: Source[];
@@ -31,15 +33,21 @@ type Props = {
 };
 
 export function Answer({ text, sources, result, onOpen, onReset }: Props) {
-  if (!result) return <AnswerText text={text} sources={sources} onOpen={onOpen} />;
+  if (!result) {
+    return (
+      <div className={`${CARD} max-w-3xl`}>
+        <AnswerText text={text} sources={sources} onOpen={onOpen} />
+      </div>
+    );
+  }
   if (result.mode === "search_only" || result.abstained) {
     return <NoAnswer result={result} onOpen={onOpen} onReset={onReset} />;
   }
   const answer = result.answer ?? text;
   const cited = citedSources(result.sentences, result.sources);
   return (
-    <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
-      <div className="flex min-w-0 flex-col gap-6">
+    <div className="grid items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_23rem]">
+      <div className={`${CARD} flex min-w-0 flex-col gap-7`}>
         <AnswerText text={answer} sources={sources} onOpen={onOpen} />
         <MadeBy result={result} />
         <Actions onReset={onReset}>
@@ -47,7 +55,7 @@ export function Answer({ text, sources, result, onOpen, onReset }: Props) {
         </Actions>
       </div>
       <section aria-label="Sources" className="flex flex-col gap-3 lg:row-span-2">
-        <h3 className="font-medium">Cited passages</h3>
+        <h3 className="font-heading text-xl font-semibold tracking-tight">Cited passages</h3>
         <Passages sources={cited} onOpen={onOpen} labelled />
       </section>
       <div className="flex min-w-0 flex-col gap-6">
@@ -64,14 +72,14 @@ function NoAnswer({ result, onOpen, onReset }: Omit<Props, "text" | "sources" | 
     <div className="flex max-w-3xl flex-col gap-6">
       {declined ? (
         <div className="flex flex-col gap-2">
-          <p className="font-serif text-xl">
+          <p className="font-heading text-2xl leading-snug font-medium tracking-tight text-balance">
             The documents here don&apos;t clearly answer this, so there is no answer. The closest
             sections are below.
           </p>
           {result.gate && <p className="text-muted-foreground">{DECLINED[result.gate]}</p>}
         </div>
       ) : (
-        <p className="font-serif text-xl">
+        <p className="font-heading text-2xl leading-snug font-medium tracking-tight text-balance">
           {result.reason && SEARCH_ONLY[result.reason]} These are the closest passages to your
           question.
         </p>
@@ -101,7 +109,7 @@ function AnswerText({ text, sources, onOpen }: Pick<Props, "text" | "sources" | 
   return (
     <p
       data-testid="answer"
-      className="max-w-[65ch] font-serif text-xl leading-relaxed whitespace-pre-line"
+      className="max-w-[60ch] text-xl leading-relaxed whitespace-pre-line sm:text-2xl sm:leading-relaxed"
     >
       {answerParts(text).map((part, index) => {
         if (part.kind === "text") return <Fragment key={index}>{part.text}</Fragment>;
@@ -114,7 +122,7 @@ function AnswerText({ text, sources, onOpen }: Pick<Props, "text" | "sources" | 
             type="button"
             onClick={() => onOpen(source)}
             aria-label={`Source ${part.label}: ${source.document}, ${pageRange(source.page_start, source.page_end)}`}
-            className="mx-1 inline-flex min-h-6 min-w-6 items-center justify-center rounded bg-marker px-1.5 align-baseline font-sans text-sm font-medium text-marker-foreground outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+            className="mx-1 inline-flex min-h-6 min-w-6 items-center justify-center rounded bg-marker px-1.5 align-middle text-sm font-medium text-marker-foreground outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
           >
             {part.label}
           </button>

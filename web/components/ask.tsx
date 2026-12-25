@@ -1,13 +1,16 @@
 "use client";
 
+import { ArrowUp } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Answer } from "@/components/answer";
 import { CitationViewer } from "@/components/citation-viewer";
 import { Progress } from "@/components/progress";
+import { Stage } from "@/components/stage";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, ask, wake } from "@/lib/api";
+import { DEMO, DOCUMENTS } from "@/lib/site";
 import type { Done, Meta, Source } from "@/lib/types";
 
 const MAX_CHARS = 1000; // the API's limit
@@ -93,93 +96,108 @@ export function Ask({ figure, children }: { figure: ReactNode; children: ReactNo
 
   return (
     <>
-      <div className="bg-band text-band-foreground">
-        <div
-          className={`mx-auto grid w-full max-w-6xl items-center gap-x-16 gap-y-10 px-4 ${idle ? "pt-8 pb-14 lg:grid-cols-[minmax(0,1fr)_25rem] lg:pt-14 lg:pb-20" : "pt-2 pb-8"}`}
-        >
-          <div className="flex min-w-0 flex-col gap-6">
-            <div className={idle ? "flex flex-col gap-4" : "sr-only"}>
-              <h1 className="font-serif text-4xl text-balance sm:text-5xl">
-                Ask Sri Lanka&apos;s labour law
+      <div className="-mt-20 px-3 pt-3 sm:-mt-23 sm:px-5 sm:pt-5">
+        <Stage className={idle ? "" : "h-52"}>
+          <div
+            className={
+              idle
+                ? "mx-auto grid w-full max-w-6xl items-center gap-x-10 px-5 pt-24 pb-34 sm:px-8 lg:grid-cols-[1.15fr_1fr] lg:pt-28 lg:pb-34"
+                : "sr-only"
+            }
+          >
+            <div className="flex flex-col gap-6">
+              <h1 className="display text-[clamp(2.9rem,7vw,5.75rem)]">
+                Answers you
+                <br />
+                can check.
               </h1>
-              <p className="max-w-[55ch] text-lg text-band-muted">
-                Every answer cites the page of the Act it comes from. If the documents don&apos;t
-                cover your question, you get the closest sections instead of a guess.
+              <p className="max-w-[46ch] text-pretty text-white/90 sm:text-xl">
+                Verity RAG answers questions from long, messy documents and marks the lines each
+                answer comes from. If the documents don&apos;t cover a question, it says so.
               </p>
             </div>
-            <form
-              className="flex flex-col gap-2 rounded-xl bg-card p-4 text-card-foreground shadow-lg shadow-black/20"
-              onSubmit={(event) => {
+            {idle && figure}
+          </div>
+        </Stage>
+      </div>
+
+      <div className="relative mx-auto -mt-22 flex w-full max-w-4xl flex-col gap-5 px-5 sm:px-8">
+        <form
+          className="flex flex-col gap-2 rounded-[1.75rem] border bg-card p-3 shadow-2xl shadow-black/20 transition-colors focus-within:border-ring"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit(question);
+          }}
+        >
+          <label htmlFor="question" className="sr-only">
+            Your question
+          </label>
+          <p id="question-scope" className="flex items-center gap-2 px-3 pt-1 text-sm">
+            <span className="rounded-full bg-good/15 px-2.5 py-0.5 font-medium text-good">
+              Live demo
+            </span>
+            {DEMO}, {DOCUMENTS} documents
+          </p>
+          <Textarea
+            ref={box}
+            id="question"
+            name="question"
+            value={question}
+            maxLength={MAX_CHARS}
+            rows={idle ? 2 : 1}
+            placeholder="Ask about pay, leave, gratuity or notice"
+            aria-describedby="question-scope question-hint"
+            onFocus={() => {
+              if (!woken.current) wake();
+              woken.current = true;
+            }}
+            onChange={(event) => setQuestion(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault();
                 submit(question);
-              }}
-            >
-              <label htmlFor="question" className="text-sm font-medium">
-                Your question
-              </label>
-              <Textarea
-                ref={box}
-                id="question"
-                name="question"
-                value={question}
-                maxLength={MAX_CHARS}
-                rows={idle ? 3 : 1}
-                placeholder="For example: how many days of annual leave do I get?"
-                aria-describedby="question-hint"
-                onFocus={() => {
-                  if (!woken.current) wake();
-                  woken.current = true;
-                }}
-                onChange={(event) => setQuestion(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    submit(question);
-                  }
-                }}
-                className={`text-base md:text-base ${idle ? "min-h-24" : "min-h-10"}`}
-              />
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p id="question-hint" className="text-sm text-muted-foreground">
-                  Don&apos;t enter personal information.
-                </p>
-                {busy ? (
-                  <Button
-                    type="button"
-                    size="lg"
-                    variant="outline"
-                    className="px-5"
-                    onClick={() => running.current?.abort()}
-                  >
-                    Stop
-                  </Button>
-                ) : (
-                  <Button type="submit" size="lg" className="px-5" disabled={!question.trim()}>
-                    Ask
-                  </Button>
-                )}
-              </div>
-            </form>
-            {idle && (
-              <section aria-label="Example questions" className="flex flex-wrap gap-2">
-                {EXAMPLES.map((example) => (
-                  <button
-                    key={example}
-                    type="button"
-                    className="rounded-lg border border-band-foreground/30 px-3 py-2 text-left text-sm transition-colors outline-none hover:bg-band-foreground/10 focus-visible:ring-3 focus-visible:ring-ring"
-                    onClick={() => {
-                      setQuestion(example);
-                      submit(example);
-                    }}
-                  >
-                    {example}
-                  </button>
-                ))}
-              </section>
+              }
+            }}
+            className={`resize-none border-0 px-3 text-lg focus-visible:ring-0 md:text-lg dark:bg-transparent ${idle ? "min-h-18" : "min-h-10"}`}
+          />
+          <div className="flex items-center justify-between gap-3 pl-3">
+            <p id="question-hint" className="text-sm text-muted-foreground">
+              Don&apos;t enter personal information.
+            </p>
+            {busy ? (
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                onClick={() => running.current?.abort()}
+              >
+                Stop
+              </Button>
+            ) : (
+              <Button type="submit" size="lg" disabled={!question.trim()}>
+                Ask
+                <ArrowUp aria-hidden />
+              </Button>
             )}
           </div>
-          {idle && figure}
-        </div>
+        </form>
+        {idle && (
+          <section aria-label="Example questions" className="flex flex-wrap justify-center gap-2">
+            {EXAMPLES.map((example) => (
+              <button
+                key={example}
+                type="button"
+                className="rounded-full border bg-card px-4 py-2 text-left text-sm transition-colors outline-none hover:border-search hover:text-search focus-visible:ring-3 focus-visible:ring-ring"
+                onClick={() => {
+                  setQuestion(example);
+                  submit(example);
+                }}
+              >
+                {example}
+              </button>
+            ))}
+          </section>
+        )}
       </div>
 
       {idle && children}
@@ -189,12 +207,14 @@ export function Ask({ figure, children }: { figure: ReactNode; children: ReactNo
           ref={answer}
           aria-label="Answer"
           aria-busy={busy}
-          className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10"
+          className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-14 pb-24 sm:px-6"
         >
-          <h2 className="max-w-[40ch] font-serif text-3xl text-balance">{asked}</h2>
+          <h2 className="display max-w-[24ch] text-3xl sm:text-5xl">
+            {asked}
+          </h2>
           {busy && <Progress step={phase === "searching" ? 0 : text ? 2 : 1} />}
           {error && (
-            <p role="alert" className="max-w-3xl rounded-lg border border-destructive/50 bg-card p-4">
+            <p role="alert" className="max-w-3xl rounded-2xl border border-destructive/50 bg-card p-5">
               {error}
             </p>
           )}

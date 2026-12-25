@@ -2,20 +2,22 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+@custom-variant dark (&:is(.dark, .dark *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist);
+  --font-sans: var(--font-funnel-sans);
   --font-serif: var(--font-source-serif);
-  --color-band: var(--band);
-  --color-band-foreground: var(--band-foreground);
-  --color-band-muted: var(--band-muted);
   --color-paper: var(--paper);
   --color-paper-ink: var(--paper-ink);
+  --color-search: var(--search);
+  --color-rank: var(--rank);
+  --color-write: var(--write);
   --color-good: var(--good);
   --color-marker: var(--marker);
   --color-marker-foreground: var(--marker-foreground);
-  --font-heading: var(--font-source-serif);
+  --font-heading: var(--font-funnel-display);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -41,67 +43,68 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Light, then dark. The script in app/layout.tsx picks one before the first paint. */
 :root {
-  color-scheme: light dark;
-  /* The highlighter: only for evidence, so citation chips and marked passages. */
-  --marker: oklch(0.91 0.15 97);
-  --marker-foreground: oklch(0.25 0.05 95);
-  --marker-on-paper: oklch(0.92 0.13 98);
-  /* A printed page stays light in both themes. */
+  color-scheme: light;
+  /* Yellow only marks evidence: citations and cited lines. */
+  --marker: oklch(0.9 0.17 98);
+  --marker-foreground: oklch(0.24 0.05 95);
+  --marker-on-paper: oklch(0.92 0.15 98);
+  /* One colour for each step of an answer. */
+  --search: oklch(0.5 0.24 264);
+  --rank: oklch(0.56 0.23 0);
+  --write: oklch(0.57 0.14 55);
+  --good: oklch(0.5 0.13 158);
+  --tint: 9%; /* how much of a step's colour its tile gets */
+  /* A printed page is always light. */
   --paper: oklch(0.995 0.003 95);
-  --paper-ink: oklch(0.27 0.02 262);
-  /* The dark band behind the header and the question. */
-  --band: oklch(0.27 0.078 264);
-  --band-foreground: oklch(0.975 0.008 255);
-  --band-muted: oklch(0.83 0.04 258);
-  --good: oklch(0.46 0.11 155);
-  --background: oklch(0.978 0.005 255);
-  --foreground: oklch(0.23 0.04 262);
+  --paper-ink: oklch(0.25 0.02 264);
+  --background: oklch(0.985 0.004 264);
+  --foreground: oklch(0.21 0.04 266);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.23 0.04 262);
+  --card-foreground: oklch(0.21 0.04 266);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.23 0.04 262);
-  --primary: oklch(0.39 0.13 263);
-  --primary-foreground: oklch(0.985 0.005 255);
-  --secondary: oklch(0.945 0.012 258);
-  --secondary-foreground: oklch(0.27 0.05 262);
-  --muted: oklch(0.945 0.012 258);
-  --muted-foreground: oklch(0.47 0.03 260);
-  --accent: oklch(0.945 0.012 258);
-  --accent-foreground: oklch(0.27 0.05 262);
+  --popover-foreground: oklch(0.21 0.04 266);
+  --primary: oklch(0.48 0.25 265);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.95 0.012 264);
+  --secondary-foreground: oklch(0.21 0.04 266);
+  --muted: oklch(0.95 0.012 264);
+  --muted-foreground: oklch(0.47 0.03 264);
+  --accent: oklch(0.95 0.012 264);
+  --accent-foreground: oklch(0.21 0.04 266);
   --destructive: oklch(0.53 0.21 27);
-  --border: oklch(0.89 0.015 258);
-  --input: oklch(0.82 0.02 258);
-  --ring: oklch(0.6 0.14 262);
-  --radius: 0.625rem;
+  --border: oklch(0.21 0.04 266 / 13%);
+  --input: oklch(0.21 0.04 266 / 50%);
+  --ring: oklch(0.6 0.2 264);
+  --radius: 0.875rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --marker: oklch(0.84 0.15 95);
-    --marker-foreground: oklch(0.22 0.05 95);
-    --band: oklch(0.235 0.062 265);
-    --band-muted: oklch(0.79 0.04 258);
-    --good: oklch(0.78 0.13 155);
-    --background: oklch(0.175 0.028 264);
-    --foreground: oklch(0.95 0.01 255);
-    --card: oklch(0.22 0.034 264);
-    --card-foreground: oklch(0.95 0.01 255);
-    --popover: oklch(0.22 0.034 264);
-    --popover-foreground: oklch(0.95 0.01 255);
-    --primary: oklch(0.8 0.09 260);
-    --primary-foreground: oklch(0.2 0.05 264);
-    --secondary: oklch(0.29 0.04 264);
-    --secondary-foreground: oklch(0.95 0.01 255);
-    --muted: oklch(0.29 0.04 264);
-    --muted-foreground: oklch(0.74 0.03 258);
-    --accent: oklch(0.29 0.04 264);
-    --accent-foreground: oklch(0.95 0.01 255);
-    --destructive: oklch(0.75 0.15 25);
-    --border: oklch(0.34 0.04 264);
-    --input: oklch(0.42 0.045 264);
-    --ring: oklch(0.68 0.12 260);
-  }
+.dark {
+  color-scheme: dark;
+  --marker: oklch(0.88 0.17 95);
+  --search: oklch(0.73 0.15 262);
+  --rank: oklch(0.74 0.18 358);
+  --write: oklch(0.82 0.15 70);
+  --good: oklch(0.8 0.16 158);
+  --tint: 17%;
+  --background: oklch(0.13 0.02 268);
+  --foreground: oklch(0.965 0.008 264);
+  --card: oklch(0.18 0.026 268);
+  --card-foreground: oklch(0.965 0.008 264);
+  --popover: oklch(0.165 0.024 268);
+  --popover-foreground: oklch(0.965 0.008 264);
+  --primary: oklch(0.56 0.23 264);
+  --secondary: oklch(0.25 0.032 268);
+  --secondary-foreground: oklch(0.965 0.008 264);
+  --muted: oklch(0.25 0.032 268);
+  --muted-foreground: oklch(0.74 0.022 264);
+  --accent: oklch(0.25 0.032 268);
+  --accent-foreground: oklch(0.965 0.008 264);
+  --destructive: oklch(0.75 0.16 25);
+  --border: oklch(0.965 0.008 264 / 14%);
+  --input: oklch(0.965 0.008 264 / 42%);
+  --ring: oklch(0.7 0.17 262);
 }
 
 @layer base {
@@ -113,6 +116,17 @@
   }
   html {
     @apply font-sans;
+    /* The header covers the top of the page. */
+    scroll-padding-top: 6rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  ::selection {
+    background: var(--marker);
+    color: var(--marker-foreground);
   }
   /* Tailwind leaves the arrow cursor on buttons. */
   a[href],
@@ -126,20 +140,180 @@
 }
 
 @layer utilities {
-  /* A highlighter stroke, drawn once when the page opens. */
+  .display {
+    @apply font-heading font-semibold tracking-[-0.035em] text-balance;
+    line-height: 1.02;
+  }
+
+  /* The coloured panel. This still gradient shows until the moving one is drawn on it. */
+  .stage {
+    background:
+      radial-gradient(60% 90% at 100% 100%, #ffab2e, transparent),
+      radial-gradient(70% 110% at 85% 20%, #ff3d8b, transparent),
+      linear-gradient(100deg, #0b1150, #1d3bff);
+  }
+  /* Keeps white text readable on the panel. */
+  .scrim {
+    background: linear-gradient(180deg, rgb(8 12 64 / 0.72) 35%, transparent 85%);
+    @variant lg {
+      background: linear-gradient(90deg, rgb(8 12 64 / 0.72) 30%, transparent 75%);
+    }
+  }
+
+  /* A stack of pages in space. The panel sets --x and --y from the pointer (-1 to 1). */
+  .scene {
+    perspective: 1500px;
+  }
+  .stack {
+    transform-style: preserve-3d;
+    transform: rotateX(calc(12deg - var(--y, 0) * 5deg)) rotateY(calc(-24deg + var(--x, 0) * 7deg))
+      rotateZ(3deg);
+    transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .sheet {
+    background: var(--paper);
+    color: var(--paper-ink);
+    border-radius: 0.5rem;
+    box-shadow: 0 1.5rem 3rem -1rem rgb(5 8 50 / 0.55);
+    transform: translate3d(calc(var(--i) * 1.7rem), calc(var(--i) * -1.35rem), calc(var(--i) * -5rem));
+  }
+  /* On a phone the pile lies flat, so its small text stays sharp. */
+  @media (width < 64rem) {
+    .scene {
+      perspective: none;
+    }
+    .stack {
+      transform: rotate(-2deg);
+    }
+    .sheet {
+      transform: translate(calc(var(--i) * 0.6rem), calc(var(--i) * -0.5rem));
+    }
+  }
+  /* Lines of text on the pages behind. */
+  .sheet:empty {
+    background:
+      linear-gradient(var(--paper), var(--paper)) 0 0 / 100% 3rem no-repeat,
+      linear-gradient(90deg, var(--paper) 2rem, transparent 2rem calc(100% - 2rem), var(--paper) 0),
+      repeating-linear-gradient(var(--paper) 0 0.8rem, oklch(0.84 0.02 264) 0.8rem 1.15rem);
+  }
+
   .marked {
     background: linear-gradient(var(--marker-on-paper), var(--marker-on-paper)) no-repeat 0 0 /
       100% 100%;
-    box-decoration-break: clone;
   }
+
+  /* The current step while an answer is made. */
+  .working {
+    background: linear-gradient(90deg, #1d3bff, #ff3d8b, #ffab2e, #1d3bff) 0 0 / 300% 100%;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
+    .sheet {
+      animation: fan 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    }
     .marked {
-      animation: mark 1.1s 0.5s cubic-bezier(0.3, 0.1, 0.3, 1) both;
+      animation: mark 1s 0.9s cubic-bezier(0.5, 0, 0.2, 1) both;
+    }
+    .pop {
+      animation: pop 0.6s 1.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+    }
+    .working {
+      animation: working 2.4s linear infinite;
+    }
+
+    /* The tiles and the names of the Acts move with the scroll, not by themselves. */
+    @supports (animation-timeline: view()) {
+      .tile {
+        view-timeline: --tile;
+      }
+      .tile :is(.lit, .word, .moved, .tick) {
+        animation: linear both;
+        animation-timeline: --tile;
+      }
+      .tile .lit {
+        animation-name: lit;
+        animation-range: cover calc(18% + var(--i) * 0.35%) cover calc(24% + var(--i) * 0.35%);
+      }
+      .tile .word {
+        animation-name: lit;
+        animation-range: cover calc(18% + var(--i) * 1.4%) cover calc(24% + var(--i) * 1.4%);
+      }
+      .tile .moved {
+        animation-name: moved;
+        animation-range: cover 28% cover 48%;
+        animation-timing-function: ease-in-out;
+      }
+      .tile .tick {
+        animation-name: tick;
+        animation-range: cover 28% cover 44%;
+      }
+      .drift {
+        animation: drift linear both;
+        animation-timeline: view();
+      }
+    }
+  }
+  @keyframes fan {
+    from {
+      transform: none;
+      opacity: 0;
     }
   }
   @keyframes mark {
     from {
       background-size: 0% 100%;
     }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.85;
+    }
+  }
+  @keyframes working {
+    to {
+      background-position: -300% 0;
+    }
+  }
+  @keyframes lit {
+    from {
+      opacity: 0.12;
+    }
+  }
+  @keyframes moved {
+    from {
+      transform: translateY(calc(var(--from) * 3.75rem));
+    }
+  }
+  @keyframes tick {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes drift {
+    from {
+      transform: translateX(var(--start));
+    }
+    to {
+      transform: translateX(var(--end));
+    }
+  }
+}
+
+/* Switching between light and dark opens like an iris from the button. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: iris 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes iris {
+  from {
+    clip-path: circle(0 at var(--iris, 100% 0));
+  }
+  to {
+    clip-path: circle(150vmax at var(--iris, 100% 0));
   }
 }

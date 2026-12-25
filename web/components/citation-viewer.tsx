@@ -28,7 +28,7 @@ function Viewer({ source }: { source: Source }) {
   return (
     <>
       <SheetHeader className="pr-12">
-        <SheetTitle className="font-serif text-xl">{source.document}</SheetTitle>
+        <SheetTitle className="font-heading text-xl font-semibold tracking-tight">{source.document}</SheetTitle>
         <SheetDescription>
           {source.section ? `${source.section}, ` : ""}
           {pageRange(source.page_start, source.page_end)}
@@ -100,7 +100,7 @@ function MarkedPage({ source, page }: { source: Source; page: number }) {
   if (error) return <p role="alert">{error}</p>;
   const boxes = source.boxes.filter((box) => box.page === page);
   return (
-    <figure className="relative min-h-64 rounded border bg-white">
+    <figure className="relative min-h-64 overflow-hidden rounded-lg border bg-white">
       {image && (
         // Signed links change on every request, so there is nothing for next/image to cache.
         // eslint-disable-next-line @next/next/no-img-element

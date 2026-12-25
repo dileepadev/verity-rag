@@ -6,11 +6,12 @@
 
 > Ask questions about long, messy official documents and get answers you can check. Every claim cites a page. When the documents don't answer the question, Verity RAG says so.
 
-The documents are Sri Lanka's labour law: 62 Acts, ordinances and regulations. The system runs on free plans only.
+Verity RAG isn't tied to one subject. The live demo and every result below use one set of documents, Sri Lanka's labour law: 62 Acts, ordinances and regulations. You can [use your own](#use-it-with-your-own-documents). The system runs on free plans only.
 
 **Try it: [verity-rag-web.vercel.app](https://verity-rag-web.vercel.app).** The service sleeps when nobody uses it, so the first question after a quiet spell takes a minute or two.
 
-![A question typed into the web app, the cited answer, and the page of the Act with the passage highlighted](docs/assets/demo.gif)
+![A question in the web app, the cited answer, and the page it comes from with the passage marked](docs/assets/demo-light.webp#gh-light-mode-only)
+![A question in the web app, the cited answer, and the page it comes from with the passage marked, in dark mode](docs/assets/demo-dark.webp#gh-dark-mode-only)
 
 ## Results
 
@@ -82,6 +83,18 @@ make web                  # the web app on http://localhost:3000, in a second te
 
 The Government Printer's site refuses downloads by a script, so four Acts have to be saved by hand: see the [runbook](docs/runbook.md#add-a-source-the-fetcher-cant-download). `make ingest` lists any it couldn't get and indexes the rest.
 
+## Use it with your own documents
+
+The pipeline itself isn't about labour law. To change the subject:
+
+1. **Documents:** list each PDF in [corpus/sources.yaml](corpus/sources.yaml), and add the site it comes from to `ingest.allowed_hosts` in [configs/default.yaml](configs/default.yaml).
+2. **Prompts:** name your subject in the two that mention it, [system_v3.md](src/verity_rag/generation/prompts/system_v3.md) and [verify_v1.md](src/verity_rag/verification/prompts/verify_v1.md).
+3. **Index:** run `make ingest E=serving`, then try some questions with `make ask`.
+4. **Tests:** write questions with known answers ([labeling guide](docs/labeling-guide.md)) and measure them with `make eval`. Then use `make sweep` to choose when it should decline: the current threshold was tuned on labour law.
+5. **Web app:** change the example questions in [ask.tsx](web/components/ask.tsx), the texts in [web/app](web/app), and the subject, the numbers and the contact address in [site.ts](web/lib/site.ts). The page wall and the ranking on the home page show one measured question from the demo, so replace or remove them ([page-wall.tsx](web/components/page-wall.tsx), [tiles.tsx](web/components/tiles.tsx)).
+
+Documents are split at their headings and numbered sections, so clearly structured ones suit it best. OCR and keyword search are set up for English, and the [privacy filter](src/verity_rag/privacy.py) looks for Sri Lankan phone and ID numbers. Only the labour law demo has been measured, so expect to tune it for other documents.
+
 ## Configuration and deployment
 
 Models, prompts, limits and thresholds are in [configs/](configs/). The API runs on Google Cloud Run, the web app on Vercel, and the index is in Supabase. A merge to `main` deploys the API and the web app. The [runbook](docs/runbook.md) covers setup, deployment and incidents.
@@ -93,7 +106,7 @@ No accounts and no cookies. Questions are stored for 30 days with emails, phone 
 ## Limitations
 
 - It is not legal advice, and it knows only the documents in its index.
-- One area of law, in English only.
+- The demo covers one area of law, in English only. Other documents haven't been tested.
 - The free plan allows about 30 answers a day. After that it shows the matching passages without an answer.
 - The service sleeps when nobody uses it, so the first question after a break takes a minute or two.
 - The LLM judge misses its calibration target, so read the correctness scores as comparisons between runs.
@@ -107,5 +120,7 @@ No accounts and no cookies. Questions are stored for 30 days with emails, phone 
 | [docs/build-log.md](docs/build-log.md) | How this was built with coding agents, including what they got wrong |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute. Report a wrong answer with the **Answer Quality** issue template |
 | [SECURITY.md](SECURITY.md) | How to report a vulnerability |
+
+Questions about the project: [contact@dileepa.dev](mailto:contact@dileepa.dev).
 
 Released under the [MIT License](LICENSE). The laws are published by the Government of Sri Lanka; each source and its link is in [corpus/sources.yaml](corpus/sources.yaml).
