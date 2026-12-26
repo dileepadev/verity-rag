@@ -37,6 +37,7 @@ Every release also includes an **Eval results** table measured on the test split
 - [README.md](./README.md) links the live web app and shows a short clip of a question, its cited answer and the highlighted page (refs #31)
 - [README.md](./README.md) shows the trace of one question to the live app, step by step, drawn from its data in Langfuse (refs #27)
 - Judge prompt v3 and its κ report on 59 answers it wasn't drafted from (`make calibrate HALF=measure`). It misses the 0.70 target on all three criteria (correctness 0.67, faithfulness 0.62, citation support 0.56), so runs keep judge v1 and the judge-based metrics stay uncalibrated ([docs/error-analysis.md](./docs/error-analysis.md), refs #110)
+- Golden set v2 ([evals/datasets/golden_v2.jsonl](./evals/datasets/golden_v2.jsonl)): 15 new dev questions on the minimum wage, the minimum retirement age and women's night work in outsourcing companies; the test split is unchanged. The CI baseline is measured on it again, with the same limits (refs #107)
 - Two Acts of 2024 in the corpus, from the Ministry of Labour's site: the National Minimum Wage of Workers (Amendment) Act, No. 48 of 2024 (Rs 17,500 a month, Rs 700 a day) and the Shop and Office Employees (Amendment) Act, No. 28 of 2024. The 2025 minimum wage Act now records that it amends the 2024 one (refs #107)
 
 ### Changed - Unreleased
