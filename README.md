@@ -6,7 +6,7 @@
 
 > Ask questions about long, messy official documents and get answers you can check. Every claim cites a page. When the documents don't answer the question, Verity RAG says so.
 
-Verity RAG isn't tied to one subject. The live demo and every result below use one set of documents, Sri Lanka's labour law: 62 Acts, ordinances and regulations. You can [use your own](#use-it-with-your-own-documents). The system runs on free plans only.
+Verity RAG isn't tied to one subject. The live demo and every result below use one set of documents, Sri Lanka's labour law: 64 Acts, ordinances and regulations. You can [use your own](#use-it-with-your-own-documents). The system runs on free plans only.
 
 **Try it: [verity-rag-web.vercel.app](https://verity-rag-web.vercel.app).** The service sleeps when nobody uses it, so the first question after a quiet spell takes a minute or two.
 
