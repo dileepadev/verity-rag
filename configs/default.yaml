@@ -129,12 +129,12 @@ api: # §8.8; make run
 
 evals:
   golden:
-    path: evals/datasets/golden_v1.jsonl # golden set v1 (#20); datasheet in evals/datasets/README.md
+    path: evals/datasets/golden_v2.jsonl # golden set v2 (#107); datasheet in evals/datasets/README.md
     seed_questions: evals/datasets/seed_questions.yaml
-    dataset_version: v1
-    size: 150 # v1: 117 answerable + 33 unanswerable or out of scope (docs/design.md §12.1)
-    answerable: 117
-    test_fraction: 0.3 # dev 70%, test 30%; a question never changes split
+    dataset_version: v2
+    size: 165 # v2: 131 answerable + 34 unanswerable or out of scope (docs/design.md §12.1)
+    answerable: 131
+    test_fraction: 0.27 # 45 of 165: v2's new questions are all in dev, so test is v1's (#107)
     split_seed: 12 # fixed, so the proposed split can be reproduced
     synthetic_cap: 0.3 # at most 30% synthetic questions
     quote_match: 0.9 # normalized fuzzy match for gold quotes (§12.1)

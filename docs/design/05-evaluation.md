@@ -14,7 +14,7 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
 | --- | --- | --- | --- |
 | v0 | 50 | **Before** any optimization | 40 answerable + 10 unanswerable |
 | v1 | 150 | While tuning retrieval and generation | All categories in [§4.3](01-problem-and-requirements.md#43-question-categories-these-drive-the-eval-set) except temporal; at least 25% unanswerable/false-premise |
-| v2 | 200–300 | After deployment | Adds production feedback cases (and multilingual questions, if relevant) |
+| v2 | 165 | After deployment | Adds questions on the Acts that joined the corpus after v1 (#107). The plan was 200–300 with cases from production feedback, but the project ends without a period of real use (#34) |
 
 **Where questions come from:**
 
