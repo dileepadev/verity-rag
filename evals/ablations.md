@@ -10,7 +10,7 @@ Answers: `all` dev questions, the 20-question `smoke` sample, or `none` (retriev
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | E4 | + reranker | smoke | 0.772 | 0.843 | 0.654 | 0.533 | 0.750 | n/a | n/a | 0.667 | 0.000 | 3,577 | 26.4 s | 0.4 s | [report](reports/2026-12-21-a278921-E4-smoke.md) |
 | E5 | + query rewrite | none | 0.784 | 0.867 | 0.676 | 0.549 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | 83.4 s | [report](reports/2026-12-21-a278921-E5-dev-retrieval.md) |
-| E6-20b-high | generator gpt-oss-20b, reasoning high | smoke | 0.772 | 0.843 | 0.654 | 0.533 | 0.125 | n/a | n/a | 0.667 | 0.000 | 3,955 | 30.1 s | 0.3 s | [report](reports/2026-12-21-a278921-E6-20b-high-smoke.md) |
+| E6-20b-high | generator gpt-oss-20b, reasoning high | smoke | 0.759 | 0.830 | 0.649 | 0.526 | 0.525 | n/a | n/a | 0.667 | 0.000 | 4,782 | 296.7 s | 279.3 s | [report](reports/2026-12-25-c2d580e-E6-20b-high-smoke.md) |
 | E6-20b-low | generator gpt-oss-20b, reasoning low | smoke | 0.772 | 0.843 | 0.654 | 0.533 | 0.650 | n/a | n/a | 0.857 | 0.000 | 3,348 | 133.2 s | 138.5 s | [report](reports/2026-12-21-a278921-E6-20b-low-smoke.md) |
 | E6-20b-medium | generator gpt-oss-20b, reasoning medium | smoke | 0.772 | 0.843 | 0.654 | 0.533 | 0.625 | n/a | n/a | 0.667 | 0.000 | 3,671 | 117.8 s | 117.7 s | [report](reports/2026-12-21-a278921-E6-20b-medium-smoke.md) |
 | E7-top12 | context budget, top 12 chunks | smoke | 0.772 | 0.843 | 0.654 | 0.533 | 0.675 | n/a | n/a | 0.667 | 0.000 | 5,076 | 42.6 s | 0.3 s | [report](reports/2026-12-21-a278921-E7-top12-smoke.md) |

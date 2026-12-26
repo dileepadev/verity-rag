@@ -20,6 +20,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | Judge v3 calibration (#110) | 2026-12-25 | Judge v3 and v2 against the calibration labels on the 59 answers v3 wasn't drafted from | v3 misses the 0.70 target on all three criteria: correctness 0.67, faithfulness 0.62, citation support 0.56. No difference from v2 is distinguishable from chance, so runs keep judge v1 |
 | Judge v3, majority of 3 runs (#110) | 2026-12-26 | Judge v3 asked again on the 16 borderline of the same 59 answers, after two labels were corrected | No verdict changed between runs, so the majority equals one run: correctness 0.67, faithfulness 0.62, citation support 0.60. All miss the 0.70 target, and runs keep judge v1 |
 | Served pipeline, test split (#31) | 2026-12-25 | Run once on the 45 test questions of golden set v1 | Not analysed: the test split is never used for tuning. Correctness is 0.133 lower than `v0.5.0`'s on the same questions (95% interval 0.022 to 0.256) |
+| Higher output limit (#106) | 2026-12-26 | `gpt-oss-20b` at high reasoning effort on the 20 smoke questions of golden set v1, with 4,096 output tokens instead of 1,024 | Cut-offs fall from 17 to 5 and correctness rises from 0.125 to 0.525, still no better than medium effort (0.625) |
 
 ## Parsing spot-check (#10), 2026-12-15
 
@@ -539,3 +540,32 @@ The last two open points of the calibration: asking the judge again on borderlin
 
 - **Runs keep judge v1**, faithfulness and citation precision stay out of the reports, and the README keeps saying that the judge isn't calibrated.
 - **No further prompt is drafted from these answers.** Both halves have been studied by now, so a v4 measured on them would look better than it is. It would need newly labelled answers.
+
+## Higher output limit (#106), 2026-12-26
+
+E6-20b-high again at commit `c2d580e`, with the generator's `max_completion_tokens` at 4,096 instead of 1,024 ([report](../evals/reports/2026-12-25-c2d580e-E6-20b-high-smoke.md)). The other rows are the runs from "Ablations E4 to E7 (#22)", at 1,024. Written by the coding agent at the maintainer's request, for the maintainer to review.
+
+| Exp | Output limit | Correctness (95% interval) | Cut off | Correctness on the 15 questions this run finished |
+| --- | --- | --- | --- | --- |
+| E6-20b-low | 1,024 | 0.650 (0.475 to 0.825) | 0 | 0.633 |
+| E6-20b-medium | 1,024 | 0.625 (0.450 to 0.800) | 1 | 0.733 |
+| E6-20b-high, before | 1,024 | 0.125 (0.000 to 0.275) | 17 | n/a |
+| **E6-20b-high, now** | 4,096 | 0.525 (0.325 to 0.700) | 5 | 0.700 |
+
+### Higher output limit findings
+
+- **The old limit hid most of the answers:** 11 of the 15 finished answers used more than 1,024 output tokens, reasoning included. The range is 625 to 2,926.
+- **4,096 still isn't enough at high effort:** q015, q026, q051, q071 and q072 used the whole limit without writing an answer. They are 5 of the 7 wrong answers.
+- **High effort shows no gain where it finishes:** on those 15 questions it scores 0.700, against 0.733 at medium effort. That is one `partial` apart, so the two can't be told apart here.
+- **The limit can't go much higher:** the longest prompt here has 3,786 tokens. With 4,096 for the output, one question can use 7,882 of the 8,000 tokens a minute that Groq's free plan allows.
+
+### Higher output limit decisions
+
+- **Keep medium effort.** High effort costs more tokens, fails more often and isn't more accurate on this sample.
+- **Keep the limit at 4,096.**
+
+### Higher output limit caveats
+
+- **20 questions, 4 of them without an answer.** One question moves correctness by 0.05.
+- **The index changed between the runs:** it was parsed again with a newer Docling version. Retrieval differs on one dev question (q100), which isn't a smoke question.
+- **Latency isn't comparable:** other jobs shared the CPU, and the times include waits for Groq's limits.
