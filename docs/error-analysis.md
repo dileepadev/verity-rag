@@ -18,6 +18,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | Reranker for serving (#112) | 2026-12-24 | Five rerankers on the same 50 candidates for the 105 dev questions of golden set v1, and gate 1 swept for the chosen one | A 32M-parameter reranker takes 3.8 s a question at p95 instead of about 110 s, and sends the generator less of the evidence: 0.727 against 0.816 |
 | Served pipeline, smoke (#106) | 2026-12-24 | The 6 failed answers of the 20 smoke questions in golden set v1 | Correctness 0.750 against E8's 0.650, with intervals that overlap; no answer is cut off, but none needed more than 667 output tokens, so the run doesn't test the higher limit; 4 of the 6 failures come from search or gate 1 |
 | Judge v3 calibration (#110) | 2026-12-25 | Judge v3 and v2 against the calibration labels on the 59 answers v3 wasn't drafted from | v3 misses the 0.70 target on all three criteria: correctness 0.67, faithfulness 0.62, citation support 0.56. No difference from v2 is distinguishable from chance, so runs keep judge v1 |
+| Judge v3, majority of 3 runs (#110) | 2026-12-26 | Judge v3 asked again on the 16 borderline of the same 59 answers, after two labels were corrected | No verdict changed between runs, so the majority equals one run: correctness 0.67, faithfulness 0.62, citation support 0.60. All miss the 0.70 target, and runs keep judge v1 |
 | Served pipeline, test split (#31) | 2026-12-25 | Run once on the 45 test questions of golden set v1 | Not analysed: the test split is never used for tuning. Correctness is 0.133 lower than `v0.5.0`'s on the same questions (95% interval 0.022 to 0.256) |
 
 ## Parsing spot-check (#10), 2026-12-15
@@ -511,10 +512,30 @@ Intervals are bootstrapped over answers, 1,000 times, with the same resampled an
 ### Judge v3 limits
 
 - **The held-out half isn't fully unseen.** v3's two main rules come from the findings on v2 above, which were made on all 100 answers, and most of the examples named there are in the measured half. That favours v3, and it still misses.
-- **c010 and c030 stay as labelled.** Reviewing them is the maintainer's, and it has to happen without looking at the judge's verdicts.
-- **A majority of 3 runs wasn't tried** (design §12.3 step 6). It triples the judge calls for the borderline answers, on a model with a daily limit.
+- **c010 and c030 were still labelled inconsistently,** and a majority of 3 runs wasn't tried. Both are in the [next section](#judge-v3-majority-of-3-runs-110-2026-12-26).
 
 ### Judge v3 decisions
 
 - **Runs keep judge v1**, and faithfulness and citation precision stay out of the reports.
 - **The judge-based metrics stay uncalibrated.** The README says so.
+
+## Judge v3, majority of 3 runs (#110), 2026-12-26
+
+The last two open points of the calibration: asking the judge again on borderline answers (design §12.3 step 6), and two labels that looked inconsistent. The same 59 answers and the same judge v3 as above. Report: [report_v3_majority.md](../evals/judges/calibration/report_v3_majority.md). **It still misses the κ ≥ 0.70 target on every criterion.**
+
+### Majority results
+
+| Criterion | v3, old labels | v3, corrected labels | v3, corrected labels, majority of 3 |
+| --- | --- | --- | --- |
+| Correctness | 0.67 | 0.67 | 0.67 |
+| Faithfulness | 0.62 | 0.62 | 0.62 |
+| Citation support | 0.56 | 0.60 | 0.60 |
+
+- **Asking again changes nothing.** 16 of the 59 answers are borderline: graded `partial`, or with a faithfulness verdict that contradicts the verdicts on its citations. Three runs gave the same decisions on all 16.
+- **So the disagreements aren't noise.** The judge reads these answers differently from the labels, and does so every time. Only another prompt or another model could move κ.
+- **Two labels corrected.** In c010 and c030, the last citation supported a deadline of the Employees' Trust Fund with a section of the Provident Fund Act. The [labelling guide](labeling-guide.md) accepts a pair only when the cited source supports the sentence, and c053 was already labelled that way. Both changes also bring the labels closer to the judge, which is why the table shows the results before and after them.
+
+### Majority decisions
+
+- **Runs keep judge v1**, faithfulness and citation precision stay out of the reports, and the README keeps saying that the judge isn't calibrated.
+- **No further prompt is drafted from these answers.** Both halves have been studied by now, so a v4 measured on them would look better than it is. It would need newly labelled answers.
