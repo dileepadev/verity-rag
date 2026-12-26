@@ -44,6 +44,7 @@ Every release also includes an **Eval results** table measured on the test split
 
 ### Changed - Unreleased
 
+- The web app and the README count 64 documents and 762 pages, and the page wall shows the example question measured again with the 2024 Acts (refs #107)
 - A pinned source is downloaded and its SHA-256 checked, instead of having to be saved by hand. The four Acts that documents.gov.lk no longer serves now use the Ministry of Labour's copies, which match their pins (refs #107)
 
 ## [v0.5.0] - 2026-12-23

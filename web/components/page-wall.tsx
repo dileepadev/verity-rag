@@ -3,16 +3,16 @@ import type { CSSProperties } from "react";
 import { PAGES } from "@/lib/site";
 
 // Where the served pipeline (configs/experiments/serving.yaml) looks for "What is the
-// national minimum wage in 2026?", measured on the 62 documents on 2026-12-25. Pages are
+// national minimum wage in 2026?", measured on the 64 documents on 2026-12-26. Pages are
 // counted from 0, through the documents in the order of corpus/sources.yaml.
 const FOUND = [
-  47, 123, 124, 125, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 141, 149,
-  150, 151, 152, 153, 172, 173, 205, 206, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228,
-  229, 233, 422, 488, 601, 650, 651, 652, 653, 654, 659, 660, 661, 693, 694, 695, 700, 701, 702,
-  726, 727, 728, 729, 730, 737, 738, 741, 742, 745, 750, 751, 752, 753,
+  47, 123, 124, 125, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 141, 150,
+  151, 152, 153, 172, 173, 205, 206, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229,
+  422, 601, 650, 651, 652, 653, 654, 659, 660, 661, 693, 694, 695, 700, 701, 702, 726, 727, 728,
+  730, 731, 734, 735, 736, 737, 738, 745, 746, 749, 750, 753, 758, 759, 760, 761,
 ];
-const KEPT = [219, 220, 700, 701, 702, 726, 727, 728, 729, 730];
-const CITED = 727;
+const KEPT = [701, 702, 726, 727, 728, 734, 735, 736, 737, 738];
+const CITED = 735;
 
 const LEGEND = [
   { color: "var(--search)", text: `${FOUND.length} pages match` },
@@ -43,6 +43,7 @@ const PAGE = { width: 7.2, height: 10.2, rx: 1 };
 
 function Wall({ columns, className }: { columns: number; className: string }) {
   const rows = Math.ceil(PAGES / columns);
+  const last = PAGES % columns; // pages in the last row, if it isn't full
   const id = `pages-${columns}`;
   return (
     <svg
@@ -53,7 +54,17 @@ function Wall({ columns, className }: { columns: number; className: string }) {
       <pattern id={id} patternUnits="userSpaceOnUse" {...CELL}>
         <rect {...PAGE} className="fill-foreground/12" />
       </pattern>
-      <rect width="100%" height="100%" fill={`url(#${id})`} />
+      <rect
+        width="100%"
+        height={Math.floor(PAGES / columns) * CELL.height}
+        fill={`url(#${id})`}
+      />
+      <rect
+        y={(rows - 1) * CELL.height}
+        width={last * CELL.width}
+        height={CELL.height}
+        fill={`url(#${id})`}
+      />
       {FOUND.map((page, index) => (
         <rect
           key={page}
