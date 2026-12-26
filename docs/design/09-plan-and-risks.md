@@ -25,7 +25,7 @@ A milestone is reached when its phase's `must` issues are closed and the real nu
 
 In priority order:
 
-1. **An MCP server for Verity RAG:** expose `search_regulations` and `get_passage` as tools so Claude Desktop, IDEs or other agents can query your corpus. This adds MCP to this repo.
+1. **An MCP server for Verity RAG:** expose `search_regulations` and `get_passage` as tools so Claude Desktop, IDEs or other agents can query your corpus. This adds MCP to this repo. **Built** ([mcp_server.py](../../src/verity_rag/mcp_server.py), #145).
 2. **Retrieval router:** after E9, route multi-hop questions to agentic mode and simple ones to the fixed pipeline. Measure the cost saved at equal quality.
 3. **Multilingual and code-mixed questions** in your local language, with a separate metric breakdown.
 4. **"As-of date" answers** across amendment history.

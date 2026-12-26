@@ -41,11 +41,14 @@ ingest = [
     "docling>=2.159.1",
     "torchvision>=0.29.2",
 ]
+mcp = [
+    "mcp>=2.4.1",
+]
 
 [tool.uv]
 # `embed` (the local embedding model, PyTorch) and `ingest` (Docling) install locally by
 # default. The CI tests skip both; the eval gate needs `embed` only (docs/design.md §12.5).
-default-groups = ["dev", "embed", "ingest"]
+default-groups = ["dev", "embed", "ingest", "mcp"]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"

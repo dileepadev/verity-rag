@@ -105,6 +105,31 @@ The pipeline itself isn't about labour law. To change the subject:
 
 Documents are split at their headings and numbered sections, so clearly structured ones suit it best. OCR and keyword search are set up for English, and the [privacy filter](src/verity_rag/privacy.py) looks for Sri Lankan phone and ID numbers. Only the labour law demo has been measured, so expect to tune it for other documents.
 
+## Search it from Claude or an IDE
+
+The documents are also an [MCP](https://modelcontextprotocol.io) server with two tools: `search_regulations` finds passages for a question, and `get_passage` opens one with its document, pages and official link. It uses the same search as the live app and runs on your computer, so it needs the index (`make ingest E=serving`) but no Groq key. It can't change anything: its database connection only reads.
+
+In Claude Code:
+
+```bash
+claude mcp add verity-rag -- uv run --directory [path to this repo] --env-file .env python -m verity_rag.mcp_server
+```
+
+In Claude Desktop, Cursor and most other clients, add this to the MCP settings file:
+
+```json
+{
+  "mcpServers": {
+    "verity-rag": {
+      "command": "uv",
+      "args": ["run", "--directory", "[path to this repo]", "--env-file", ".env", "python", "-m", "verity_rag.mcp_server"]
+    }
+  }
+}
+```
+
+The first search takes about half a minute, because it loads the models. After that, a search takes about 5 seconds on a laptop CPU.
+
 ## Configuration and deployment
 
 Models, prompts, limits and thresholds are in [configs/](configs/). The API runs on Google Cloud Run, the web app on Vercel, and the index is in Supabase. A merge to `main` deploys the API and the web app. The [runbook](docs/runbook.md) covers setup, deployment and incidents.

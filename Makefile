@@ -1,4 +1,4 @@
-.PHONY: setup up down migrate lint test test-integration ingest ask check-golden golden-template page search find eval report ablations smoke calibration-sheet calibrate sweep modes baseline run upload-pages web e2e injection
+.PHONY: setup up down migrate lint test test-integration ingest ask check-golden golden-template page search find eval report ablations smoke calibration-sheet calibrate sweep modes baseline run upload-pages mcp web e2e injection
 
 setup: ## Install dependencies and the git hooks
 	uv sync
@@ -24,6 +24,9 @@ test-integration: ## Run the integration tests against Postgres (make up first; 
 
 ingest: ## Fetch, parse and index the corpus, then print the ingestion report (E=E0 for an experiment)
 	uv run python -m verity_rag.ingest $(if $(E),--experiment $(E))
+
+mcp: ## Serve the documents to Claude or an IDE over MCP, on stdin and stdout (needs the index: make ingest E=serving)
+	@uv run python -m verity_rag.mcp_server
 
 upload-pages: ## Copy the page images to Supabase Storage (needs SUPABASE_URL, SUPABASE_SECRET_KEY)
 	uv run python -m verity_rag.upload_pages
