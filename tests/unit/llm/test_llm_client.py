@@ -10,6 +10,7 @@ from verity_rag.llm import (
     LLMClient,
     LLMError,
     MissingAPIKeyError,
+    ToolCall,
     TruncatedOutputError,
     UnknownRoleError,
     Usage,
@@ -109,6 +110,40 @@ def test_different_role_is_a_cache_miss(make_client: ClientFactory, provider: Fa
     client.complete("small", MESSAGES)
 
     assert len(provider.requests) == 2
+
+
+TOOL: openai.types.chat.ChatCompletionToolUnionParam = {
+    "type": "function",
+    "function": {"name": "search", "parameters": {"type": "object", "properties": {}}},
+}
+
+
+def test_tool_calls_are_returned_and_cached(
+    make_client: ClientFactory, provider: FakeProvider
+) -> None:
+    provider.reply_tool_call("search", '{"query": "gratuity"}')
+    client = make_client()
+
+    first = client.complete("small", MESSAGES, [TOOL])
+    second = client.complete("small", MESSAGES, [TOOL])
+
+    assert first.tool_calls == (ToolCall("call-1", "search", '{"query": "gratuity"}'),)
+    assert first.text == ""
+    assert (second.tool_calls, second.cached) == (first.tool_calls, True)
+    assert provider.requests[0]["tools"] == [TOOL]
+
+
+def test_a_call_without_tools_keeps_its_cache_entry(
+    make_client: ClientFactory, provider: FakeProvider
+) -> None:
+    provider.reply("plain")
+    provider.reply("with tools")
+    client = make_client()
+
+    assert client.complete("small", MESSAGES).text == "plain"
+    assert client.complete("small", MESSAGES, [TOOL]).text == "with tools"
+    assert client.complete("small", MESSAGES).text == "plain"
+    assert "tools" not in provider.requests[0]
 
 
 def test_length_finish_reason_raises_and_is_not_cached(

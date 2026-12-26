@@ -12,6 +12,7 @@ from verity_rag.ingest.index import document_id, index_corpus, index_document
 from verity_rag.retrieval.dense import dense_search
 from verity_rag.retrieval.keyword import keyword_search
 from verity_rag.retrieval.search import search
+from verity_rag.retrieval.sections import Section, list_sections, read_section
 
 pytestmark = pytest.mark.integration
 
@@ -112,6 +113,23 @@ def test_superseded_documents_are_left_out(connection: psycopg.Connection, tmp_p
         "SELECT superseded_by FROM documents WHERE id = %s", (document_id(old.id),)
     ).fetchone()
     assert superseded_by == (document_id(new.id),)
+
+
+def test_a_documents_sections_are_listed_and_read(connection: psycopg.Connection) -> None:
+    doc = normalized("a", "a" * 20, "b" * 20, "c" * 20)
+    doc["items"][2]["section_path"] = ["Part II"]
+    index(connection, source("leave"), doc)
+    index(connection, source("wages"), normalized("b", "w" * 20))
+
+    assert list_sections(connection, "leave", "test-v1") == [
+        Section("Part I", 1, 2),
+        Section("Part II", 3, 3),
+    ]
+    read = read_section(connection, "leave", "Part I", "test-v1")
+    assert [chunk.content for chunk in read] == ["a" * 20, "b" * 20]
+    assert read[0].distance is None
+    assert read_section(connection, "leave", "Part IX", "test-v1") == []
+    assert list_sections(connection, "leave", "other-v1") == []
 
 
 def test_a_second_corpus_run_loads_no_model(connection: psycopg.Connection, tmp_path: Path) -> None:

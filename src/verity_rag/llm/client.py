@@ -10,11 +10,15 @@ from urllib.parse import urlparse
 import httpx2
 from openai import OpenAI, omit
 from openai.types import CompletionUsage
-from openai.types.chat import ChatCompletionMessageParam
+from openai.types.chat import (
+    ChatCompletionMessage,
+    ChatCompletionMessageParam,
+    ChatCompletionToolUnionParam,
+)
 from opentelemetry.trace import Span
 
 from verity_rag.config import LLMConfig, RoleConfig
-from verity_rag.llm.cache import CachedResponse, DiskCache, cache_key
+from verity_rag.llm.cache import CachedResponse, DiskCache, ToolCall, cache_key
 from verity_rag.llm.usage import Usage
 from verity_rag.tracing import start
 
@@ -52,6 +56,7 @@ class Completion:
     finish_reason: str
     usage: Usage | None
     cached: bool
+    tool_calls: tuple[ToolCall, ...] = ()  # what the model asked to run, if it was given tools
 
 
 class LLMClient:
@@ -77,16 +82,21 @@ class LLMClient:
         )
         self._cache = DiskCache(config.cache.dir) if config.cache.enabled else None
 
-    def complete(self, role: str, messages: Sequence[ChatCompletionMessageParam]) -> Completion:
-        """Return the whole answer at once."""
-        settings, key = self._prepare(role, messages)
+    def complete(
+        self,
+        role: str,
+        messages: Sequence[ChatCompletionMessageParam],
+        tools: Sequence[ChatCompletionToolUnionParam] = (),
+    ) -> Completion:
+        """Return the whole answer at once, or the tool calls the model asked for."""
+        settings, key = self._prepare(role, messages, tools)
         cached = self._lookup(role, settings, key)
         if cached is not None:
             return cached
         started = time.perf_counter()
         span = self._start_span(role, settings)
         try:
-            return self._complete(role, messages, settings, key, started, span)
+            return self._complete(role, messages, tools, settings, key, started, span)
         finally:
             span.end()
 
@@ -94,6 +104,7 @@ class LLMClient:
         self,
         role: str,
         messages: Sequence[ChatCompletionMessageParam],
+        tools: Sequence[ChatCompletionToolUnionParam],
         settings: RoleConfig,
         key: str,
         started: float,
@@ -105,11 +116,16 @@ class LLMClient:
             temperature=settings.temperature,
             reasoning_effort=settings.reasoning_effort or omit,
             max_completion_tokens=settings.max_completion_tokens or omit,
+            tools=list(tools) or omit,
         )
         choice = response.choices[0]
-        usage = _usage(response.usage)
-        text = choice.message.content or ""
-        return self._finish(role, settings, key, text, choice.finish_reason, usage, started, span)
+        reply = CachedResponse(
+            choice.message.content or "",
+            choice.finish_reason,
+            _usage(response.usage),
+            _tool_calls(choice.message),
+        )
+        return self._finish(role, settings, key, reply, started, span)
 
     def stream(
         self, role: str, messages: Sequence[ChatCompletionMessageParam]
@@ -162,7 +178,8 @@ class LLMClient:
                         finish_reason = choice.finish_reason
         if finish_reason is None:
             raise LLMError("LLM stream ended without a finish_reason")
-        yield self._finish(role, settings, key, "".join(parts), finish_reason, usage, started, span)
+        reply = CachedResponse("".join(parts), finish_reason, usage)
+        yield self._finish(role, settings, key, reply, started, span)
 
     def _start_span(self, role: str, settings: RoleConfig) -> Span:
         """A span with the OpenTelemetry GenAI attributes; never the messages. It is named
@@ -178,7 +195,10 @@ class LLMClient:
         return span
 
     def _prepare(
-        self, role: str, messages: Sequence[ChatCompletionMessageParam]
+        self,
+        role: str,
+        messages: Sequence[ChatCompletionMessageParam],
+        tools: Sequence[ChatCompletionToolUnionParam] = (),
     ) -> tuple[RoleConfig, str]:
         settings = self._config.roles.get(role)
         if settings is None:
@@ -187,6 +207,7 @@ class LLMClient:
             {
                 "base_url": self._config.base_url,
                 "messages": list(messages),
+                **({"tools": list(tools)} if tools else {}),
                 **settings.model_dump(),
             }
         )
@@ -198,7 +219,7 @@ class LLMClient:
         hit = self._cache.get(key)
         if hit is None:
             return None
-        completion = Completion(role, settings.model, hit.text, hit.finish_reason, hit.usage, True)
+        completion = _completion(role, settings, hit, cached=True)
         _log_call(completion, seconds=0.0)
         return completion
 
@@ -207,25 +228,40 @@ class LLMClient:
         role: str,
         settings: RoleConfig,
         key: str,
-        text: str,
-        finish_reason: str,
-        usage: Usage | None,
+        reply: CachedResponse,
         started: float,
         span: Span,
     ) -> Completion:
-        span.set_attribute("gen_ai.response.finish_reasons", [finish_reason])
+        usage = reply.usage
+        span.set_attribute("gen_ai.response.finish_reasons", [reply.finish_reason])
         if usage is None:
             logger.warning("LLM response for role %s has no usage; tokens not counted", role)
         else:
             span.set_attribute("gen_ai.usage.input_tokens", usage.input_tokens)
             span.set_attribute("gen_ai.usage.output_tokens", usage.output_tokens)
-        if finish_reason == "length":
-            raise TruncatedOutputError(text, usage)
+        if reply.finish_reason == "length":
+            raise TruncatedOutputError(reply.text, usage)
         if self._cache is not None:
-            self._cache.put(key, CachedResponse(text, finish_reason, usage))
-        completion = Completion(role, settings.model, text, finish_reason, usage, False)
+            self._cache.put(key, reply)
+        completion = _completion(role, settings, reply, cached=False)
         _log_call(completion, seconds=time.perf_counter() - started)
         return completion
+
+
+def _completion(
+    role: str, settings: RoleConfig, reply: CachedResponse, *, cached: bool
+) -> Completion:
+    return Completion(
+        role, settings.model, reply.text, reply.finish_reason, reply.usage, cached, reply.tool_calls
+    )
+
+
+def _tool_calls(message: ChatCompletionMessage) -> tuple[ToolCall, ...]:
+    return tuple(
+        ToolCall(call.id, call.function.name, call.function.arguments)
+        for call in message.tool_calls or []
+        if call.type == "function"
+    )
 
 
 def _usage(usage: CompletionUsage | None) -> Usage | None:

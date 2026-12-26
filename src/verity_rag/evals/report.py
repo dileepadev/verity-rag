@@ -265,6 +265,11 @@ def metric_rows(results: Sequence[QuestionResult], config: RunConfig) -> list[Ro
             "tokens",
         ),
     ]
+    agents = [float(r.agent.input_tokens + r.agent.output_tokens) for r in results if r.agent]
+    if agents:
+        rows.append(
+            Row("Agent tokens per query", Interval(mean(agents), None, None, len(agents)), "tokens")
+        )
     return rows
 
 

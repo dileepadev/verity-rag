@@ -15,6 +15,7 @@ Every release also includes an **Eval results** table measured on the test split
 
 ### Added - Unreleased
 
+- Agentic retrieval (config `agent`, off by default): a model searches in steps with three read-only tools (`search`, `read_section`, `list_sections`), within 6 calls and 4,000 tokens of results, then names the passages for the same gates, prompt and verifier. Experiments `E9` and `E9-fixed`, `--repeat` for several runs of the same questions, and `make modes` to compare them by question category (refs #33)
 - Report of the served pipeline on the test split, run once: [evals/reports/2026-12-25-b151efa-serving-test.md](./evals/reports/2026-12-25-b151efa-serving-test.md) (refs #31)
 - Served pipeline config `serving`: `cross-encoder/ettin-reranker-32m-v1` on the top 20, 3.8 s a question at p95 instead of about 110 s, with gate 1 swept again for its scores ([ADR-012](./docs/adr/012-reranker-for-serving.md)). The gate and `make sweep` accept any score scale (fixes #112)
 - API ([src/verity_rag/api/](./src/verity_rag/api/), `make run`): `POST /v1/ask` streams the answer as server-sent events, with its sources, the check of each cited sentence and a final payload; `POST /v1/search` returns passages only; `/healthz` and `/readyz`. It serves the pipeline in `api.pipeline`, falls back to passages when generation is off or the LLM is unavailable, and to the fused order when the reranker fails (refs #25)

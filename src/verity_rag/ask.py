@@ -16,9 +16,9 @@ from verity_rag.generation.generator import pages, source_label
 from verity_rag.generation.pipeline import Response, respond
 from verity_rag.ingest.embed import SentenceTransformerEmbedder
 from verity_rag.llm import LLMClient
+from verity_rag.retrieval.find import Finder
 from verity_rag.retrieval.rerank import CrossEncoderReranker
 from verity_rag.retrieval.rewrite import Rewriter
-from verity_rag.retrieval.search import retrieve
 
 
 def format_answer(response: Response) -> str:
@@ -63,25 +63,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     reranker = CrossEncoderReranker(settings.rerank) if settings.rerank.enabled else None
     client = LLMClient(settings.llm)
     rewriter = Rewriter(client, settings.rewrite, root) if settings.rewrite.enabled else None
-    with connect() as connection:
-        chunks = retrieve(
-            connection,
-            embedder,
-            args.question,
-            settings.retrieval.dense_top_k,
-            settings,
-            reranker,
-            rewriter,
-        )
-    if not chunks:
-        sys.stderr.write("The index is empty: run make migrate and make ingest first.\n")
-        return 1
 
     def count_tokens(text: str) -> int:
         return len(embedder.encode(text))
 
-    answer = respond(client, settings, args.question, chunks, count_tokens, root)
+    with connect() as connection:
+        finder = Finder(
+            connection, embedder, settings, count_tokens, reranker, rewriter, client, root
+        )
+        found = finder.find(args.question, settings.retrieval.dense_top_k)
+    if not found.chunks and found.search is None:
+        sys.stderr.write("The index is empty: run make migrate and make ingest first.\n")
+        return 1
+    answer = respond(client, settings, args.question, found.chunks, count_tokens, root)
     sys.stdout.write(format_answer(answer))
+    if found.search is not None:
+        sys.stdout.write(f"Agentic search: {', '.join(found.search.tools) or 'no tool calls'}.\n")
     return 0
 
 

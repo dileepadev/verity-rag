@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from typing import Any
 
 import httpx2
@@ -8,10 +9,12 @@ import pytest
 
 from api.fakes import FakeEngine, chunk, engine
 from verity_rag.api.answer import sentence_checks
-from verity_rag.api.engine import Found, serving_settings
+from verity_rag.api.engine import Found, load_engine, serving_settings
+from verity_rag.config import DEFAULT_CONFIG_PATH, load_settings
 from verity_rag.generation.citations import CitationPair
 from verity_rag.verification.verifier import Verification
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
 SUPPORTED = '{"P1": "supported"}'
 QUESTION = {"question": "How many days of leave?"}
 
@@ -201,3 +204,11 @@ def test_serving_settings_use_the_served_pipeline_without_a_cache(
     assert not settings.llm.cache.enabled
     assert settings.llm.timeout_s == settings.api.request_timeout_s
     assert not settings.api.generation_enabled
+
+
+def test_the_api_refuses_agentic_retrieval() -> None:
+    settings = load_settings(REPO_ROOT / DEFAULT_CONFIG_PATH)
+    agent = settings.agent.model_copy(update={"enabled": True})
+
+    with pytest.raises(ValueError, match="fixed pipeline"):
+        load_engine(settings.model_copy(update={"agent": agent}))
