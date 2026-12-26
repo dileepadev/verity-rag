@@ -1,5 +1,6 @@
 """One question in, its passages out, with the configured mode (docs/design.md §8.12):
-the fixed pipeline's retrieval (`search.py`), or a model searching in steps (`agent.py`)."""
+the fixed pipeline's retrieval (`search.py`), or a model searching in steps (`agent.py`),
+for every question or only for those the router picks (`route.py`)."""
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
@@ -13,6 +14,7 @@ from verity_rag.retrieval.agent import Search, ToolClient, gather
 from verity_rag.retrieval.dense import RetrievedChunk
 from verity_rag.retrieval.rerank import Reranker, rerank
 from verity_rag.retrieval.rewrite import Rewriter
+from verity_rag.retrieval.route import asks_several_things
 from verity_rag.retrieval.search import retrieve
 from verity_rag.retrieval.sections import Section, list_sections, read_section
 from verity_rag.retrieval.tools import Toolbox
@@ -56,7 +58,8 @@ class Finder:
 
     def find(self, question: str, top_k: int) -> Found:
         """The `top_k` passages for the question."""
-        if self.settings.agent.enabled:
+        agent = self.settings.agent
+        if agent.enabled and (agent.route == "all" or asks_several_things(question)):
             return self._agentic(question, top_k)
         return Found(self._fixed(question, top_k, self.rewriter))
 

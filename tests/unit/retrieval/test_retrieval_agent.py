@@ -17,6 +17,7 @@ from verity_rag.retrieval import find as find_module
 from verity_rag.retrieval.agent import gather
 from verity_rag.retrieval.dense import RetrievedChunk
 from verity_rag.retrieval.find import Finder
+from verity_rag.retrieval.route import asks_several_things
 from verity_rag.retrieval.sections import Section
 from verity_rag.retrieval.tools import TOOLS, Toolbox, excerpt
 
@@ -246,3 +247,32 @@ def test_the_fixed_pipeline_is_the_default(monkeypatch: pytest.MonkeyPatch) -> N
 def test_agentic_retrieval_needs_a_client(settings: Settings) -> None:
     with pytest.raises(ValueError, match="needs an LLM client"):
         finder(settings, None).find("Q?", 3)
+
+
+@pytest.mark.parametrize(
+    ("question", "several"),
+    [
+        ("Am I owed gratuity, and how is it calculated?", True),
+        ("Which accidents have to be reported, and to whom?", True),
+        ("Is my nomination valid? Can I change it?", True),
+        ("Do I have to pay income tax on my EPF money?", False),
+        ("What age do men and women have to reach?", False),
+        ("Can a factory manager and her deputy work at night?", False),
+    ],
+)
+def test_the_router_finds_questions_that_ask_for_several_things(
+    question: str, several: bool
+) -> None:
+    assert asks_several_things(question) is several
+
+
+def test_routed_questions_only_use_the_agent_when_they_ask_for_several_things(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(find_module, "retrieve", lambda *_args: [chunk("a")])
+    agent = settings.agent.model_copy(update={"route": "several"})
+    client = ScriptedClient([("search", {"query": "leave"})], "P1")
+    routed = finder(settings.model_copy(update={"agent": agent}), client)
+
+    assert routed.find("How much leave?", 3).search is None
+    assert routed.find("How much leave, and who pays?", 3).search is not None

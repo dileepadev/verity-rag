@@ -137,6 +137,9 @@ class AgentConfig(_Settings):
     """Agentic retrieval (§8.12, E9): a model searches in steps, with tools."""
 
     enabled: bool = False
+    # Which questions use it: all, or the ones the router picks (E10), those that ask for
+    # several things. The others use the fixed pipeline's search.
+    route: Literal["all", "several"] = "all"
     role: str = Field(min_length=1)
     prompt: Path
     max_tool_calls: int = Field(gt=0)

@@ -1,0 +1,55 @@
+# E10 (docs/design.md §8.12, §12.4): E9 for the questions the router picks, the fixed
+# pipeline for the rest. make modes puts its results together from the runs of E9 and
+# E9-fixed, so it needs no run of its own. Merged over default.yaml.
+description: Router (agentic retrieval for questions that ask for several things)
+chunking:
+  strategy: structure
+  max_tokens: 512
+  overlap_tokens: 64
+  min_tokens: 300
+  contextual_headers: true
+  layout_cleanup: false
+  chunker_version: structure-512-v1 # stored as structure-512-v1+ctx
+
+embedding:
+  model: BAAI/bge-m3
+  dimensions: 1024
+  batch_size: 16
+  device: cpu
+
+retrieval:
+  mode: hybrid
+  candidates: 50
+  rrf_k: 60
+  dense_top_k: 8
+
+rerank:
+  enabled: true
+  model: cross-encoder/ettin-reranker-32m-v1
+  depth: 20
+  batch_size: 1 # no padding, which costs time on CPU
+  max_length: 1024
+  device: cpu
+
+context:
+  assemble: true
+  budget_tokens: 6000
+
+abstention:
+  enabled: true
+  top_score_min: 7.6 # τ₁, on this reranker's own scale
+  passage_score_min: 1.0 # τ₂: the sweep found no value that helps
+  min_passages: 2
+
+generation:
+  role: generator
+  prompt: src/verity_rag/generation/prompts/answer_v3.md
+  system_prompt: src/verity_rag/generation/prompts/system_v3.md # #29
+  no_answer: NO_ANSWER
+
+verification:
+  enabled: false # to fit both arms, three times, into the free daily limits
+
+agent:
+  enabled: true
+  route: several
