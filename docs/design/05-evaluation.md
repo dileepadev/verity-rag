@@ -72,6 +72,7 @@ Report **95% bootstrap confidence intervals** for headline metrics. With about 4
 | E7 | Context budget (top 5 / 8 / 12) | More context isn't always better |
 | E8 | Abstention thresholds sweep | PR curve; choose the operating point |
 | E9 | Fixed pipeline vs agentic retrieval mode ([§8.12](03-components.md#812-agentic-retrieval-mode-should-have)) | Where agentic search wins (multi-hop), and what it costs in tokens, latency and variance |
+| E10 | Router: agentic for questions that ask for several things, fixed for the rest | Most of E9's gain for a part of its tokens |
 
 Every run records git SHA, config hash, dataset version and model IDs. `make report` renders a Markdown table and two charts: a quality-vs-tokens scatter and the abstention PR curve.
 

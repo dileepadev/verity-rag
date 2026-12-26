@@ -43,7 +43,7 @@ from verity_rag.evals.labeling import (
     dense_candidates,
     keyword_candidates,
 )
-from verity_rag.evals.modes import mode_sample, render_modes
+from verity_rag.evals.modes import mode_sample, render_modes, with_router
 from verity_rag.llm import Completion
 
 EXCERPT_CHARS = 160
@@ -451,14 +451,18 @@ def _calibrate(args: argparse.Namespace, settings: Settings, root: Path) -> int:
 
 def _modes(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     from verity_rag.evals.run import load_meta, load_results
+    from verity_rag.retrieval.route import asks_several_things
 
     runs = [(load_meta(path), load_results(path)) for path in map(Path, args.run_dirs)]
     unfinished = [meta.run_id for meta, results in runs if len(results) < meta.question_count]
     if unfinished:
         sys.stderr.write(f"Not finished yet: {', '.join(unfinished)}\n")
         return 2
+    records, _ = load_golden(root / settings.evals.golden.path)
+    picked = {r.id for r in records if asks_several_things(r.question or "")}
     path = root / settings.evals.modes.report
-    path.write_text(render_modes(runs, settings.evals.run), encoding="utf-8")
+    report = render_modes(with_router(runs, picked), settings.evals.run)
+    path.write_text(report, encoding="utf-8")
     sys.stdout.write(f"Wrote {path}\n")
     return 0
 

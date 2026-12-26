@@ -80,6 +80,7 @@ rewrite: # query rewrite with the small model (§8.5 step 1)
 
 agent: # agentic retrieval (§8.12): a model searches in steps, with tools
   enabled: false # E9
+  route: all # E10: several (only questions that ask for several things)
   role: small # its own daily limit, so it doesn't use up the generator's
   prompt: src/verity_rag/retrieval/prompts/agent_v1.md
   max_tool_calls: 6
