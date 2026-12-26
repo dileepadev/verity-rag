@@ -7,8 +7,11 @@ from verity_rag.evals.calibration import (
     SheetPair,
     SheetSource,
     agreements,
+    borderline,
     cohen_kappa,
     half,
+    judge_sheet,
+    majority,
     render_calibration,
     sheet_items,
 )
@@ -154,3 +157,48 @@ def test_report_names_the_half_it_was_measured_on() -> None:
 
     assert "on 48 answers" in report
     assert "the sheet's `measure` half" in report
+
+
+def grade(verdict: str, faithful: str, *supported: str) -> Judgement:
+    values: Any = {"verdict": verdict, "faithful": faithful, "supported": list(supported)}
+    return Judgement(notes="", completion=None, **values)
+
+
+def test_borderline_is_partial_or_a_verdict_that_contradicts_the_pairs() -> None:
+    assert borderline(grade("partial", "yes", "yes"))
+    assert borderline(grade("yes", "yes", "yes", "no"))
+    assert borderline(grade("yes", "no", "yes"))
+    assert not borderline(grade("yes", "yes", "yes"))
+    assert not borderline(grade("no", "no", "no"))
+
+
+def test_majority_decides_each_criterion_on_its_own_and_keeps_the_first_on_a_tie() -> None:
+    runs = [
+        grade("partial", "yes", "yes", "no"),
+        grade("yes", "no", "yes", "yes"),
+        grade("no", "no", "yes", "yes"),
+    ]
+    found = majority(runs)
+    assert (found.verdict, found.faithful, found.supported) == ("partial", "no", ["yes", "yes"])
+
+
+def test_only_borderline_answers_are_judged_again() -> None:
+    items = [item("yes", "yes", "yes"), item("yes", "yes", "yes")]
+    first = [grade("yes", "yes", "yes"), grade("partial", "yes", "yes")]
+    asked: list[tuple[int, int]] = []
+
+    def judge(found: Any, run: int) -> list[Judgement]:
+        asked.append((run, len(found)))
+        return list(first) if run == 1 else [grade("yes", "yes", "yes") for _ in found]
+
+    judgements, repeats = judge_sheet(items, judge, 3)
+    assert asked == [(1, 2), (2, 1), (3, 1)]
+    assert [judgement.verdict for judgement in judgements] == ["yes", "yes"]
+    assert repeats is not None
+    assert (repeats.borderline, repeats.flipped) == (1, 1)
+    report = render_calibration(agreements(items, judgements), 2, "m", "p", 0.7, repeats=repeats)
+    assert "The judge ran 3 times on the 1 borderline answers" in report
+
+    asked.clear()
+    assert judge_sheet(items, judge, 1)[1] is None
+    assert asked == [(1, 2)]

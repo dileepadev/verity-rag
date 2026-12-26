@@ -158,8 +158,9 @@ evals:
   calibration: # the judge against hand labels (docs/design.md §12.3): make calibrate
     judge_prompt: evals/judges/judge_v3.md # stricter on support, less strict on extras than v2
     sheet: evals/judges/calibration/sheet_v2.jsonl # answers and their labels
-    report: evals/judges/calibration/report_v3.md
+    report: evals/judges/calibration/report_v3_majority.md # report_v3.md: one run, before two label fixes (#110)
     target_kappa: 0.70 # "substantial" agreement on every criterion (§12.3)
+    borderline_runs: 3 # borderline answers are judged this often, and the majority counts (§12.3); 1: off
     split_seed: 110 # HALF=draft or measure in make calibrate, split by question
   injection: # attacks on the served prompts (§14.2, LLM01): make injection
     cases: evals/security/injection.yaml
