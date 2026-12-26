@@ -17,15 +17,13 @@ The CI eval gate ([design §12.5](design/05-evaluation.md#125-ci-gating)) reads 
 
 The smoke run answers 20 questions, about 90,000 generator tokens when nothing is cached, out of the generator's free 200,000 a day ([design §17](design/06-operations-and-cost.md#17-cost-model)). The generator also has a free limit of 100 requests a day. A gate run sends 20 for the smoke questions and 20 for the prompt-injection set, so two full gate runs a day is about the most that fits. Both limits count over a rolling 24 hours: used-up requests come back one at a time, about every 14 minutes. Local `make eval` runs share that budget. The LLM call cache only carries over between runs of the same PR, so re-runs of an unchanged PR are free.
 
-## Add a source the fetcher can't download
+## Add a source, or replace a link that stopped working
 
-documents.gov.lk, the Government Printer's site, drops the TLS connection for command-line clients, so the fetcher can't download its Acts. Such a source carries a `sha256` pin in `corpus/sources.yaml`, and the fetcher checks a copy you saved instead of downloading it.
+1. Add the document to `corpus/sources.yaml`, with a link on a host in `ingest.allowed_hosts` ([configs/default.yaml](../configs/default.yaml)).
+2. If the site can replace a file under the same name, pin the PDF's hash: add the output of `sha256sum` as `sha256`. The fetcher then refuses any other file. The Acts from the Ministry of Labour's site are pinned.
+3. Run `make ingest`. For a pinned source with another hash, the ingestion report shows both hashes: compare the new file with the official PDF before you change the pin.
 
-1. Open the source's `url` in a browser and save the PDF as `data/raw/[id].pdf`, where `[id]` is the source's ID. If the URL no longer works, use the archived copy named in the comment above the entry.
-2. For a new source, pin the file's hash: `sha256sum data/raw/[id].pdf`, then add the value as `sha256` to its entry.
-3. Run `make ingest`. The fetcher checks the hash, moves the file to `data/raw/[sha256].pdf` and parses it. A file with another hash fails with both hashes in the ingestion report: compare it with the official PDF before you change the pin.
-
-On a new machine, repeat step 1 for every pinned source before the first `make ingest`.
+If a pinned document can't be downloaded any more, save a copy as `data/raw/[id].pdf`, where `[id]` is the source's ID. The fetcher checks its hash and uses it instead of the link.
 
 ## Traces and the dashboard (Langfuse)
 

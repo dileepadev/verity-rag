@@ -209,12 +209,20 @@ def test_download_errors_become_fetch_errors(tmp_path: Path, error: Exception) -
 PINNED = SOURCE.model_copy(update={"sha256": hashlib.sha256(PDF).hexdigest()})
 
 
-def test_pinned_source_without_a_saved_copy_names_where_to_save_it(tmp_path: Path) -> None:
-    opener = FakeOpener()
+def test_pinned_source_without_a_saved_copy_is_downloaded_and_checked(tmp_path: Path) -> None:
+    result = fetch_source(PINNED, None, tmp_path, opener=FakeOpener(FakeResponse(PDF)))
 
-    with pytest.raises(FetchError, match=str(manual_path(tmp_path, "test-act"))):
+    assert result.status == "new"
+    assert result.entry.sha256 == PINNED.sha256
+    assert raw_path(tmp_path, result.entry.sha256).read_bytes() == PDF
+
+
+def test_pinned_source_rejects_a_download_with_another_hash(tmp_path: Path) -> None:
+    opener = FakeOpener(FakeResponse(b"%PDF-1.4 another edition"))
+
+    with pytest.raises(FetchError, match="pins"):
         fetch_source(PINNED, None, tmp_path, opener=opener)
-    assert opener.requests == []
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_pinned_source_moves_the_saved_copy_under_its_hash(tmp_path: Path) -> None:

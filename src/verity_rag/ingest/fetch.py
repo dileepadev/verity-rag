@@ -33,7 +33,7 @@ class Source(BaseModel):
     supersedes: str | None = None
     amends: list[str] = Field(default_factory=list)  # documents this one changes in part
     license: str = Field(min_length=1)
-    # Pinned: the PDF is saved by hand (see `manual_path`) and checked, not downloaded.
+    # Pinned: whatever is downloaded, or saved by hand (see `manual_path`), must have this hash.
     sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
@@ -129,7 +129,7 @@ def raw_path(raw_dir: Path, sha256: str) -> Path:
 
 
 def manual_path(raw_dir: Path, source_id: str) -> Path:
-    """Where the maintainer saves the PDF of a pinned source."""
+    """Where the maintainer saves the PDF of a pinned source that can't be downloaded."""
     return raw_dir / f"{source_id}.pdf"
 
 
@@ -143,9 +143,10 @@ def fetch_source(
 ) -> FetchResult:
     """Download one source unless the server says it hasn't changed (`304`).
 
-    A pinned source is not downloaded: its saved copy is checked instead.
+    A pinned source is downloaded only while there is no saved copy, and either one
+    must have the pinned hash.
     """
-    if source.sha256 is not None:
+    if source.sha256 is not None and _saved_copy(source.id, source.sha256, raw_dir):
         return check_pinned(source, source.sha256, previous, raw_dir)
     request = urllib.request.Request(source.url, headers={"User-Agent": USER_AGENT})
     have_file = previous is not None and raw_path(raw_dir, previous.sha256).is_file()
@@ -167,6 +168,10 @@ def fetch_source(
     if not body.startswith(b"%PDF-"):
         raise FetchError(f"{source.id}: {source.url} did not return a PDF")
     sha256 = hashlib.sha256(body).hexdigest()
+    if source.sha256 is not None and sha256 != source.sha256:
+        raise FetchError(
+            f"{source.id}: {source.url} has SHA-256 {sha256}; sources.yaml pins {source.sha256}"
+        )
     path = raw_path(raw_dir, sha256)
     if not path.is_file():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -180,6 +185,10 @@ def fetch_source(
     return _result(source.id, previous, entry)
 
 
+def _saved_copy(source_id: str, pinned: str, raw_dir: Path) -> bool:
+    return raw_path(raw_dir, pinned).is_file() or manual_path(raw_dir, source_id).is_file()
+
+
 def check_pinned(
     source: Source, pinned: str, previous: ManifestEntry | None, raw_dir: Path
 ) -> FetchResult:
@@ -187,8 +196,6 @@ def check_pinned(
     stored = raw_path(raw_dir, pinned)
     saved = manual_path(raw_dir, source.id)
     path = stored if stored.is_file() else saved
-    if not path.is_file():
-        raise FetchError(f"{source.id}: save {source.url} from a browser as {saved}")
     body = path.read_bytes()
     sha256 = hashlib.sha256(body).hexdigest()
     if sha256 != pinned:

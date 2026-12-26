@@ -36,7 +36,7 @@ ingest:
   data_dir: data # git-ignored: PDFs, parsed output, page images, reports
   allowed_hosts: # the fetcher refuses any other host (source allowlist, design §14)
     - labourdept.gov.lk
-    - documents.gov.lk # Acts and amendments (#62)
+    - labourmin.gov.lk # Acts and amendments since 2021 (#107)
   timeout_s: 60
   ocr:
     enabled: true
