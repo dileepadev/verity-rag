@@ -28,14 +28,16 @@ from verity_rag.evals.metrics import Verdict, evidence_hits
 from verity_rag.generation.pipeline import respond
 from verity_rag.llm import Completion
 from verity_rag.llm.client import TruncatedOutputError
+from verity_rag.retrieval.agent import Search
 from verity_rag.retrieval.dense import RetrievedChunk
+from verity_rag.retrieval.find import Found
 
 logger = logging.getLogger(__name__)
 
 RESULTS_FILE = "results.jsonl"
 META_FILE = "run.json"
 
-Retriever = Callable[[str, int], list[RetrievedChunk]]
+Retriever = Callable[[str, int], Found]
 TokenCounter = Callable[[str], int]
 
 
@@ -83,6 +85,18 @@ class CheckRecord(BaseModel):
     check: Literal["supported", "partial", "unsupported"] | None
 
 
+class AgentRecord(BaseModel):
+    """What agentic retrieval did for one question; its time is in `retrieval_seconds`."""
+
+    model: str | None  # None: its first call failed
+    tools: list[str]  # the tools it ran, in order
+    turns: int  # LLM calls
+    cached: bool  # every call came from the cache
+    input_tokens: int
+    output_tokens: int
+    declined: bool  # it found that nothing answers the question
+
+
 class QuestionResult(BaseModel):
     """Everything the report needs about one question."""
 
@@ -108,6 +122,7 @@ class QuestionResult(BaseModel):
     draft: str | None = None  # the answer gate 3 replaced
     checks: list[CheckRecord] = Field(default_factory=list)
     verifier: CallRecord | None = None  # its time is counted in the generator's seconds
+    agent: AgentRecord | None = None  # agentic retrieval (E9)
 
 
 class RunMeta(BaseModel):
@@ -134,6 +149,7 @@ class RunMeta(BaseModel):
     smoke_ids: list[str] = Field(default_factory=list)  # a smoke run: the answered questions
     retrieval_only: bool = False  # no answers at all: retrieval metrics without LLM calls
     description: str | None = None  # the experiment's change (configs/experiments/)
+    repeat: int = 1  # which of several runs with the same inputs (E9)
 
 
 def sha256_file(path: Path) -> str:
@@ -161,6 +177,7 @@ def build_meta(
     git: tuple[str, bool],
     smoke_ids: Collection[str] = (),
     retrieval_only: bool = False,
+    repeat: int = 1,
 ) -> RunMeta:
     """The run's metadata; its ID hashes every input, so changing one starts a new run."""
     run_config = settings.evals.run
@@ -168,6 +185,7 @@ def build_meta(
     used += [settings.generation.system_prompt] if settings.generation.system_prompt else []
     used += [settings.rewrite.prompt] if settings.rewrite.enabled else []
     used += [settings.verification.prompt] if settings.verification.enabled else []
+    used += [settings.agent.prompt] if settings.agent.enabled else []
     prompts = {str(path): sha256_file(root / path) for path in used}
     settings_hash = config_hash(settings)
     dataset_hash = sha256_file(dataset)
@@ -181,15 +199,18 @@ def build_meta(
             dataset_hash,
             *sorted(smoke_ids),
             f"retrieval_only={retrieval_only}",
+            f"repeat={repeat}",
         ]
     )
     inputs_hash = hashlib.sha256(inputs.encode()).hexdigest()
     commit = sha[:7] + ("-dirty" if dirty else "")
     mode = "-retrieval" if retrieval_only else ""
-    run_id = f"{experiment or 'default'}-{split}{mode}-{commit}-{inputs_hash[:8]}"
+    again = f"-r{repeat}" if repeat > 1 else ""
+    run_id = f"{experiment or 'default'}-{split}{mode}{again}-{commit}-{inputs_hash[:8]}"
     roles = {settings.generation.role, run_config.judge_role}
     roles |= {settings.rewrite.role} if settings.rewrite.enabled else set()
     roles |= {settings.verification.role} if settings.verification.enabled else set()
+    roles |= {settings.agent.role} if settings.agent.enabled else set()
     return RunMeta(
         run_id=run_id,
         experiment=experiment,
@@ -212,6 +233,7 @@ def build_meta(
         smoke_ids=sorted(smoke_ids),
         retrieval_only=retrieval_only,
         description=settings.description,
+        repeat=repeat,
     )
 
 
@@ -288,7 +310,8 @@ def evaluate_question(
     run_config = settings.evals.run
     question = record.question or ""
     started = time.perf_counter()
-    chunks = retrieve(question, run_config.retrieval_depth)
+    found = retrieve(question, run_config.retrieval_depth)
+    chunks = found.chunks
     retrieval_seconds = time.perf_counter() - started
     threshold = settings.evals.golden.quote_match
     retrieved = [
@@ -361,6 +384,7 @@ def evaluate_question(
         draft=generated.draft,
         checks=generated.checks,
         verifier=generated.verifier,
+        agent=_agent_record(found.search),
     )
 
 
@@ -451,4 +475,20 @@ def _call_record(completion: Completion | None, seconds: float) -> CallRecord | 
         output_tokens=usage.output_tokens if usage else None,
         reasoning_tokens=usage.reasoning_tokens if usage else None,
         seconds=seconds,
+    )
+
+
+def _agent_record(search: Search | None) -> AgentRecord | None:
+    if search is None:
+        return None
+    calls = search.completions
+    usages = [call.usage for call in calls if call.usage]
+    return AgentRecord(
+        model=calls[0].model if calls else None,
+        tools=search.tools,
+        turns=len(calls),
+        cached=all(call.cached for call in calls),
+        input_tokens=sum(usage.input_tokens for usage in usages),
+        output_tokens=sum(usage.output_tokens for usage in usages),
+        declined=search.declined,
     )

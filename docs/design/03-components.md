@@ -136,13 +136,15 @@ Part of the [Verity RAG design](../design.md). Section numbers (§) match the in
 In 2026 many products let the model **search iteratively** instead of running one fixed retrieval pass. The obvious question is "why not just let an agent search?", so answer it with data.
 
 - **Tools given to the model:**
-  - `search(query, filters)` returns the top 10 passages from the same hybrid retriever;
+  - `search(query)` returns the top 5 passages from the same hybrid retriever and reranker, each as a 60-word excerpt;
   - `read_section(document, section_path)` returns a whole section;
   - `list_sections(document)` returns the outline.
 - **Loop rules:**
-  - at most 6 tool calls and a 12,000-token context budget;
-  - the model stops when it can answer with citations, or outputs `NO_ANSWER`;
-  - the same citation format, verifier and abstention gates as the fixed pipeline.
-- **Experiment E9:** run both modes on the same test split and compare correctness, faithfulness, citation precision, tokens, latency, and variance across 3 runs. Break results down by question category.
+  - at most 6 tool calls and 4,000 tokens of tool results. Every step sends the whole conversation again, and the free plan allows 8,000 tokens a minute, so 12,000 wouldn't fit;
+  - the model stops when it has the passages, or outputs `NO_ANSWER`;
+  - it only finds the passages. They go through the same gates, prompt, citation format and verifier as the fixed pipeline's, so the two modes differ in nothing else.
+- **No metadata filters:** the corpus has one language and one jurisdiction, and superseded documents are already left out.
+- **Where:** [retrieval/agent.py](../../src/verity_rag/retrieval/agent.py) (the loop), [tools.py](../../src/verity_rag/retrieval/tools.py) and the `agent` block of the config, off by default. The API serves the fixed pipeline only.
+- **Experiment E9:** run both modes on the same 20 dev questions, half of them multi-hop (`make modes`; the test split stays unseen until a release), and compare correctness, faithfulness, citation precision, tokens, latency, and variance across 3 runs. Break results down by question category.
 - **Expected outcome (verify it):** agentic mode wins on multi-hop and cross-reference questions but uses more tokens and is slower. The likely production design is a **router**: simple questions use the fixed pipeline, multi-hop questions use agentic mode.
 - **Why it matters:** the choice of retrieval mode is made from measured data, not assumptions.

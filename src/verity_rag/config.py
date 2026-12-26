@@ -133,6 +133,19 @@ class RewriteConfig(_Settings):
     max_queries: int = Field(default=3, gt=0)
 
 
+class AgentConfig(_Settings):
+    """Agentic retrieval (§8.12, E9): a model searches in steps, with tools."""
+
+    enabled: bool = False
+    role: str = Field(min_length=1)
+    prompt: Path
+    max_tool_calls: int = Field(gt=0)
+    context_tokens: int = Field(gt=0)  # tool results the model may read, embedding-model tokens
+    search_results: int = Field(gt=0)  # passages per search
+    excerpt_words: int = Field(gt=0)  # of each passage a search finds
+    section_tokens: int = Field(gt=0)  # of a section it reads, or of a list of sections
+
+
 class RerankConfig(_Settings):
     """The local cross-encoder that reorders retrieved chunks (ADR-004, §8.5 step 5)."""
 
@@ -282,6 +295,15 @@ class CalibrationConfig(_Settings):
     split_seed: int  # which questions a prompt is drafted from and which it is measured on
 
 
+class ModesConfig(_Settings):
+    """E9: fixed against agentic retrieval on a sample of dev (docs/design.md §12.4)."""
+
+    multi_hop: int = Field(ge=0)  # multi-hop questions, where the agent should win
+    other: int = Field(ge=0)  # from the other categories, in proportion
+    seed: int
+    report: Path
+
+
 class InjectionConfig(_Settings):
     """The prompt-injection test set (docs/design.md §14.2)."""
 
@@ -297,6 +319,7 @@ class EvalsConfig(_Settings):
     run: RunConfig
     gate: GateConfig
     calibration: CalibrationConfig
+    modes: ModesConfig
     sweep: SweepConfig
     injection: InjectionConfig
 
@@ -311,6 +334,7 @@ class Settings(_Settings):
     embedding: EmbeddingConfig
     retrieval: RetrievalConfig
     rewrite: RewriteConfig
+    agent: AgentConfig
     rerank: RerankConfig
     context: ContextConfig
     abstention: AbstentionConfig

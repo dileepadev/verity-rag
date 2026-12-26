@@ -43,6 +43,7 @@ from verity_rag.evals.labeling import (
     dense_candidates,
     keyword_candidates,
 )
+from verity_rag.evals.modes import mode_sample, render_modes
 from verity_rag.llm import Completion
 
 EXCERPT_CHARS = 160
@@ -94,9 +95,16 @@ def _parser() -> argparse.ArgumentParser:
     eval_cmd = commands.add_parser("run", help="evaluate a split; resumes a stopped run")
     eval_cmd.add_argument(
         "--split",
-        choices=["dev", "test", "smoke"],
+        choices=["dev", "test", "smoke", "modes"],
         default="dev",
-        help="smoke: retrieval on all of dev, answers on the smoke sample (the CI gate)",
+        help="smoke: retrieval on all of dev, answers on the smoke sample (the CI gate); "
+        "modes: the sample for fixed against agentic retrieval (E9)",
+    )
+    eval_cmd.add_argument(
+        "--repeat",
+        type=int,
+        default=1,
+        help="2, 3, ...: the same run again, with an LLM cache of its own",
     )
     eval_cmd.add_argument("--experiment", "-e", help="e.g. E0: merge configs/experiments/E0.yaml")
     eval_cmd.add_argument("--golden", help="default: evals.golden.path in the config")
@@ -108,6 +116,12 @@ def _parser() -> argparse.ArgumentParser:
     report_cmd = commands.add_parser("report", help="write the Markdown report of a run")
     report_cmd.add_argument("run_dir", nargs="?", help="default: the latest run")
     report_cmd.set_defaults(run=_report)
+
+    modes_cmd = commands.add_parser(
+        "modes", help="compare fixed and agentic retrieval over their repeated runs (E9)"
+    )
+    modes_cmd.add_argument("run_dirs", nargs="+", help="every run, e.g. evals/out/E9-modes-*")
+    modes_cmd.set_defaults(run=_modes)
 
     ablations_cmd = commands.add_parser("ablations", help="write the ablation table")
     ablations_cmd.set_defaults(run=_ablations)
@@ -210,10 +224,9 @@ def _eval(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     from verity_rag.evals.run import build_meta, git_state, run_eval
     from verity_rag.ingest.embed import SentenceTransformerEmbedder
     from verity_rag.llm import LLMClient
-    from verity_rag.retrieval.dense import RetrievedChunk
+    from verity_rag.retrieval.find import Finder
     from verity_rag.retrieval.rerank import CrossEncoderReranker
     from verity_rag.retrieval.rewrite import Rewriter
-    from verity_rag.retrieval.search import retrieve
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     path = Path(args.golden) if args.golden else root / settings.evals.golden.path
@@ -226,10 +239,10 @@ def _eval(args: argparse.Namespace, settings: Settings, root: Path) -> int:
         sys.stderr.write(f"{path} has {len(problems)} problems: run make check-golden\n")
         return 1
     split = [
-        record
-        for record in records
-        if record.split == ("dev" if args.split == "smoke" else args.split)
+        record for record in records if record.split == ("test" if args.split == "test" else "dev")
     ]
+    if args.split == "modes":
+        split = mode_sample(split, settings.evals.modes)
     smoke_ids = _smoke_ids(split, settings, root) if args.split == "smoke" else None
     meta = build_meta(
         settings,
@@ -241,27 +254,25 @@ def _eval(args: argparse.Namespace, settings: Settings, root: Path) -> int:
         git_state(root),
         smoke_ids or (),
         args.retrieval_only,
+        args.repeat,
     )
     generate_ids = set() if args.retrieval_only else smoke_ids
     embedder = SentenceTransformerEmbedder(settings.embedding)
     reranker = CrossEncoderReranker(settings.rerank) if settings.rerank.enabled else None
-    # The rewrite is part of retrieval: it calls the small model even in a retrieval-only run.
-    rewriter = (
-        Rewriter(LLMClient(settings.llm), settings.rewrite, root)
-        if settings.rewrite.enabled
-        else None
-    )
+    llm = LLMClient(_repeat_llm(settings.llm, args.repeat))
+    # The rewrite and the agent are part of retrieval: they call a model even in a
+    # retrieval-only run.
+    rewriter = Rewriter(llm, settings.rewrite, root) if settings.rewrite.enabled else None
+
+    def count_tokens(text: str) -> int:
+        return len(embedder.encode(text))
+
+    client: CompletionClient = NoLLM() if args.retrieval_only else llm
     with connect() as connection:
-
-        def search(question: str, depth: int) -> list[RetrievedChunk]:
-            return retrieve(connection, embedder, question, depth, settings, reranker, rewriter)
-
-        client: CompletionClient = NoLLM() if args.retrieval_only else LLMClient(settings.llm)
-
-        def count_tokens(text: str) -> int:
-            return len(embedder.encode(text))
-
-        run_dir = run_eval(split, settings, root, meta, search, client, generate_ids, count_tokens)
+        finder = Finder(connection, embedder, settings, count_tokens, reranker, rewriter, llm, root)
+        run_dir = run_eval(
+            split, settings, root, meta, finder.find, client, generate_ids, count_tokens
+        )
     sys.stdout.write(f"Run finished: {run_dir}\nThen: make report\n")
     return 0
 
@@ -435,6 +446,20 @@ def _calibrate(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     )
     (root / config.report).write_text(report, encoding="utf-8")
     sys.stdout.write(report)
+    return 0
+
+
+def _modes(args: argparse.Namespace, settings: Settings, root: Path) -> int:
+    from verity_rag.evals.run import load_meta, load_results
+
+    runs = [(load_meta(path), load_results(path)) for path in map(Path, args.run_dirs)]
+    unfinished = [meta.run_id for meta, results in runs if len(results) < meta.question_count]
+    if unfinished:
+        sys.stderr.write(f"Not finished yet: {', '.join(unfinished)}\n")
+        return 2
+    path = root / settings.evals.modes.report
+    path.write_text(render_modes(runs, settings.evals.run), encoding="utf-8")
+    sys.stdout.write(f"Wrote {path}\n")
     return 0
 
 

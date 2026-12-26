@@ -52,6 +52,22 @@ class FakeProvider:
             }
         self.responses.append(httpx2.Response(200, json=body))
 
+    def reply_tool_call(self, name: str, arguments: str) -> None:
+        self.reply("", finish_reason="tool_calls")
+        body = json.loads(self.responses.pop().content)
+        body["choices"][0]["message"] = {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "call-1",
+                    "type": "function",
+                    "function": {"name": name, "arguments": arguments},
+                }
+            ],
+        }
+        self.responses.append(httpx2.Response(200, json=body))
+
     def reply_stream(
         self, pieces: list[str], finish_reason: str | None = "stop", usage_field: str = "usage"
     ) -> None:

@@ -30,7 +30,7 @@ REQUEST = "verity_rag.request"
 METADATA = "langfuse.observation.metadata."
 # What a step is, for Langfuse's filters and graph; without one it is a plain span.
 OBSERVATION_TYPE = "langfuse.observation.type"
-ObservationType = Literal["retriever", "guardrail", "evaluator"]
+ObservationType = Literal["retriever", "agent", "guardrail", "evaluator"]
 
 _tracer = trace.get_tracer("verity_rag")  # follows the provider that setup_tracing sets
 

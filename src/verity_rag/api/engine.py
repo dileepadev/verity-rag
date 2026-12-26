@@ -253,6 +253,9 @@ def serving_settings(root: Path = Path()) -> Settings:
 def load_engine(settings: Settings, root: Path = Path()) -> Engine:
     """Load the models and open the pool. The model packages are imported here, so the
     API module itself loads without PyTorch (CI)."""
+    if settings.agent.enabled:
+        raise ValueError("the API serves the fixed pipeline: turn agent.enabled off")
+
     from verity_rag.ingest.embed import SentenceTransformerEmbedder
     from verity_rag.llm import LLMClient
     from verity_rag.retrieval.rerank import CrossEncoderReranker

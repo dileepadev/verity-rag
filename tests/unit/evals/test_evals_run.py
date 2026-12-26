@@ -18,6 +18,7 @@ from verity_rag.evals.run import (
 from verity_rag.llm import Completion, Usage
 from verity_rag.llm.client import TruncatedOutputError
 from verity_rag.retrieval.dense import RetrievedChunk
+from verity_rag.retrieval.find import Found
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 GIT = ("a1b2c3d4e5f6", False)
@@ -42,13 +43,13 @@ class FakeClient:
         return Completion(role, "gen-model", answer, "stop", Usage(900, 40, 30), False)
 
 
-def retrieve(question: str, depth: int) -> list[RetrievedChunk]:
+def retrieve(question: str, depth: int) -> Found:
     chunks = [
         RetrievedChunk(f"c{n}", "shop-act", "Shop Act", None, n, n, f"filler {n}", 0.1 * n)
         for n in range(1, 13)
     ]
     chunks[2] = RetrievedChunk("c3", "shop-act", "Shop Act", None, 3, 3, "ten days of leave", 0.3)
-    return chunks[:depth]
+    return Found(chunks[:depth])
 
 
 def record(item_id: str, question: str, answerable: bool = True, **fields: Any) -> GoldenRecord:

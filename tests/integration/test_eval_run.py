@@ -15,7 +15,8 @@ from verity_rag.evals.run import build_meta, load_meta, load_results, run_eval
 from verity_rag.ingest.fetch import Source
 from verity_rag.ingest.index import index_document
 from verity_rag.llm import Completion, Usage
-from verity_rag.retrieval.dense import RetrievedChunk, dense_search
+from verity_rag.retrieval.dense import dense_search
+from verity_rag.retrieval.find import Found
 
 pytestmark = pytest.mark.integration
 
@@ -91,8 +92,8 @@ def test_eval_run_and_report(connection: psycopg.Connection, tmp_path: Path) -> 
     meta = build_meta(settings, REPO_ROOT, "E0", "dev", dataset, records, ("a1b2c3d", False))
     embedder = LetterEmbedder()
 
-    def retrieve(question: str, depth: int) -> list[RetrievedChunk]:
-        return dense_search(connection, embedder, question, depth, CHUNKING.index_version)
+    def retrieve(question: str, depth: int) -> Found:
+        return Found(dense_search(connection, embedder, question, depth, CHUNKING.index_version))
 
     client = FakeClient()
     run_dir = run_eval(records, settings, REPO_ROOT, meta, retrieve, client)

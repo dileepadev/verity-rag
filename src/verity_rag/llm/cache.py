@@ -5,7 +5,7 @@ import json
 import logging
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from verity_rag.llm.usage import Usage
@@ -20,12 +20,22 @@ def cache_key(request: Mapping[str, object]) -> str:
 
 
 @dataclass(frozen=True, slots=True)
+class ToolCall:
+    """A function the model asks to have run; `arguments` is JSON it wrote, unchecked."""
+
+    id: str
+    name: str
+    arguments: str
+
+
+@dataclass(frozen=True, slots=True)
 class CachedResponse:
     """A finished LLM response as stored on disk."""
 
     text: str
     finish_reason: str
     usage: Usage | None
+    tool_calls: tuple[ToolCall, ...] = ()
 
 
 class DiskCache:
@@ -49,6 +59,7 @@ class DiskCache:
                 text=str(data["text"]),
                 finish_reason=str(data["finish_reason"]),
                 usage=Usage.from_dict(usage) if usage is not None else None,
+                tool_calls=tuple(ToolCall(**call) for call in data.get("tool_calls", [])),
             )
         except (OSError, ValueError, KeyError, TypeError):
             logger.warning("Ignoring unreadable LLM cache entry %s", path)
@@ -62,6 +73,7 @@ class DiskCache:
             "text": response.text,
             "finish_reason": response.finish_reason,
             "usage": response.usage.to_dict() if response.usage is not None else None,
+            "tool_calls": [asdict(call) for call in response.tool_calls],
         }
         temporary = path.with_suffix(".tmp")
         temporary.write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")

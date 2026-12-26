@@ -78,6 +78,18 @@ rewrite: # query rewrite with the small model (§8.5 step 1)
   min_words: 4 # shorter questions are keyword queries and are searched as they are
   max_queries: 3 # rewritten queries, searched with the question and fused by RRF
 
+agent: # agentic retrieval (§8.12): a model searches in steps, with tools
+  enabled: false # E9
+  role: small # its own daily limit, so it doesn't use up the generator's
+  prompt: src/verity_rag/retrieval/prompts/agent_v1.md
+  max_tool_calls: 6
+  # The design's 12,000 tokens don't fit the free plan: 8,000 a minute per model, and
+  # every step sends the conversation again.
+  context_tokens: 4000
+  search_results: 5
+  excerpt_words: 60 # of each passage found; read_section shows the rest
+  section_tokens: 1200
+
 rerank:
   enabled: false # E4: reorder the retrieved chunks with a local cross-encoder
   model: BAAI/bge-reranker-v2-m3 # ADR-004
@@ -162,6 +174,11 @@ evals:
     target_kappa: 0.70 # "substantial" agreement on every criterion (§12.3)
     borderline_runs: 3 # borderline answers are judged this often, and the majority counts (§12.3); 1: off
     split_seed: 110 # HALF=draft or measure in make calibrate, split by question
+  modes: # E9: fixed against agentic retrieval, 3 runs each (§12.4): make modes
+    multi_hop: 10 # dev questions, where agentic search should win
+    other: 10 # from the other categories, in proportion
+    seed: 33 # fixed, so every run answers the same questions
+    report: evals/modes.md
   injection: # attacks on the served prompts (§14.2, LLM01): make injection
     cases: evals/security/injection.yaml
     corpus: tests/fixtures/corpus # fictional laws, so an answer can only come from the passages
