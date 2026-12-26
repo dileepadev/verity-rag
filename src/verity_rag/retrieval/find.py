@@ -50,10 +50,10 @@ class Finder:
     connection: psycopg.Connection
     embedder: Embedder
     settings: Settings
-    count_tokens: Callable[[str], int]
+    count_tokens: Callable[[str], int] = len  # agentic retrieval only, like `client`
     reranker: Reranker | None = None
     rewriter: Rewriter | None = None
-    client: ToolClient | None = None  # needed by agentic retrieval only
+    client: ToolClient | None = None
     root: Path = Path()
 
     def find(self, question: str, top_k: int) -> Found:
