@@ -278,6 +278,7 @@ class CalibrationConfig(_Settings):
     sheet: Path  # the labelled answers, JSONL
     report: Path  # the Markdown report, κ per criterion
     target_kappa: float = Field(gt=0, le=1)
+    borderline_runs: int = Field(ge=1)  # judge runs on borderline answers, by majority; 1: off
     split_seed: int  # which questions a prompt is drafted from and which it is measured on
 
 

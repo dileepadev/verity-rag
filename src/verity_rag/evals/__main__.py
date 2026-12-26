@@ -11,11 +11,18 @@ from pathlib import Path
 
 from openai.types.chat import ChatCompletionMessageParam
 
-from verity_rag.config import DEFAULT_CONFIG_PATH, Settings, experiment_path, load_settings
+from verity_rag.config import (
+    DEFAULT_CONFIG_PATH,
+    LLMConfig,
+    Settings,
+    experiment_path,
+    load_settings,
+)
 from verity_rag.evals.calibration import (
     SheetItem,
     agreements,
     half,
+    judge_sheet,
     render_calibration,
     sheet_items,
 )
@@ -29,7 +36,7 @@ from verity_rag.evals.golden import (
     template,
     write_jsonl,
 )
-from verity_rag.evals.judge import CompletionClient
+from verity_rag.evals.judge import CompletionClient, Judgement
 from verity_rag.evals.labeling import (
     Candidate,
     ParsedCorpus,
@@ -399,20 +406,24 @@ def _calibrate(args: argparse.Namespace, settings: Settings, root: Path) -> int:
     if not labelled:
         sys.stderr.write(f"No labelled answers in {config.sheet}: make calibration-sheet\n")
         return 2
-    client = LLMClient(settings.llm)
     prompt = root / config.judge_prompt
-    judgements = [
-        judge_answer(
-            client,
-            run_config.judge_role,
-            prompt,
-            item.question,
-            item.gold_answer,
-            item.answer,
-            [source.chunk() for source in item.sources],
-        )
-        for item in labelled
-    ]
+
+    def judge(items: Sequence[SheetItem], run: int) -> list[Judgement]:
+        client = LLMClient(_repeat_llm(settings.llm, run))
+        return [
+            judge_answer(
+                client,
+                run_config.judge_role,
+                prompt,
+                item.question,
+                item.gold_answer,
+                item.answer,
+                [source.chunk() for source in item.sources],
+            )
+            for item in items
+        ]
+
+    judgements, repeats = judge_sheet(labelled, judge, config.borderline_runs)
     report = render_calibration(
         agreements(labelled, judgements),
         len(labelled),
@@ -420,10 +431,20 @@ def _calibrate(args: argparse.Namespace, settings: Settings, root: Path) -> int:
         str(config.judge_prompt),
         config.target_kappa,
         args.half,
+        repeats,
     )
     (root / config.report).write_text(report, encoding="utf-8")
     sys.stdout.write(report)
     return 0
+
+
+def _repeat_llm(config: LLMConfig, run: int) -> LLMConfig:
+    """The LLM config for a repeated run: a cache of its own, so that the second run asks
+    the model again instead of reading the first one's reply."""
+    if run == 1:
+        return config
+    folder = config.cache.dir / f"run-{run}"
+    return config.model_copy(update={"cache": config.cache.model_copy(update={"dir": folder})})
 
 
 def _sweep(args: argparse.Namespace, settings: Settings, root: Path) -> int:

@@ -12,7 +12,7 @@ correctness (yes / partial / no), faithfulness (yes / no) and citation support
 import hashlib
 from collections import Counter
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -171,6 +171,16 @@ def cohen_kappa(first: Sequence[str], second: Sequence[str]) -> float | None:
 
 
 @dataclass(frozen=True, slots=True)
+class Repeats:
+    """What judging the borderline answers several times changed (§12.3 step 6)."""
+
+    runs: int
+    borderline: int
+    flipped: int  # borderline answers where any decision differed between runs
+    single: list["Agreement"]  # agreement with the first run only
+
+
+@dataclass(frozen=True, slots=True)
 class Agreement:
     """Hand labels against the judge for one criterion."""
 
@@ -205,6 +215,66 @@ def agreements(items: Sequence[SheetItem], judgements: Sequence[Judgement]) -> l
     return [Agreement(c, found[c], undecided[c]) for c in CLASSES]
 
 
+def judge_sheet(
+    items: Sequence[SheetItem],
+    judge: Callable[[Sequence[SheetItem], int], list[Judgement]],
+    borderline_runs: int,
+) -> tuple[list[Judgement], Repeats | None]:
+    """Judge every item once, then the borderline ones again up to `borderline_runs` times,
+    and keep the majority. `judge` takes the items and the run's number, from 1."""
+    judgements = judge(items, 1)
+    if borderline_runs == 1:
+        return judgements, None
+    single = agreements(items, judgements)
+    again = [n for n, judgement in enumerate(judgements) if borderline(judgement)]
+    later = [judge([items[n] for n in again], run) for run in range(2, borderline_runs + 1)]
+    changed = 0
+    for position, n in enumerate(again):
+        runs = [judgements[n], *(found[position] for found in later)]
+        changed += flipped(runs)
+        judgements[n] = majority(runs)
+    return judgements, Repeats(borderline_runs, len(again), changed, single)
+
+
+def borderline(judgement: Judgement) -> bool:
+    """Whether to judge the answer again (§12.3 step 6): it was graded `partial`, or the
+    faithfulness verdict contradicts the pair verdicts. The hand labels play no part."""
+    if judgement.verdict is None or judgement.faithful is None:
+        return False
+    all_supported = all(supported == "yes" for supported in judgement.supported)
+    return judgement.verdict == "partial" or (judgement.faithful == "yes") != all_supported
+
+
+def majority(runs: Sequence[Judgement]) -> Judgement:
+    """The first run, with every decision replaced by the most common one across the
+    runs. On a tie, as when three runs give three grades, the first run's decision stays."""
+    first = runs[0]
+    return replace(
+        first,
+        verdict=_most_common([run.verdict for run in runs]),
+        faithful=_most_common([run.faithful for run in runs]),
+        supported=[
+            _most_common([run.supported[n] for run in runs if n < len(run.supported)])
+            for n in range(len(first.supported))
+        ],
+    )
+
+
+def flipped(runs: Sequence[Judgement]) -> bool:
+    """Whether any two runs decided anything differently."""
+    return any(
+        (run.verdict, run.faithful, run.supported)
+        != (runs[0].verdict, runs[0].faithful, runs[0].supported)
+        for run in runs[1:]
+    )
+
+
+def _most_common[Decision](decisions: Sequence[Decision | None]) -> Decision | None:
+    """Ties go to the earliest: `Counter.most_common` keeps first-seen order."""
+    made = [decision for decision in decisions if decision is not None]
+    return Counter(made).most_common(1)[0][0] if made else None
+
+
 def _add(
     found: dict[Criterion, list[tuple[str, str]]],
     undecided: Counter[Criterion],
@@ -227,9 +297,11 @@ def render_calibration(
     prompt: str,
     target: float,
     part: Half | None = None,
+    repeats: Repeats | None = None,
 ) -> str:
     """The calibration report: κ per criterion, then each confusion matrix. `part` is
-    the half of the sheet the answers are from, if not all of it."""
+    the half of the sheet the answers are from, if not all of it; `repeats` says what
+    the majority vote on borderline answers changed."""
     lines = [
         "# Judge calibration",
         "",
@@ -244,10 +316,12 @@ def render_calibration(
         kappa = found.kappa
         lines.append(
             f"| {found.criterion} | {len(found.pairs)} | {_share(found.observed)} | "
-            f"{'-' if kappa is None else f'{kappa:.2f}'} | "
+            f"{_kappa(kappa)} | "
             f"{'-' if kappa is None else ('yes' if kappa >= target else 'no')} | "
             f"{found.undecided} |"
         )
+    if repeats:
+        lines += _repeats_section(repeats, agreements_)
     for found in agreements_:
         classes = CLASSES[found.criterion]
         matrix = found.confusion()
@@ -262,6 +336,28 @@ def render_calibration(
             cells = " | ".join(str(matrix.get((hand, judge), 0)) for judge in classes)
             lines.append(f"| {hand} | {cells} |")
     return "\n".join(lines) + "\n"
+
+
+def _repeats_section(repeats: Repeats, final: Sequence[Agreement]) -> list[str]:
+    lines = [
+        "",
+        f"## Majority of {repeats.runs} runs",
+        "",
+        f"The judge ran {repeats.runs} times on the {repeats.borderline} borderline answers: "
+        "graded `partial`, or with a faithfulness verdict that contradicts the pair verdicts. "
+        f"It changed at least one decision on {repeats.flipped} of them. The table above "
+        "uses the majority.",
+        "",
+        "| Criterion | κ, one run | κ, majority |",
+        "| --- | --- | --- |",
+    ]
+    for one, many in zip(repeats.single, final, strict=True):
+        lines.append(f"| {one.criterion} | {_kappa(one.kappa)} | {_kappa(many.kappa)} |")
+    return lines
+
+
+def _kappa(value: float | None) -> str:
+    return "-" if value is None else f"{value:.2f}"
 
 
 def half(question_id: str, seed: int) -> Half:

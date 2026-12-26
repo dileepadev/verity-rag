@@ -63,7 +63,7 @@ The full design is in [docs/design.md](docs/design.md).
 
 - **Golden set:** 165 questions with evidence quotes from the law, 47 of which should be declined or corrected ([datasheet](evals/datasets/README.md)). 116 are paraphrased from FAQ pages, most of them official.
 - **One change at a time:** each experiment is a config file and a report ([ablation table](evals/ablations.md)).
-- **Judge:** an LLM scores the answers, and it isn't calibrated. Two newer judge prompts were measured against labelled answers, and both miss the target of 0.70 for Cohen's κ: 0.65 and 0.67 for correctness ([v2](evals/judges/calibration/report_v2.md), [v3](evals/judges/calibration/report_v3.md)). Use the scores to compare runs, not as absolute quality.
+- **Judge:** an LLM scores the answers, and it isn't calibrated. Two newer judge prompts were measured against labelled answers, and both miss the target of 0.70 for Cohen's κ: 0.65 and 0.67 for correctness ([v2](evals/judges/calibration/report_v2.md), [v3](evals/judges/calibration/report_v3_majority.md)). Use the scores to compare runs, not as absolute quality.
 - **CI gate:** a PR that changes the pipeline is measured, and fails if a metric drops below its [limit](evals/thresholds.yaml).
 - **When to decline:** the threshold comes from a sweep over the dev split ([curve](evals/reports/2026-12-20-a278921-E8-dev-retrieval-sweep.md)).
 
