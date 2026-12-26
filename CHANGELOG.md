@@ -13,11 +13,9 @@ Every release also includes an **Eval results** table measured on the test split
 
 ## [Unreleased]
 
-## [v1.0.0] - 2026-12-25
+### Added - Unreleased
 
-### Added - v1.0.0
-
-- Report of the served pipeline on the test split, run once for this release: [evals/reports/2026-12-25-b151efa-serving-test.md](./evals/reports/2026-12-25-b151efa-serving-test.md) (refs #31)
+- Report of the served pipeline on the test split, run once: [evals/reports/2026-12-25-b151efa-serving-test.md](./evals/reports/2026-12-25-b151efa-serving-test.md) (refs #31)
 - Served pipeline config `serving`: `cross-encoder/ettin-reranker-32m-v1` on the top 20, 3.8 s a question at p95 instead of about 110 s, with gate 1 swept again for its scores ([ADR-012](./docs/adr/012-reranker-for-serving.md)). The gate and `make sweep` accept any score scale (fixes #112)
 - API ([src/verity_rag/api/](./src/verity_rag/api/), `make run`): `POST /v1/ask` streams the answer as server-sent events, with its sources, the check of each cited sentence and a final payload; `POST /v1/search` returns passages only; `/healthz` and `/readyz`. It serves the pipeline in `api.pipeline`, falls back to passages when generation is off or the LLM is unavailable, and to the fused order when the reranker fails (refs #25)
 - API protection: rate limits per IP and for everyone together, a daily limit on generated answers that falls back to search-only mode (`DAILY_REQUEST_LIMIT`, counted in the new `daily_usage` table, migration `0004`), a cap on request bodies, a CORS allowlist (`ALLOWED_ORIGINS`) and security headers (refs #25)
@@ -39,28 +37,6 @@ Every release also includes an **Eval results** table measured on the test split
 - [README.md](./README.md) links the live web app and shows a short clip of a question, its cited answer and the highlighted page (refs #31)
 - [README.md](./README.md) shows the trace of one question to the live app, step by step, drawn from its data in Langfuse (refs #27)
 - Judge prompt v3 and its κ report on 59 answers it wasn't drafted from (`make calibrate HALF=measure`). It misses the 0.70 target on all three criteria (correctness 0.67, faithfulness 0.62, citation support 0.56), so runs keep judge v1 and the judge-based metrics stay uncalibrated ([docs/error-analysis.md](./docs/error-analysis.md), refs #110)
-
-### Eval results - v1.0.0
-
-Golden set: golden_v1 (test split, 45 questions) · Generator: `openai/gpt-oss-120b` · Judge: `qwen/qwen3.8-27b` · Eval run: 2026-12-25-b151efa ([report](./evals/reports/2026-12-25-b151efa-serving-test.md))
-
-| Metric | Value | 95% CI | v1 target |
-| --- | --- | --- | --- |
-| Recall@10 | 0.914 | 0.823 to 0.986 | ≥ 0.90 |
-| MRR@10 | 0.738 | 0.627 to 0.854 | ≥ 0.70 |
-| Faithfulness | n/a | n/a | ≥ 0.90 |
-| Answer correctness | 0.600 | 0.478 to 0.711 | ≥ 0.85 |
-| Citation precision | n/a | n/a | ≥ 0.90 |
-| Abstention recall | 0.900 | 0.667 to 1.000 | ≥ 0.85 |
-| False-refusal rate | 0.200 | 0.079 to 0.333 | ≤ 0.10 |
-| Latency p95 (TTFT / full) | n/a / 38.69 s | n/a | ≤ 2 s / ≤ 8 s |
-| Tokens per query | 3,733 mean, 4,521 max | n/a | report |
-
-- This is the pipeline the live app serves, [configs/experiments/serving.yaml](./configs/experiments/serving.yaml), on the hosted index.
-- Recall@10, MRR@10 and abstention recall meet their v1 targets. Answer correctness, false refusals (7 of 35 answerable questions) and latency don't.
-- **Answer correctness is lower than in v0.5.0** on the same 45 questions: 0.600 against 0.733. Compared question by question the drop is 0.133 (95% interval 0.022 to 0.256). It is the price of a reranker that takes seconds instead of nearly two minutes on a CPU, although the prompts, gate 1's thresholds and the index changed too. The rise in false refusals from 0.143 could be chance.
-- Latency includes waits for the free plan's rate limits, because the run asks its questions back to back. Search and reranking take 11.44 s at p95 on a laptop that reads the hosted index over the network.
-- Answer correctness comes from a judge that isn't calibrated (#110), and faithfulness and citation precision aren't reported.
 
 ## [v0.5.0] - 2026-12-23
 
@@ -209,11 +185,9 @@ Golden set: golden_vN (test split, N questions) · Generator: <model ID> · Judg
 
 <!-- e.g., -->
 <!-- Unreleased -->
-<!-- v1.0.0 -->
 <!-- v0.5.0 -->
 <!-- v0.1.0 -->
 
 [Unreleased]: https://github.com/dileepadev/verity-rag/commits/main
-[v1.0.0]: https://github.com/dileepadev/verity-rag/commits/v1.0.0
 [v0.5.0]: https://github.com/dileepadev/verity-rag/commits/v0.5.0
 [v0.1.0]: https://github.com/dileepadev/verity-rag/commits/v0.1.0

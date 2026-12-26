@@ -8,14 +8,14 @@
 
 Verity RAG isn't tied to one subject. The live demo and every result below use one set of documents, Sri Lanka's labour law: 62 Acts, ordinances and regulations. You can [use your own](#use-it-with-your-own-documents). The system runs on free plans only.
 
-**Try it: [verity-rag-web.vercel.app](https://verity-rag-web.vercel.app).** The service sleeps when nobody uses it, so the first question after a quiet spell takes a minute or two. There is also a [two-minute video](https://github.com/dileepadev/verity-rag/releases/download/v1.0.0/verity-rag-demo.mp4) (MP4).
+**Try it: [verity-rag-web.vercel.app](https://verity-rag-web.vercel.app).** The service sleeps when nobody uses it, so the first question after a quiet spell takes a minute or two.
 
 ![A question in the web app, the cited answer, and the page it comes from with the passage marked](docs/assets/demo-light.webp#gh-light-mode-only)
 ![A question in the web app, the cited answer, and the page it comes from with the passage marked, in dark mode](docs/assets/demo-dark.webp#gh-dark-mode-only)
 
 ## Results
 
-Release [v1.0.0](https://github.com/dileepadev/verity-rag/releases/tag/v1.0.0), the pipeline behind the live app, on the **test split**: 45 questions that were never used for tuning ([report](evals/reports/2026-12-25-b151efa-serving-test.md)).
+The pipeline behind the live app, on the **test split**: 45 questions that were never used for tuning ([report](evals/reports/2026-12-25-b151efa-serving-test.md)).
 
 | Metric | Result | 95% interval | Target | Met |
 | --- | --- | --- | --- | --- |
@@ -28,9 +28,9 @@ Release [v1.0.0](https://github.com/dileepadev/verity-rag/releases/tag/v1.0.0), 
 
 With 45 questions the intervals are wide. The run asks its questions back to back, so the latency includes waits for the free plan's rate limits. Three questions asked one at a time in the live app took 4.4 to 5.7 s.
 
-**The speed cost quality.** The release before, [v0.5.0](evals/reports/2026-12-23-49a488b-E8-gate1-test.md), answered the same questions with a large reranker that takes nearly two minutes on a CPU. This one uses a small reranker ([ADR-012](docs/adr/012-reranker-for-serving.md)):
+**The speed cost quality.** The last release, [v0.5.0](evals/reports/2026-12-23-49a488b-E8-gate1-test.md), answered the same questions with a large reranker that takes nearly two minutes on a CPU. This one uses a small reranker ([ADR-012](docs/adr/012-reranker-for-serving.md)):
 
-| Metric | v0.5.0 | v1.0.0 |
+| Metric | v0.5.0 | Live app |
 | --- | --- | --- |
 | Recall@10 | 0.960 | 0.914 |
 | Answer correctness (uncalibrated judge) | 0.733 | 0.600 |
