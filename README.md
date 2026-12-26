@@ -91,7 +91,7 @@ make run                  # the API on http://localhost:8000, documentation at /
 make web                  # the web app on http://localhost:3000, in a second terminal
 ```
 
-The Government Printer's site refuses downloads by a script, so four Acts have to be saved by hand: see the [runbook](docs/runbook.md#add-a-source-the-fetcher-cant-download). `make ingest` lists any it couldn't get and indexes the rest.
+`make ingest` lists any document it couldn't get and indexes the rest: see the [runbook](docs/runbook.md#add-a-source-or-replace-a-link-that-stopped-working).
 
 ## Use it with your own documents
 

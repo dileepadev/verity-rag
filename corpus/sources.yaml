@@ -1,7 +1,6 @@
 # Source registry: the single source of truth for the corpus (docs/design.md §8.1).
 # Corpus: the Department of Labour's Labour Code of Sri Lanka, English texts (ADR-010).
-# Only this metadata is committed; the fetcher downloads each PDF from its url,
-# or checks a copy saved by hand when sha256 pins it.
+# Only this metadata is committed; the fetcher downloads each PDF from its url.
 # Amendments passed after the compilation are listed at the end (#62).
 #
 # Fields: id (stable, kebab-case), title, publisher, url, language (ISO 639-1),
@@ -10,8 +9,8 @@
 # law under Article 80(1) of the Constitution), supersedes (id of the document
 # this version replaces entirely, or null: a superseded document is left out of
 # search), amends (ids of documents this one changes in part; nothing is hidden),
-# license, sha256 (only for a PDF the fetcher can't download: the SHA-256 that
-# the copy saved as data/raw/[id].pdf must have).
+# license, sha256 (a pin: the downloaded PDF, or a copy saved as
+# data/raw/[id].pdf, must have this SHA-256).
 
 # Chapter 01
 - id: industrial-disputes-act
@@ -617,36 +616,64 @@
   amends: [industrial-disputes-act]
   license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
 
-# Acts that only the Government Printer publishes (#75). documents.gov.lk drops
-# the connection for command-line clients, and on 2026-12-20 these URLs returned
-# 404, so each PDF is saved as data/raw/[id].pdf from the Wayback Machine capture
-# of its URL named above the entry, and `sha256` pins it: the fetcher checks the
-# saved copy instead of downloading it (runbook: "Add a source the fetcher can't
-# download"). Each Act was captured twice, months apart, with the same bytes, and
-# the pinned files match the archive's digests of those captures.
+# Acts from the Ministry of Labour's downloads page (#75, #107):
+# https://labourmin.gov.lk/downloads?category=acts-amendments. Its file names say
+# nothing about the Act and a file can be replaced under the same name, so
+# `sha256` pins each one. The four Acts of #75 came from the Wayback Machine's
+# captures of documents.gov.lk, whose own links return 404 since December 2026;
+# the ministry's copies have the same bytes.
 #
-# The Gazette notices on the New Amendments page (new_amendments/14, 17, 20, 29
-# and 38) stay out: each page prints Sinhala, Tamil and English side by side, and
-# the Sinhala and Tamil use legacy fonts that extract as Latin-letter garbage.
+# Two Acts on that page stay out: No. 19 of 2022 (Industrial Disputes, Special
+# Provisions) applies only from a date the Minister sets by Gazette order, and
+# No. 15 of 2019 amends the Shrama Vasana Fund Act, which isn't in the corpus.
+# So do the Gazette notices on the Department of Labour's New Amendments page
+# (new_amendments/14, 17, 20, 29 and 38): each page prints Sinhala, Tamil and
+# English side by side, and the Sinhala and Tamil use legacy fonts that extract as
+# Latin-letter garbage.
 
-# Archived copy: https://web.archive.org/web/20251114144421id_/https://documents.gov.lk/view/acts/2025/7/11-2025_E.pdf
+- id: national-minimum-wage-amendment-act-48-2024
+  title: "National Minimum Wage of Workers (Amendment) Act, No. 48 of 2024"
+  publisher: "Department of Government Printing, Sri Lanka"
+  url: "https://labourmin.gov.lk/admin/uploads/acts/english-aa9d1698.pdf"
+  language: en
+  version_label: "Government Printer edition, as certified on 2024-09-11"
+  effective_date: 2024-09-11
+  supersedes: null
+  amends: [national-minimum-wage-act-2016]
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+  sha256: 08e7a9f0ce72e726ded2a5689eac503339f8178cc73bd34142b1536bdea924a2
+
+- id: shop-and-office-employees-amendment-act-28-2024
+  title: "Shop and Office Employees (Regulation of Employment and Remuneration) (Amendment) Act, No. 28 of 2024"
+  publisher: "Department of Government Printing, Sri Lanka"
+  url: "https://labourmin.gov.lk/admin/uploads/acts/english-11a11790.pdf"
+  language: en
+  version_label: "Government Printer edition, as certified on 2024-05-13"
+  effective_date: 2024-05-13
+  supersedes: null
+  amends: [shop-and-office-employees-act]
+  license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
+  sha256: e141c83aae763fb78e3feaaaf5786a7a60e6173af58fded3e6de6a017a2557d3
+
+# Replaces the amounts of Act No. 48 of 2024 from 1 April 2025. It is an `amends`,
+# not a `supersedes`: that would hide the 2024 amounts, which still apply to wages
+# due before that date.
 - id: national-minimum-wage-amendment-act-11-2025
   title: "National Minimum Wage of Workers (Amendment) Act, No. 11 of 2025"
   publisher: "Department of Government Printing, Sri Lanka"
-  url: "https://documents.gov.lk/view/acts/2025/7/11-2025_E.pdf"
+  url: "https://labourmin.gov.lk/admin/uploads/acts/english-599f0e63.pdf"
   language: en
   version_label: "Government Printer edition, as certified on 2025-07-23"
   effective_date: 2025-04-01 # deemed to have come into operation (s. 1(2))
   supersedes: null
-  amends: [national-minimum-wage-act-2016]
+  amends: [national-minimum-wage-act-2016, national-minimum-wage-amendment-act-48-2024]
   license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
   sha256: f225c61e7844299f5afc60dfd704e5fa27f6046d9fc3453e2442a6885e5b0ca9
 
-# Archived copy: https://web.archive.org/web/20251114153714id_/https://documents.gov.lk/view/acts/2025/7/09-2025_E.pdf
 - id: budgetary-relief-allowance-amendment-act-9-2025
   title: "Budgetary Relief Allowance of Workers (Amendment) Act, No. 9 of 2025"
   publisher: "Department of Government Printing, Sri Lanka"
-  url: "https://documents.gov.lk/view/acts/2025/7/09-2025_E.pdf"
+  url: "https://labourmin.gov.lk/admin/uploads/acts/english-7331a0f6.pdf"
   language: en
   version_label: "Government Printer edition, as certified on 2025-07-23"
   effective_date: 2025-04-01 # deemed to have come into operation (s. 1(2))
@@ -655,11 +682,10 @@
   license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
   sha256: c7712354759c23464f4ad8ac533a6b2bfe08c3bd970875f72fea4b0240216efa
 
-# Archived copy: https://web.archive.org/web/20251126130514id_/https://documents.gov.lk/view/acts/2025/7/10-2025_E.pdf
 - id: budgetary-relief-allowance-amendment-act-10-2025
   title: "Budgetary Relief Allowance of Workers (Amendment) Act, No. 10 of 2025"
   publisher: "Department of Government Printing, Sri Lanka"
-  url: "https://documents.gov.lk/view/acts/2025/7/10-2025_E.pdf"
+  url: "https://labourmin.gov.lk/admin/uploads/acts/english-759d3d11.pdf"
   language: en
   version_label: "Government Printer edition, as certified on 2025-07-23"
   effective_date: 2025-04-01 # deemed to have come into operation (s. 1(2))
@@ -668,11 +694,10 @@
   license: "Official text: no copyright under the Intellectual Property Act No. 36 of 2003, s. 8(b). The PDF is not redistributed (ADR-010)."
   sha256: dd5d25da0cb288b248b06858be60e416d4ba06db7de4ce12206edd753d66f016
 
-# Archived copy: https://web.archive.org/web/20251105045217id_/https://documents.gov.lk/view/acts/2021/11/28-2021_E.pdf
 - id: minimum-retirement-age-act-2021
   title: "Minimum Retirement Age of Workers Act, No. 28 of 2021"
   publisher: "Department of Government Printing, Sri Lanka"
-  url: "https://documents.gov.lk/view/acts/2021/11/28-2021_E.pdf"
+  url: "https://labourmin.gov.lk/admin/uploads/acts/english-0678fee5.pdf"
   language: en
   version_label: "Government Printer edition, as certified on 2021-11-17"
   effective_date: 2021-11-17
