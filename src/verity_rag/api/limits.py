@@ -2,7 +2,9 @@
 rate limits per IP and for everyone together, a daily limit on generated answers, and
 a cap on request bodies."""
 
+import logging
 from collections.abc import Awaitable, Callable, MutableMapping
+from ipaddress import IPv6Address, ip_address, ip_network
 from typing import Any
 
 import psycopg
@@ -15,6 +17,8 @@ Message = MutableMapping[str, Any]
 Receive = Callable[[], Awaitable[Message]]
 Send = Callable[[Message], Awaitable[None]]
 App = Callable[[Scope, Receive, Send], Awaitable[None]]
+
+logger = logging.getLogger(__name__)
 
 
 def client_ip(request: Request, trusted_proxies: int) -> str:
@@ -29,12 +33,27 @@ def client_ip(request: Request, trusted_proxies: int) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def caller(address: str) -> str:
+    """Who an address counts as. One IPv6 customer gets at least a /64 network and can use
+    any address in it, so the network counts as one caller."""
+    try:
+        parsed = ip_address(address)
+    except ValueError:
+        return address
+    if isinstance(parsed, IPv6Address) and parsed.ipv4_mapped is None:
+        return str(ip_network((int(parsed), 64), strict=False))
+    return address
+
+
 def make_limiter(trusted_proxies: int) -> Limiter:
     """A limiter with its counts in this process's memory; IPs are never stored elsewhere."""
-    return Limiter(key_func=lambda request: client_ip(request, trusted_proxies))
+    limiter = Limiter(key_func=lambda request: caller(client_ip(request, trusted_proxies)))
+    limiter.logger.setLevel(logging.ERROR)  # its warnings name the caller's IP
+    return limiter
 
 
-async def too_many_requests(_: Request, __: Exception) -> JSONResponse:
+async def too_many_requests(request: Request, _: Exception) -> JSONResponse:
+    logger.warning("Rate limit reached: %s %s", request.method, request.url.path)
     return JSONResponse(
         {"detail": "Too many requests. Wait a minute and try again."},
         status_code=429,

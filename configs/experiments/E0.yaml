@@ -13,6 +13,7 @@ chunking:
 
 embedding:
   model: BAAI/bge-m3
+  revision: 5617a9f61b028005a4858fdac845db406aefb181
   dimensions: 1024
   batch_size: 16
   device: cpu
@@ -33,6 +34,7 @@ rewrite:
 rerank:
   enabled: false
   model: BAAI/bge-reranker-v2-m3
+  revision: 953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e
   depth: 50
   batch_size: 16
   max_length: 1024

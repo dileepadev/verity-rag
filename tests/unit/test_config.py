@@ -155,3 +155,14 @@ def test_the_judge_role_must_exist(tmp_path: Path) -> None:
 
     with pytest.raises(ValidationError, match="oracle"):
         load_settings(REPO_ROOT / DEFAULT_CONFIG_PATH, override)
+
+
+def test_every_local_model_is_pinned_to_its_own_commit() -> None:
+    """An experiment that changes a model but not its revision would load the wrong commit."""
+    commits: dict[str, set[str | None]] = {}
+    for path in [None, *sorted((REPO_ROOT / "configs/experiments").glob("*.yaml"))]:
+        settings = load_settings(REPO_ROOT / DEFAULT_CONFIG_PATH, path)
+        for config in (settings.embedding, settings.rerank):
+            commits.setdefault(config.model, set()).add(config.revision)
+    assert all(len(found) == 1 and None not in found for found in commits.values()), commits
+    assert len({commit for found in commits.values() for commit in found}) == len(commits)

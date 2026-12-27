@@ -37,7 +37,10 @@ class CrossEncoderReranker:
         logger.info("Loading rerank model %s on %s", config.model, config.device)
         self._config = config
         self._model: Any = CrossEncoder(
-            config.model, device=config.device, max_length=config.max_length
+            config.model,
+            revision=config.revision,
+            device=config.device,
+            max_length=config.max_length,
         )
 
     def score(self, question: str, texts: Sequence[str]) -> list[float]:

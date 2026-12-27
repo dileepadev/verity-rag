@@ -25,6 +25,7 @@ retrieval:
 rerank:
   enabled: true
   model: cross-encoder/ettin-reranker-32m-v1
+  revision: b33e5ceb5110773ea9cf5e00c9bedc83a8c2afdd
   depth: 20
   batch_size: 1 # no padding, which costs time on CPU
   max_length: 1024

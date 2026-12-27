@@ -2,7 +2,7 @@
 
 import hashlib
 from pathlib import Path
-from typing import Any, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -105,10 +105,15 @@ class ChunkingConfig(_Settings):
         )
 
 
+# A model's commit on Hugging Face. Pinned, so that a later upload can't change what runs.
+Revision = Annotated[str, Field(pattern=r"^[0-9a-f]{40}$")]
+
+
 class EmbeddingConfig(_Settings):
     """The local embedding model (ADR-004)."""
 
     model: str = Field(min_length=1)
+    revision: Revision | None = None
     dimensions: int = Field(gt=0)
     batch_size: int = Field(gt=0)
     device: str = Field(min_length=1)
@@ -155,6 +160,7 @@ class RerankConfig(_Settings):
 
     enabled: bool = False  # E4
     model: str = Field(min_length=1)
+    revision: Revision | None = None
     depth: int = Field(gt=0)  # chunks scored per question; lower it if reranking is slow
     batch_size: int = Field(gt=0)
     max_length: int = Field(gt=0)  # tokens per (question, chunk) pair

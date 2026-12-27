@@ -35,7 +35,9 @@ class SentenceTransformerEmbedder:
 
         logger.info("Loading embedding model %s on %s", config.model, config.device)
         self._config = config
-        self._model: Any = SentenceTransformer(config.model, device=config.device)
+        self._model: Any = SentenceTransformer(
+            config.model, revision=config.revision, device=config.device
+        )
 
     @property
     def model_name(self) -> str:

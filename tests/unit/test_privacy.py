@@ -12,6 +12,8 @@ from verity_rag.privacy import redact
         ("call +94 77 123 4567.", "call [phone]."),
         ("call 0094771234567", "call [phone]"),
         ("call +44 20 7946 0958", "call [phone]"),
+        ("call 077.123.4567 or (077) 123 4567", "call [phone] or [phone]"),
+        ("call +94 (0)77 123 4567", "call [phone]"),
         ("my NIC is 853400937V", "my NIC is [nic]"),
         ("NIC 853400937 v, new 198534000937", "NIC [nic], new [nic]"),
     ],
@@ -28,6 +30,8 @@ def test_identifiers_are_replaced(text: str, expected: str) -> None:
         "I earned 1200000 in 2024 and 2025",
         "14 days, 8 hours, 45 hours a week",
         "Gazette 2345/67 of 2023.08.14",
+        "from 01.04.2025 to 31.12.2025",
+        "from 01.04.2025-31.12.2025",
     ],
 )
 def test_law_and_amounts_stay_as_they_are(text: str) -> None:
