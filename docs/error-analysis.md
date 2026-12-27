@@ -21,6 +21,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | Judge v3, majority of 3 runs (#110) | 2026-12-26 | Judge v3 asked again on the 16 borderline of the same 59 answers, after two labels were corrected | No verdict changed between runs, so the majority equals one run: correctness 0.67, faithfulness 0.62, citation support 0.60. All miss the 0.70 target, and runs keep judge v1 |
 | Served pipeline, test split (#31) | 2026-12-25 | Run once on the 45 test questions of golden set v1 | Not analysed: the test split is never used for tuning. Correctness is 0.133 lower than `v0.5.0`'s on the same questions (95% interval 0.022 to 0.256) |
 | Higher output limit (#106) | 2026-12-27 | E8, and `gpt-oss-20b` at high reasoning effort, on the 20 smoke questions of golden set v1, with 4,096 output tokens instead of 1,024 | E8: 1 cut-off instead of 2, and correctness 0.675 against 0.650. High effort: 5 cut-offs instead of 17, and 0.525 against 0.125, still no better than medium effort (0.625) |
+| Served pipeline, final test run (#31) | 2026-12-27 | Run once more on the 45 test questions, unchanged in golden set v2, with the two Acts of 2024 in the index | Not analysed. Correctness is 0.589 against 0.600 two days earlier (paired difference -0.011, 95% interval -0.067 to 0.044) and 0.144 below `v0.5.0`'s (0.033 to 0.256); abstention recall falls from 0.900 to 0.800, one question of ten, and misses its target. 29 of 32 generated answers came from the LLM cache, so its latency isn't reported |
 
 ## Parsing spot-check (#10), 2026-12-15
 

@@ -15,6 +15,7 @@ Every release also includes an **Eval results** table measured on the test split
 
 ### Added - Unreleased
 
+- Final report of the served pipeline on the test split, with the 64-document index: [evals/reports/2026-12-27-14648d5-serving-test.md](./evals/reports/2026-12-27-14648d5-serving-test.md). Abstention recall is 0.800 and now misses its target of 0.85, so the README shows two of six targets met (refs #31)
 - E8 and E6-20b-high measured again with the 4,096-token output limit: 1 cut-off answer instead of 2 and 5 instead of 17. High reasoning effort still isn't better than medium ([docs/error-analysis.md](./docs/error-analysis.md), refs #106)
 - MCP server (`make mcp`, [src/verity_rag/mcp_server.py](./src/verity_rag/mcp_server.py)): Claude, an IDE or another agent can search the documents (`search_regulations`) and open a passage (`get_passage`) with the served pipeline's search. It makes no LLM call and its database connection only reads. New dependency group `mcp` (fixes #145)
 - Router between fixed and agentic retrieval (`agent.route: several`, experiment `E10`, off by default): a rule on the question's wording sends questions that ask for several things to the agentic search. `make modes` reports it next to both modes (refs #146)

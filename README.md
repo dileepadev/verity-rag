@@ -15,29 +15,30 @@ Verity RAG isn't tied to one subject. The live demo and every result below use o
 
 ## Results
 
-The pipeline behind the live app, on the **test split**: 45 questions that were never used for tuning ([report](evals/reports/2026-12-25-b151efa-serving-test.md)).
+The pipeline behind the live app, on the **test split**: 45 questions that were never used for tuning ([report](evals/reports/2026-12-27-14648d5-serving-test.md)).
 
 | Metric | Result | 95% interval | Target | Met |
 | --- | --- | --- | --- | --- |
 | Recall@10 | 0.914 | 0.823 to 0.986 | ≥ 0.90 | Yes |
-| MRR@10 | 0.738 | 0.627 to 0.854 | ≥ 0.70 | Yes |
-| Abstention recall | 0.900 | 0.667 to 1.000 | ≥ 0.85 | Yes |
-| Answer correctness (uncalibrated judge) | 0.600 | 0.478 to 0.711 | ≥ 0.85 | No |
-| False refusals | 0.200 | 0.079 to 0.333 | ≤ 0.10 | No |
+| MRR@10 | 0.752 | 0.643 to 0.869 | ≥ 0.70 | Yes |
+| Abstention recall | 0.800 | 0.500 to 1.000 | ≥ 0.85 | No |
+| Answer correctness (uncalibrated judge) | 0.589 | 0.467 to 0.711 | ≥ 0.85 | No |
+| False refusals | 0.171 | 0.054 to 0.297 | ≤ 0.10 | No |
 | Latency p95 | 39 s | | ≤ 8 s | No |
 
-With 45 questions the intervals are wide. The run asks its questions back to back, so the latency includes waits for the free plan's rate limits. Three questions asked one at a time in the live app took 4.4 to 5.7 s.
+With 45 questions the intervals are wide: abstention recall rests on 10 of them, so one answer moves it by 0.10. The latency is from [a run two days earlier](evals/reports/2026-12-25-b151efa-serving-test.md), because most of this run's answers came from the LLM cache. The earlier run asked its questions back to back, so it includes waits for the free plan's rate limits. Three questions asked one at a time in the live app took 4.4 to 5.7 s.
 
 **The speed cost quality.** The last release, [v0.5.0](evals/reports/2026-12-23-49a488b-E8-gate1-test.md), answered the same questions with a large reranker that takes nearly two minutes on a CPU. This one uses a small reranker ([ADR-012](docs/adr/012-reranker-for-serving.md)):
 
 | Metric | v0.5.0 | Live app |
 | --- | --- | --- |
 | Recall@10 | 0.960 | 0.914 |
-| Answer correctness (uncalibrated judge) | 0.733 | 0.600 |
-| False refusals | 0.143 | 0.200 |
+| Answer correctness (uncalibrated judge) | 0.733 | 0.589 |
+| Abstention recall | 0.900 | 0.800 |
+| False refusals | 0.143 | 0.171 |
 | Latency p95 | 117 s | 39 s |
 
-Compared question by question, correctness fell by 0.13 (95% interval 0.02 to 0.26), which is more than chance explains. The prompts, the decline threshold and the index changed too, so the reranker may not be the only cause.
+Compared question by question, correctness fell by 0.14 (95% interval 0.03 to 0.26), which is more than chance explains. The prompts, the decline threshold and the index changed too, so the reranker may not be the only cause.
 
 On the 105 dev questions, the same search scores lower: Recall@10 is 0.768 and MRR@10 0.523 ([report](evals/reports/2026-12-24-b4bf812-serving-dev-retrieval.md)).
 
@@ -69,12 +70,12 @@ The full design is in [docs/design.md](docs/design.md).
 
 ## What still goes wrong
 
-24 of the 45 test answers weren't fully correct, according to the uncalibrated judge ([report](evals/reports/2026-12-25-b151efa-serving-test.md)):
+25 of the 45 test answers weren't fully correct, according to the uncalibrated judge ([report](evals/reports/2026-12-27-14648d5-serving-test.md)):
 
-- **It leaves something out:** 12 answers were right as far as they went, but missed a condition or a part.
-- **It declines questions it could answer:** 7.
+- **It leaves something out:** 13 answers were right as far as they went, but missed a condition or a part.
+- **It declines questions it could answer:** 6.
 - **It gives a wrong answer:** 4. Open the citation before relying on an answer.
-- **It answers a question the documents don't cover:** 1 of the 10 such questions.
+- **It answers a question the documents don't cover:** 2 of the 10 such questions.
 
 The causes are studied on the dev questions only, in the [error analysis](docs/error-analysis.md).
 
@@ -142,6 +143,7 @@ No accounts and no cookies. Questions are stored for 30 days with emails, phone 
 
 - It is not legal advice, and it knows only the documents in its index.
 - The demo covers one area of law, in English only. Other documents haven't been tested.
+- It has had no real users yet, so every number here comes from test questions, not from use.
 - The free plan allows about 30 answers a day. After that it shows the matching passages without an answer.
 - The service sleeps when nobody uses it, so the first question after a break takes a minute or two.
 - The LLM judge isn't calibrated, so read the correctness scores as comparisons between runs.
