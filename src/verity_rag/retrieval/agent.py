@@ -7,7 +7,8 @@ so the two modes differ in how passages are found and in nothing else.
 
 The loop stops when the model replies without asking for a tool, or after a budget: at
 most `max_tool_calls` tool calls and `context_tokens` of tool results. The model is told
-when the budget is used up and gets one more turn to choose.
+when the budget is used up and gets one more turn to choose. A reply the provider rejects
+is asked for again, up to `retries` times in all.
 """
 
 import logging
@@ -33,6 +34,10 @@ logger = logging.getLogger(__name__)
 
 NOTHING = "NO_ANSWER"
 _LAST = "\n\nNo tool calls left. Reply now with the passage IDs, or NO_ANSWER."
+_REJECTED = (
+    "Your last reply was rejected, because its tool call was not valid. Call one of the tools "
+    "you were given, with valid JSON arguments, or reply with the passage IDs or NO_ANSWER."
+)
 
 
 class ToolClient(Protocol):
@@ -55,6 +60,7 @@ class Search:
     declined: bool = False  # it found that the documents don't answer the question
     tools: list[str] = field(default_factory=list)  # the names of the tools it ran, in order
     completions: list[Completion] = field(default_factory=list)
+    rejected: int = 0  # replies the provider rejected
 
 
 def gather(
@@ -76,9 +82,14 @@ def gather(
         try:
             completion = client.complete(config.role, messages, TOOLS)
         except (openai.BadRequestError, LLMError) as error:
-            # Groq rejects a tool call it can't parse; go on with what was found so far.
-            logger.warning("The agent's search stopped early: %s", type(error).__name__)
-            break
+            # Groq rejects a tool call it can't parse. Say so and ask again; after the last
+            # retry, go on with what was found so far.
+            search.rejected += 1
+            logger.warning("The agent's reply was rejected: %s", type(error).__name__)
+            if search.rejected > config.retries:
+                break
+            messages.append({"role": "user", "content": _REJECTED})
+            continue
         search.completions.append(completion)
         if not completion.tool_calls or _spent(search, config, used):
             reply = completion.text

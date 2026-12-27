@@ -50,6 +50,10 @@ Every release also includes an **Eval results** table measured on the test split
 - The web app and the README count 64 documents and 762 pages, and the page wall shows the example question measured again with the 2024 Acts (refs #107)
 - A pinned source is downloaded and its SHA-256 checked, instead of having to be saved by hand. The four Acts that documents.gov.lk no longer serves now use the Ministry of Labour's copies, which match their pins (refs #107)
 
+### Fixed - Unreleased
+
+- Agentic retrieval asks again when Groq rejects a tool call it can't parse (`agent.retries`), instead of ending the search. In the first E9 run this had cut the search short on 6 of 20 questions, so the agentic runs are done again (refs #33)
+
 ## [v0.5.0] - 2026-12-23
 
 ### Added - v0.5.0

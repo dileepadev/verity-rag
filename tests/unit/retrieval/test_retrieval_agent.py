@@ -179,12 +179,26 @@ def test_the_context_budget_ends_the_search(config: AgentConfig) -> None:
     assert "No tool calls left." in client.seen[1][-1]["content"]
 
 
-def test_a_tool_call_the_provider_rejects_ends_the_search(config: AgentConfig) -> None:
+def rejected() -> openai.BadRequestError:
     request = httpx2.Request("POST", "https://llm.test/v1/chat/completions")
-    rejected = openai.BadRequestError(
+    return openai.BadRequestError(
         "tool_use_failed", response=httpx2.Response(400, request=request), body=None
     )
-    client = ScriptedClient([("search", {"query": "leave"})], rejected)
+
+
+def test_a_reply_the_provider_rejects_is_asked_for_again(config: AgentConfig) -> None:
+    client = ScriptedClient(rejected(), [("search", {"query": "leave"})], rejected(), "P1")
+
+    search = gather(client, config, "Q?", toolbox(config, chunk("a")), REPO_ROOT)
+
+    assert [c.chunk_id for c in search.chosen] == ["a"]
+    assert (search.tools, search.rejected) == (["search"], 2)
+    assert "rejected" in client.seen[1][-1]["content"]
+
+
+def test_the_search_goes_on_with_what_it_found_after_the_last_retry(config: AgentConfig) -> None:
+    config = config.model_copy(update={"retries": 1})
+    client = ScriptedClient([("search", {"query": "leave"})], rejected(), rejected())
 
     search = gather(client, config, "Q?", toolbox(config, chunk("a")), REPO_ROOT)
 

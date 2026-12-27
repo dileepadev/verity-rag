@@ -84,6 +84,7 @@ agent: # agentic retrieval (§8.12): a model searches in steps, with tools
   role: small # its own daily limit, so it doesn't use up the generator's
   prompt: src/verity_rag/retrieval/prompts/agent_v1.md
   max_tool_calls: 6
+  retries: 3 # Groq rejects a tool call it can't parse; the turn is asked again, saying so
   # The design's 12,000 tokens don't fit the free plan: 8,000 a minute per model, and
   # every step sends the conversation again.
   context_tokens: 4000
