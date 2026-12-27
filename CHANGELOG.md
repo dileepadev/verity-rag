@@ -57,6 +57,7 @@ Every release also includes an **Eval results** table measured on the test split
 
 ### Fixed - Unreleased
 
+- When the verifier's model is unavailable, for example at its daily limit, `POST /v1/ask` returns the matching passages instead of the error "The answer was interrupted" (fixes #169)
 - The API no longer logs a caller's IP address when they hit the rate limit, as [docs/privacy.md](./docs/privacy.md) promises, and one IPv6 network counts as one caller (refs #166)
 - Redaction also finds phone numbers written as `077.123.4567`, `(077) 123 4567` and `+94 (0)77 123 4567` (refs #166)
 - Agentic retrieval asks again when Groq rejects a tool call it can't parse (`agent.retries`), instead of ending the search. In the first E9 run this had cut the search short on 6 of 20 questions, so the agentic runs are done again (refs #33)

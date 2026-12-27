@@ -67,10 +67,9 @@ def answer_events(
                 return
     except (openai.OpenAIError, LLMError) as error:
         logger.warning("LLM unavailable: %s", type(error).__name__)
-        if asked.first_token_at is None:
-            yield from _search_only(engine, asked, "llm_unavailable")
-        else:
-            yield ErrorEvent(code="internal", message="The answer was interrupted. Try again.")
+        # Also after the text started: the verifier has its own rate limits, and an answer
+        # that wasn't checked isn't shown.
+        yield from _search_only(engine, asked, "llm_unavailable")
     except Exception:
         logger.exception("Answering failed")
         yield ErrorEvent(code="internal", message="Something went wrong. Try again.")

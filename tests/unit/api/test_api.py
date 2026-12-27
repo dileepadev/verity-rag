@@ -129,11 +129,17 @@ def test_an_unavailable_llm_falls_back_to_the_passages(serve: Any) -> None:
     assert found[-1][1]["reason"] == "llm_unavailable"
 
 
-def test_a_failure_after_the_text_started_is_an_error_event(serve: Any) -> None:
+def test_an_unavailable_verifier_withdraws_the_answer_for_the_passages(serve: Any) -> None:
     found = ask(serve, engine("Ten days [S1].", provider_down()))
 
-    assert found[-1][0] == "error"
-    assert found[-1][1]["code"] == "internal"
+    names = [name for name, _ in found]
+    assert names[0] == "meta"
+    assert "token" in names
+    assert names[-2:] == ["meta", "done"]
+    done = found[-1][1]
+    assert (done["mode"], done["reason"]) == ("search_only", "llm_unavailable")
+    assert done["answer"] is None
+    assert len(done["sources"]) == 4
 
 
 def test_a_slow_answer_ends_with_a_timeout(serve: Any) -> None:

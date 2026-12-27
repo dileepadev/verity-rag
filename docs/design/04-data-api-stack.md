@@ -110,7 +110,7 @@ There are no admin endpoints: ingestion runs from the command line (`make ingest
 
 | Event | Data |
 | --- | --- |
-| `meta` | `trace_id`, `mode` (`answer` or `search_only`), the sources, and `degraded`: stages that were skipped, such as `rerank`. A second `meta` replaces the first when the LLM fails before writing anything and the request falls back to search-only mode. |
+| `meta` | `trace_id`, `mode` (`answer` or `search_only`), the sources, and `degraded`: stages that were skipped, such as `rerank`. A second `meta` replaces the first when an LLM call fails and the request falls back to search-only mode. Any text streamed before it is withdrawn, because an answer that wasn't checked isn't shown. |
 | `token` | A piece of the answer's text |
 | `verification` | Each cited sentence with its status: `supported`, `partial`, `unsupported` or `unchecked` |
 | `done` | The final payload. It overrides the streamed text: gate 3 runs after streaming, so a refused answer has to be withdrawn ([§8.7](03-components.md#87-verification-and-abstention-three-gates)). |

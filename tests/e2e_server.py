@@ -11,6 +11,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import httpx2
+import openai
 import uvicorn
 from openai.types.chat import ChatCompletionMessageParam
 
@@ -27,20 +29,26 @@ from verity_rag.retrieval.dense import RetrievedChunk
 
 CORPUS = Path(__file__).parent / "fixtures" / "corpus"
 ACT = "harbour-workers-leave-act"
-ANSWER = "A harbour worker gets seventeen days of annual leave with full pay [S1]."
+ANSWERS = {
+    "annual": "A harbour worker gets seventeen days of annual leave with full pay [S1].",
+    "sick": "A harbour worker gets nine days of sick leave [S1].",
+}
 
 
 class Script:
-    """Answers questions about annual leave, and declines the rest."""
+    """Answers questions about annual leave, can't check answers about sick leave, and
+    declines the rest."""
 
     def complete(self, role: str, messages: Sequence[ChatCompletionMessageParam]) -> Completion:
+        if ANSWERS["sick"].removesuffix(" [S1].") in str(messages):
+            raise openai.APIConnectionError(request=httpx2.Request("POST", "https://llm.example"))
         return Completion(role, "fake", '{"P1": "supported"}', "stop", Usage(100, 10), False)
 
     def stream(
         self, role: str, messages: Sequence[ChatCompletionMessageParam]
     ) -> Iterator[str | Completion]:
         question = str(messages[-1].get("content")).rsplit("Question", 1)[-1]
-        text = ANSWER if "annual" in question else "NO_ANSWER"
+        text = next((a for topic, a in ANSWERS.items() if topic in question), "NO_ANSWER")
         for word in text.split(" "):
             yield f"{word} "
         yield Completion(role, "fake", text, "stop", Usage(1000, 50), False)
