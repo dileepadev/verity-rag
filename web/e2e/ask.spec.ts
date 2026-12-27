@@ -46,6 +46,17 @@ test("a refusal shows the three closest sections", async ({ page }) => {
   await expect(page.getByLabel("Your question")).toBeFocused();
 });
 
+test("an answer that can't be checked gives way to the passages", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Your question").fill("How many days of sick leave do I get?");
+  await page.keyboard.press("Enter");
+
+  const answer = page.getByRole("region", { name: "Answer" });
+  await expect(answer.getByText("Written answers are unavailable at the moment.")).toBeVisible();
+  await expect(answer.getByText("nine days of sick leave [S1]")).toBeHidden();
+  await expect(answer.getByRole("listitem").first()).toBeVisible();
+});
+
 test("everything that can be clicked has a pointer", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Your question").fill("Anything");
