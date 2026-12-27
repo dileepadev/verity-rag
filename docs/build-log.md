@@ -16,6 +16,14 @@ Entry template:
 
 ---
 
+## 2026-12-27: Agentic search gave up on a rejected tool call (#33)
+
+- Asked: compare fixed and agentic search on the same 20 questions, three runs each.
+- Agent got wrong: its search loop treated a tool call that Groq rejects as the end of the search. In the first run this cut the search short on 6 of 20 questions, and 2 of them never searched at all.
+- Caught by: reading the questions agentic search lost, after its first run scored 0.45 against 0.625 for fixed search.
+- Verified: one real request showed the cause, a tool call that wasn't valid JSON. The agent now asks again, up to 3 times (#164), each run counts its rejected calls, and the agentic runs were started again.
+- Lesson: before believing that one version is worse, check that it ran as intended.
+
 ## 2026-12-26: Golden set v2 and agentic search as parallel PRs (#107, #110, #33)
 
 - Asked: finish the remaining issues, with a PR for each.
@@ -23,6 +31,14 @@ Entry template:
 - Caught by: GitHub, which refused to link them as a stack because their branches didn't follow each other.
 - Verified: both were closed unmerged and opened again from their own branches as #153 and #154, and each PR's branch and number of changed files was checked.
 - Lesson: after opening several PRs, compare each one's branch and files with its title before moving on.
+
+## 2026-12-25: Part of a secret key printed in a session (#27)
+
+- Asked: read one real trace from Langfuse for the README.
+- Agent got wrong: a check of the connection settings printed about half of the Langfuse secret key into the session's log on the maintainer's laptop. It wasn't committed or published.
+- Caught by: the agent, on reading its own output.
+- Verified: the maintainer replaced the key on 2026-12-27. Langfuse now refuses the old one, and a trace from the live API arrives with the new one.
+- Lesson: to check a secret, compare hashes or test whether it works. Never print it, not even partly masked.
 
 ## 2026-12-24: Prompt injection test set (#29)
 
