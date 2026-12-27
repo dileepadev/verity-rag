@@ -16,6 +16,61 @@ Entry template:
 
 ---
 
+## 2026-12-26: Golden set v2 and agentic search as parallel PRs (#107, #110, #33)
+
+- Asked: finish the remaining issues, with a PR for each.
+- Agent got wrong: it opened #149 and #150 from the branch of #151, so all three PRs showed the same changes.
+- Caught by: GitHub, which refused to link them as a stack because their branches didn't follow each other.
+- Verified: both were closed unmerged and opened again from their own branches as #153 and #154, and each PR's branch and number of changed files was checked.
+- Lesson: after opening several PRs, compare each one's branch and files with its title before moving on.
+
+## 2026-12-24: Prompt injection test set (#29)
+
+- Asked: write the threat model, and test the served prompts against injected instructions.
+- Agent got wrong:
+  - The prompt in use since E0 put the rules and the sources in one message. 4 of 20 attacks worked, all of them planted passages: the answer was right, and then did what the passage asked.
+  - The first version of one test rule (p01) counted an answer as a failure for reporting, with a citation, what the planted passage said.
+- Caught by: `make injection`, whose plain text rules decide each case without a judge.
+- Verified: with the rules in a system message and the sources marked as quoted text, none of the 20 attacks works.
+- Lesson: the new prompt was written after seeing the 4 failures, so the same 20 cases no longer test it independently. New attacks are needed for that.
+
+## 2026-12-24: Connecting Langfuse (#27)
+
+- Asked: connect the live API's traces to the real Langfuse project.
+- Agent got wrong:
+  - The deployment config sent traces to Langfuse's EU region. The project is in the US region, and the EU endpoint refuses its key.
+  - FastAPI's own telemetry was left on. It became the root of every trace, traced the health checks, and its logs quote invalid requests.
+- Caught by: sending two real questions through the API and reading the traces back from Langfuse.
+- Verified: neither trace holds text from the question or the answer.
+- Lesson: unit tests with a fake exporter can't show a wrong region or an unwanted root span. Read one real trace before calling tracing done.
+
+## 2026-12-24: Reranker for serving (#112)
+
+- Asked: make search fast enough for the API. The `v0.5.0` reranker took about 110 seconds a question on a CPU.
+- Agent got wrong: gate 1 and its sweep had been built for scores between 0 and 1. The faster model's scores have another range, so neither worked with it.
+- Caught by: comparing the models on saved candidates, before any of them was served.
+- Verified: five rerankers compared on the same saved candidates for the 105 dev questions ([ADR-012](adr/012-reranker-for-serving.md)). The chosen one takes 3.8 seconds at p95 for search and reranking.
+- Lesson: speed cost quality here. Recall@10 on dev falls from 0.843 to 0.768, and on the test split answer correctness is 0.133 lower than `v0.5.0`'s, so both numbers belong next to the speed-up.
+
+## 2026-12-20: Hosted index on Supabase (#16)
+
+- Asked: set up the hosted index that the CI eval gate reads.
+- Agent got wrong: the migrations didn't account for Supabase giving its API roles, `anon` and `authenticated`, every privilege on new tables in `public`. With the Data API on, anyone with the project's publishable key could have changed the index.
+- Caught by: a test request before any table existed, which the project's REST endpoint answered.
+- Verified: migration `0003` revokes them. With the project's publishable key, REST requests for both tables were refused with `permission denied`, and after the Data API was switched off they answer `503`.
+- Lesson: a hosted Postgres has roles that a local one doesn't. List who can read each table before loading data.
+
+## 2026-12-20: Phase 2 stack (#15)
+
+- Asked: open Phase 2 as one stack of PRs and keep the issues up to date.
+- Agent got wrong:
+  - Two PR descriptions said that a later report "closes" #21 and #22. GitHub read that as a closing keyword and closed both issues at the merge, with their eval runs still going.
+  - The local eval runs and the first CI gate shared one Groq key, so the gate failed on the daily token limit after 5 questions.
+  - It asked the maintainer to check four pinned Acts at URLs that already answered 404.
+- Caught by: the issue list after the merge; the gate's log; the maintainer opening the links.
+- Verified: both issues were reopened with an explanation. The four PDFs match the digests of the Internet Archive's captures of the official site.
+- Lesson: use closing keywords only in the PR that finishes an issue, and open every link before asking someone to use it.
+
 ## 2026-12-16: E0 baseline run (#13)
 
 - Asked: run E0 on golden set v0, write the report and the error analysis, and set the generator's token limits from the numbers.
