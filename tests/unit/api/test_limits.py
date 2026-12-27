@@ -5,7 +5,7 @@ from starlette.requests import Request
 
 from api.fakes import chunk, engine
 from verity_rag.api.engine import Found, serving_settings
-from verity_rag.api.limits import client_ip
+from verity_rag.api.limits import caller, client_ip
 
 SUPPORTED = '{"P1": "supported"}'
 QUESTION = {"question": "How many days of leave?"}
@@ -30,6 +30,36 @@ def test_the_client_ip_comes_from_the_trusted_proxy(
     forwarded: str | None, proxies: int, expected: str
 ) -> None:
     assert client_ip(request_from("10.0.0.1", forwarded), proxies) == expected
+
+
+@pytest.mark.parametrize(
+    ("address", "expected"),
+    [
+        ("1.1.1.1", "1.1.1.1"),
+        ("2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64"),
+        ("2001:db8:1:2:ffff::9", "2001:db8:1:2::/64"),  # the same customer
+        ("2001:db8:1:3::1", "2001:db8:1:3::/64"),
+        ("::ffff:1.1.1.1", "::ffff:1.1.1.1"),  # an IPv4 address, not a network
+        ("unknown", "unknown"),
+    ],
+)
+def test_an_ipv6_network_counts_as_one_caller(address: str, expected: str) -> None:
+    assert caller(address) == expected
+
+
+def test_a_refused_caller_is_logged_without_the_ip(
+    serve: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    client = serve(engine(api={"rate_limit_ip": "1/minute", "trusted_proxies": 1}))
+
+    codes = [
+        client.post("/v1/search", json=QUESTION, headers={"X-Forwarded-For": ip}).status_code
+        for ip in ("2001:db8::1", "2001:db8::2")
+    ]
+
+    assert codes == [200, 429]
+    assert "Rate limit reached: POST /v1/search" in caplog.text
+    assert "2001:db8" not in caplog.text
 
 
 def test_one_ip_is_limited_and_another_is_not(serve: Any) -> None:

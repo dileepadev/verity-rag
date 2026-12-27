@@ -35,16 +35,16 @@ jobs:
       SUPABASE_URL: ${{ vars.SUPABASE_URL }}
       WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || inputs.ref }}
 
-      - uses: google-github-actions/auth@v3.1.0
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ vars.GCP_IDENTITY_PROVIDER }}
           service_account: verity-rag-deploy@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
 
-      - uses: google-github-actions/setup-gcloud@v3.0.1
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
 
       - name: Build and push the image
         run: |

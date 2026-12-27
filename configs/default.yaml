@@ -61,6 +61,7 @@ chunking:
 
 embedding:
   model: BAAI/bge-m3 # local and free (ADR-004)
+  revision: 5617a9f61b028005a4858fdac845db406aefb181 # its commit on Hugging Face
   dimensions: 1024 # must match vector(1024) in the chunks table
   batch_size: 16
   device: cpu
@@ -95,6 +96,7 @@ agent: # agentic retrieval (§8.12): a model searches in steps, with tools
 rerank:
   enabled: false # E4: reorder the retrieved chunks with a local cross-encoder
   model: BAAI/bge-reranker-v2-m3 # ADR-004
+  revision: 953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e # change it with the model
   depth: 50 # chunks scored per question (§8.5 step 5); lower it if reranking is too slow
   batch_size: 16
   max_length: 1024 # tokens per question + chunk pair: a 512-token chunk and its header fit

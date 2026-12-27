@@ -47,10 +47,10 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.changes.outputs.run == 'true'
 
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: steps.changes.outputs.run == 'true'
         with:
           version: "0.11.32" # keep in line with ci.yml
@@ -61,7 +61,7 @@ jobs:
 
       - name: Restore the LLM call cache
         if: steps.changes.outputs.run == 'true'
-        uses: actions/cache/restore@v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/llm # every call keyed by hash(prompt + model + params)
           key: llm-${{ github.run_id }}-${{ github.run_attempt }}
@@ -76,7 +76,7 @@ jobs:
 
       - name: Cache the local models
         if: steps.changes.outputs.run == 'true'
-        uses: actions/cache@v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/huggingface
           key: hf-models-${{ steps.models.outputs.key }}
@@ -126,7 +126,7 @@ jobs:
 
       - name: Save the LLM call cache
         if: always() && steps.changes.outputs.run == 'true'
-        uses: actions/cache/save@v6.1.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/llm
           key: llm-${{ github.run_id }}-${{ github.run_attempt }}

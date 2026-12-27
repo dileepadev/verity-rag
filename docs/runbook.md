@@ -10,7 +10,7 @@ The CI eval gate ([design §12.5](design/05-evaluation.md#125-ci-gating)) reads 
 - **Migrate and load the index:** `DATABASE_URL="$HOSTED_DATABASE_URL" make migrate ingest`. Ingestion re-embeds only the documents whose file, chunker or embedding model changed.
 - **After merging an ingestion or chunking change:** run the same command from `main`, so the hosted index matches the default config again. Until then, the gate measures PRs against the old index.
 - **Eval role password:** set once, as the owner: `ALTER ROLE verity_rag_eval WITH LOGIN PASSWORD '...'`. The Actions secret `EVAL_DATABASE_URL` holds the role's session pooler URL (`verity_rag_eval.[project-ref]` as the user name), and `GROQ_API_KEY` the provider key.
-- **Data API:** keep it off in the project settings (Integrations, Data API). Verity RAG connects through Postgres only. Supabase grants its API roles `anon` and `authenticated` every privilege on new tables, so migration `0003` revokes them on the index tables as well.
+- **Data API:** keep it off in the project settings (Integrations, Data API). Verity RAG connects through Postgres only. Supabase grants its API roles `anon` and `authenticated` every privilege on new tables, so migration `0003` revokes them on the index tables as well, and `0007` on every table, for `service_role` too.
 - **Project paused:** Supabase pauses a free project after a week without activity, and the gate then fails to connect. Restore it from the Supabase dashboard and re-run the job.
 
 ## Eval gate budget
@@ -103,4 +103,5 @@ Import the repository in Vercel with `web` as the root directory. Set `NEXT_PUBL
 | "The document index is unavailable" | Supabase pauses a free project after a week without activity. Restore it from the dashboard |
 | A document was parsed badly | Take it out of `corpus/sources.yaml` or fix the parser settings, run `make ingest`, and compare the ingestion reports |
 | The first answer after a break is slow | Expected: the instance starts and downloads its models |
+| Google Cloud sends a budget alert, or someone floods the API | Close the API to everyone: `gcloud run services remove-iam-policy-binding verity-rag-api --region [region] --member allUsers --role roles/run.invoker`. The web app then can't reach it. Open it again with `add-iam-policy-binding` and the same options |
 | A secret leaked | Revoke it at the provider first, then add the new value: `gcloud secrets versions add [name] --data-file=-`, and deploy |

@@ -1,6 +1,7 @@
 """What the API's and ingestion's database roles can and can't do (docs/design.md §9)."""
 
 from collections.abc import Iterator
+from importlib import import_module
 
 import psycopg
 import pytest
@@ -115,3 +116,22 @@ def test_retention_deletes_questions_after_30_days(connection: psycopg.Connectio
     ).fetchall()
     connection.rollback()
     assert kept == [("b" * 32,)]
+
+
+def test_supabase_api_roles_lose_every_table(connection: psycopg.Connection) -> None:
+    migration = import_module("verity_rag.db.migrations.versions.0007_revoke_service_role")
+    connection.execute("CREATE ROLE service_role")  # as on Supabase, with its default grants
+    connection.execute("GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role")
+    connection.execute(
+        "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role"
+    )
+
+    connection.execute(migration.REVOKE)
+    connection.execute("CREATE TABLE added_later (id int)")
+
+    granted = connection.execute(
+        "SELECT table_name, privilege_type FROM information_schema.role_table_grants "
+        "WHERE table_schema = 'public' AND grantee = 'service_role'"
+    ).fetchall()
+    connection.rollback()
+    assert granted == []

@@ -48,11 +48,16 @@ Every release also includes an **Eval results** table measured on the test split
 
 ### Changed - Unreleased
 
+- Security review before v1.0 by a coding agent, at the maintainer's request: what was checked, found and fixed is in [docs/security.md](./docs/security.md) (refs #166)
+- The local models are pinned to a commit on Hugging Face (`embedding.revision` and `rerank.revision` in `configs/`), and workflow actions to a commit instead of a tag (refs #166)
+- Migration `0007` takes every table away from Supabase's API roles, `service_role` included, now and for new tables (refs #166)
 - The web app and the README count 64 documents and 762 pages, and the page wall shows the example question measured again with the 2024 Acts (refs #107)
 - A pinned source is downloaded and its SHA-256 checked, instead of having to be saved by hand. The four Acts that documents.gov.lk no longer serves now use the Ministry of Labour's copies, which match their pins (refs #107)
 
 ### Fixed - Unreleased
 
+- The API no longer logs a caller's IP address when they hit the rate limit, as [docs/privacy.md](./docs/privacy.md) promises, and one IPv6 network counts as one caller (refs #166)
+- Redaction also finds phone numbers written as `077.123.4567`, `(077) 123 4567` and `+94 (0)77 123 4567` (refs #166)
 - Agentic retrieval asks again when Groq rejects a tool call it can't parse (`agent.retries`), instead of ending the search. In the first E9 run this had cut the search short on 6 of 20 questions, so the agentic runs are done again (refs #33)
 
 ## [v0.5.0] - 2026-12-23

@@ -11,6 +11,14 @@ _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("[email]", re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")),
     # Old NIC: 9 digits and V or X. New NIC: 12 digits that start with the birth year.
     ("[nic]", re.compile(r"(?<!\d)(?:\d{9}\s?[VvXx]|(?:19|20)\d{10})(?!\w)")),
+    # 077.123.4567, (077) 123 4567, +94 (0)77 123 4567
+    (
+        "[phone]",
+        re.compile(
+            r"(?<![\w+.])(?:(?:\+94|0094)[\s.-]?\(0\)[\s.-]?\d{2}|\(0\d{2}\)|0\d{2})"
+            r"[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)"
+        ),
+    ),
     # +94 77 123 4567, 0094771234567, 077-123 4567, 011 2 345 678
     ("[phone]", re.compile(r"(?<![\w+])(?:\+94|0094|0)(?:[\s-]?\d){9}(?!\d)")),
     # Any other international number.
