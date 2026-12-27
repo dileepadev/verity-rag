@@ -95,6 +95,7 @@ class AgentRecord(BaseModel):
     input_tokens: int
     output_tokens: int
     declined: bool  # it found that nothing answers the question
+    rejected: int = 0  # replies the provider rejected, such as an invalid tool call
 
 
 class QuestionResult(BaseModel):
@@ -491,4 +492,5 @@ def _agent_record(search: Search | None) -> AgentRecord | None:
         input_tokens=sum(usage.input_tokens for usage in usages),
         output_tokens=sum(usage.output_tokens for usage in usages),
         declined=search.declined,
+        rejected=search.rejected,
     )

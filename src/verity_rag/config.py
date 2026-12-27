@@ -143,6 +143,7 @@ class AgentConfig(_Settings):
     role: str = Field(min_length=1)
     prompt: Path
     max_tool_calls: int = Field(gt=0)
+    retries: int = Field(ge=0)  # turns asked again after the provider rejected a reply
     context_tokens: int = Field(gt=0)  # tool results the model may read, embedding-model tokens
     search_results: int = Field(gt=0)  # passages per search
     excerpt_words: int = Field(gt=0)  # of each passage a search finds

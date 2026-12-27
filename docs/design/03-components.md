@@ -142,6 +142,7 @@ In 2026 many products let the model **search iteratively** instead of running on
 - **Loop rules:**
   - at most 6 tool calls and 4,000 tokens of tool results. Every step sends the whole conversation again, and the free plan allows 8,000 tokens a minute, so 12,000 wouldn't fit;
   - the model stops when it has the passages, or outputs `NO_ANSWER`;
+  - a reply the provider rejects, such as a tool call it can't parse, is asked for again, up to 3 times a question;
   - it only finds the passages. They go through the same gates, prompt, citation format and verifier as the fixed pipeline's, so the two modes differ in nothing else.
 - **No metadata filters:** the corpus has one language and one jurisdiction, and superseded documents are already left out.
 - **Where:** [retrieval/agent.py](../../src/verity_rag/retrieval/agent.py) (the loop), [tools.py](../../src/verity_rag/retrieval/tools.py) and the `agent` block of the config, off by default. The API serves the fixed pipeline only.
