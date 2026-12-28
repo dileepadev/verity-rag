@@ -137,7 +137,7 @@ Models, prompts, limits and thresholds are in [configs/](configs/). The API runs
 
 ## Security and privacy
 
-No accounts and no cookies. Questions are stored for 30 days with emails, phone numbers and ID numbers removed. They are sent to Groq to be answered. A set of 20 prompt-injection attacks runs with the eval gate. See [docs/security.md](docs/security.md) and [docs/privacy.md](docs/privacy.md).
+No accounts and no cookies. Questions are stored for 30 days with emails, phone numbers and ID numbers removed. They are sent to Groq to be answered. A set of 34 prompt-injection attacks runs with the eval gate; 3 of them still work and are listed as known gaps. See [docs/security.md](docs/security.md) and [docs/privacy.md](docs/privacy.md).
 
 ## Limitations
 

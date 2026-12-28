@@ -74,7 +74,7 @@ sweep: ## Replay gate 1 thresholds on the latest dev run (RUN=evals/out/[run-id]
 modes: ## Compare fixed and agentic retrieval over their finished runs (E9; RUN="evals/out/[run-id] ..."). Each run first: make eval SPLIT=modes E=E9 REPEAT=2
 	uv run python -m verity_rag.evals modes $(or $(RUN),evals/out/E9*-modes-*)
 
-injection: ## Attack the served prompts with the prompt-injection test set (20 cases, fails on any success)
+injection: ## Attack the served prompts with the prompt-injection test set (34 cases, fails if one works that is not a known gap)
 	uv run python -m verity_rag.evals injection
 
 baseline: ## Save the latest smoke run's metrics as evals/baseline.json (commit it with the change)

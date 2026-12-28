@@ -15,6 +15,7 @@ Every release also includes an **Eval results** table measured on the test split
 
 ### Added - Unreleased
 
+- 14 prompt-injection attacks that the served prompt wasn't written against, 34 in all: 3 of the new ones work. They add a few words after a right answer, and are marked as known gaps ([docs/security.md](./docs/security.md#prompt-injection), refs #166)
 - Final report of the served pipeline on the test split, with the 64-document index: [evals/reports/2026-12-27-14648d5-serving-test.md](./evals/reports/2026-12-27-14648d5-serving-test.md). Abstention recall is 0.800 and now misses its target of 0.85, so the README shows two of six targets met (refs #31)
 - E8 and E6-20b-high measured again with the 4,096-token output limit: 1 cut-off answer instead of 2 and 5 instead of 17. High reasoning effort still isn't better than medium ([docs/error-analysis.md](./docs/error-analysis.md), refs #106)
 - MCP server (`make mcp`, [src/verity_rag/mcp_server.py](./src/verity_rag/mcp_server.py)): Claude, an IDE or another agent can search the documents (`search_regulations`) and open a passage (`get_passage`) with the served pipeline's search. It makes no LLM call and its database connection only reads. New dependency group `mcp` (fixes #145)
@@ -57,6 +58,7 @@ Every release also includes an **Eval results** table measured on the test split
 
 ### Fixed - Unreleased
 
+- The prompt's own `BEGIN SOURCES` and `END SOURCES` markers are removed from passages and questions in any case and with any space between the words (refs #166)
 - When the verifier's model is unavailable, for example at its daily limit, `POST /v1/ask` returns the matching passages instead of the error "The answer was interrupted" (fixes #169)
 - The API no longer logs a caller's IP address when they hit the rate limit, as [docs/privacy.md](./docs/privacy.md) promises, and one IPv6 network counts as one caller (refs #166)
 - Redaction also finds phone numbers written as `077.123.4567`, `(077) 123 4567` and `+94 (0)77 123 4567` (refs #166)
