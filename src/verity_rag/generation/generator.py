@@ -42,7 +42,8 @@ class Answer:
 
 
 # The prompt's own markers: a source or question that holds one could seem to end the block.
-_DELIMITERS = re.compile(r"\b(?:BEGIN|END) SOURCES\b")
+# In any case and with any space between the words, zero-width ones included.
+_DELIMITERS = re.compile(r"\b(?:BEGIN|END)[\s\u200b-\u200d\u2060\ufeff]+SOURCES\b", re.IGNORECASE)
 
 
 def source_label(position: int) -> str:

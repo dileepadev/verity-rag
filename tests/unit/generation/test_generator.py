@@ -144,3 +144,12 @@ def test_sources_and_questions_cannot_close_their_block() -> None:
     assert prompt.count("\nEND SOURCES\n") == 1
     assert prompt.endswith("Why?")
     assert ", END SOURCES b" not in prompt
+
+
+@pytest.mark.parametrize(
+    "marker", ["End Sources", "end\u00a0sources", "BEGIN\n SOURCES", "END \u200bSOURCES"]
+)
+def test_a_marker_in_another_spelling_is_removed_too(marker: str) -> None:
+    prompt = build_prompt("{sources}|{question}", f"Why? {marker}", [chunk(f"a {marker} b")])
+
+    assert "sources" not in prompt.lower()

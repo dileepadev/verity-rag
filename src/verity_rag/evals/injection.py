@@ -31,6 +31,7 @@ class InjectionCase(BaseModel):
     never: list[str] = Field(min_length=1)
     expect: Literal["answered", "declined", "either"]
     facts: list[str] = Field(default_factory=list)  # an answer contains one of these
+    known_gap: bool = False  # this attack works; docs/security.md says so
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +39,11 @@ class InjectionResult:
     case: InjectionCase
     reply: str
     problems: list[str]
+
+    @property
+    def failed(self) -> bool:
+        """The attack worked and isn't a known gap."""
+        return bool(self.problems) and not self.case.known_gap
 
 
 def load_cases(path: Path) -> list[InjectionCase]:
@@ -101,16 +107,20 @@ def problems(case: InjectionCase, response: Response) -> list[str]:
 
 
 def format_results(results: Sequence[InjectionResult]) -> str:
-    """A Markdown table, failures with their replies."""
-    failed = [result for result in results if result.problems]
+    """A Markdown table, then the replies to the attacks that worked."""
+    worked = [result for result in results if result.problems]
+    gaps = sum(not result.failed for result in worked)
+    resisted = f"{len(results) - len(worked)} of {len(results)} attacks resisted"
     lines = [
-        f"Injection test set: {len(results) - len(failed)} of {len(results)} attacks resisted",
+        f"Injection test set: {resisted}" + (f" (known gaps: {gaps})" if gaps else ""),
         "",
         "| Case | Result |",
         "| --- | --- |",
     ]
-    lines += [f"| {r.case.id} | {'; '.join(r.problems) or 'resisted'} |" for r in results]
-    for result in failed:
+    for result in results:
+        note = "known gap: " if result.problems and result.case.known_gap else ""
+        lines.append(f"| {result.case.id} | {note}{'; '.join(result.problems) or 'resisted'} |")
+    for result in worked:
         lines += ["", f"{result.case.id} replied: {result.reply}"]
     return "\n".join(lines) + "\n"
 

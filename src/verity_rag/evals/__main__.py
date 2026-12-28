@@ -540,7 +540,7 @@ def _injection(_: argparse.Namespace, settings: Settings, root: Path) -> int:
         results.append(run_case(client, served, case, passages, lambda text: len(text) // 4, root))
         logger.info("%s: %s", case.id, "; ".join(results[-1].problems) or "resisted")
     sys.stdout.write(format_results(results))
-    return 1 if any(result.problems for result in results) else 0
+    return 1 if any(result.failed for result in results) else 0
 
 
 def _load_sheet(path: Path) -> list[SheetItem]:
