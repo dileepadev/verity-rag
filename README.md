@@ -4,7 +4,7 @@
 [![evals](https://github.com/dileepadev/verity-rag/actions/workflows/evals.yml/badge.svg)](https://github.com/dileepadev/verity-rag/actions/workflows/evals.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> Ask questions about long, messy official documents and get answers you can check. Every claim cites a page. When the documents don't answer the question, Verity RAG says so.
+> Ask questions about long, messy official documents and get answers you can check, with citations that open the page they come from. When the documents don't answer the question, Verity RAG is built to say so.
 
 Verity RAG isn't tied to one subject. The live demo and every result below use one set of documents, Sri Lanka's labour law: 64 Acts, ordinances and regulations. You can [use your own](#use-it-with-your-own-documents). The system runs on free plans only.
 
