@@ -13,7 +13,9 @@ Every release also includes an **Eval results** table measured on the test split
 
 ## [Unreleased]
 
-### Added - Unreleased
+## [v1.0.0] - 2026-12-30
+
+### Added - v1.0.0
 
 - A write-up of what improved the retrieval and what didn't, with two charts: [docs/write-up.md](./docs/write-up.md). The paired comparison behind it is in [docs/error-analysis.md](./docs/error-analysis.md) (refs #37)
 - Results of agentic retrieval (E9) and the router (E10) against the fixed pipeline: [evals/modes.md](./evals/modes.md). Agentic search uses about five times the tokens and answers no better, so the live app keeps the fixed pipeline ([docs/error-analysis.md](./docs/error-analysis.md), fixes #33, fixes #146)
@@ -50,7 +52,7 @@ Every release also includes an **Eval results** table measured on the test split
 - Golden set v2 ([evals/datasets/golden_v2.jsonl](./evals/datasets/golden_v2.jsonl)): 15 new dev questions on the minimum wage, the minimum retirement age and women's night work in outsourcing companies; the test split is unchanged. The CI baseline is measured on it again, with the same limits (refs #107)
 - Two Acts of 2024 in the corpus, from the Ministry of Labour's site: the National Minimum Wage of Workers (Amendment) Act, No. 48 of 2024 (Rs 17,500 a month, Rs 700 a day) and the Shop and Office Employees (Amendment) Act, No. 28 of 2024. The 2025 minimum wage Act now records that it amends the 2024 one (refs #107)
 
-### Changed - Unreleased
+### Changed - v1.0.0
 
 - Security review before v1.0 by a coding agent, at the maintainer's request: what was checked, found and fixed is in [docs/security.md](./docs/security.md) (refs #166)
 - The local models are pinned to a commit on Hugging Face (`embedding.revision` and `rerank.revision` in `configs/`), and workflow actions to a commit instead of a tag (refs #166)
@@ -58,13 +60,35 @@ Every release also includes an **Eval results** table measured on the test split
 - The web app and the README count 64 documents and 762 pages, and the page wall shows the example question measured again with the 2024 Acts (refs #107)
 - A pinned source is downloaded and its SHA-256 checked, instead of having to be saved by hand. The four Acts that documents.gov.lk no longer serves now use the Ministry of Labour's copies, which match their pins (refs #107)
 
-### Fixed - Unreleased
+### Fixed - v1.0.0
 
 - The prompt's own `BEGIN SOURCES` and `END SOURCES` markers are removed from passages and questions in any case and with any space between the words (refs #166)
 - When the verifier's model is unavailable, for example at its daily limit, `POST /v1/ask` returns the matching passages instead of the error "The answer was interrupted" (fixes #169)
 - The API no longer logs a caller's IP address when they hit the rate limit, as [docs/privacy.md](./docs/privacy.md) promises, and one IPv6 network counts as one caller (refs #166)
 - Redaction also finds phone numbers written as `077.123.4567`, `(077) 123 4567` and `+94 (0)77 123 4567` (refs #166)
 - Agentic retrieval asks again when Groq rejects a tool call it can't parse (`agent.retries`), instead of ending the search. In the first E9 run this had cut the search short on 6 of 20 questions, so the agentic runs are done again (refs #33)
+
+### Eval results - v1.0.0
+
+Golden set: golden_v2 (test split, 45 questions, the same as in golden_v1) · Generator: `openai/gpt-oss-120b` · Judge: `qwen/qwen3.8-27b` · Eval run: 2026-12-27-14648d5 ([report](./evals/reports/2026-12-27-14648d5-serving-test.md))
+
+| Metric | Value | 95% CI | v1 target |
+| --- | --- | --- | --- |
+| Recall@10 | 0.914 | 0.823 to 0.986 | ≥ 0.90 |
+| MRR@10 | 0.752 | 0.643 to 0.869 | ≥ 0.70 |
+| Faithfulness | n/a | n/a | ≥ 0.90 |
+| Answer correctness | 0.589 | 0.467 to 0.711 | ≥ 0.85 |
+| Citation precision | n/a | n/a | ≥ 0.90 |
+| Abstention recall | 0.800 | 0.500 to 1.000 | ≥ 0.85 |
+| False-refusal rate | 0.171 | 0.054 to 0.297 | ≤ 0.10 |
+| Latency p95 (TTFT / full) | n/a / 38.69 s | n/a | ≤ 2 s / ≤ 8 s |
+| Tokens per query | 3,744 mean, 4,521 max | n/a | report |
+
+- This is the pipeline the live app serves, [configs/experiments/serving.yaml](./configs/experiments/serving.yaml), on the index of 64 documents.
+- Recall@10 and MRR@10 meet their v1 targets. Answer correctness, abstention recall (2 of 10 unanswerable questions were answered), false refusals (6 of 35 answerable questions) and latency don't.
+- **Answer correctness is lower than in v0.5.0** on the same 45 questions: 0.589 against 0.733. Compared question by question the drop is 0.144 (95% interval 0.033 to 0.256). It is the price of a reranker that takes seconds instead of nearly two minutes on a CPU, although the prompts, gate 1's thresholds and the index changed too.
+- The latency is from [a run on 2026-12-25](./evals/reports/2026-12-25-b151efa-serving-test.md), because most answers of the final run came from the LLM cache. It includes waits for the free plan's rate limits, as the run asks its questions back to back. Three questions asked one at a time in the live app took 4.4 to 5.7 s.
+- Answer correctness comes from a judge that isn't calibrated (#110), and faithfulness and citation precision aren't reported.
 
 ## [v0.5.0] - 2026-12-23
 
@@ -213,9 +237,11 @@ Golden set: golden_vN (test split, N questions) · Generator: <model ID> · Judg
 
 <!-- e.g., -->
 <!-- Unreleased -->
+<!-- v1.0.0 -->
 <!-- v0.5.0 -->
 <!-- v0.1.0 -->
 
 [Unreleased]: https://github.com/dileepadev/verity-rag/commits/main
+[v1.0.0]: https://github.com/dileepadev/verity-rag/commits/v1.0.0
 [v0.5.0]: https://github.com/dileepadev/verity-rag/commits/v0.5.0
 [v0.1.0]: https://github.com/dileepadev/verity-rag/commits/v0.1.0

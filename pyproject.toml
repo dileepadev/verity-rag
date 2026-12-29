@@ -1,6 +1,6 @@
 [project]
 name = "verity-rag"
-version = "0.5.0"
+version = "1.0.0"
 description = "Evaluation-driven question answering over long official documents, with page-level citations and abstention."
 readme = "README.md"
 license = "MIT"
