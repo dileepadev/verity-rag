@@ -152,6 +152,7 @@ No accounts and no cookies. Questions are stored for 30 days with emails, phone 
 
 | | |
 | --- | --- |
+| [docs/write-up.md](docs/write-up.md) | What improved the retrieval and what didn't, measured one change at a time |
 | [docs/design.md](docs/design.md) | The design, with its [decisions](docs/design/10-decisions-and-deliverables.md#25-architecture-decision-records) and [ADRs](docs/adr/) |
 | [docs/engineering-standards.md](docs/engineering-standards.md) | Code, eval and security standards |
 | [docs/build-log.md](docs/build-log.md) | How this was built with coding agents, including what they got wrong |

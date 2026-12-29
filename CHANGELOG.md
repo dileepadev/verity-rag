@@ -15,6 +15,7 @@ Every release also includes an **Eval results** table measured on the test split
 
 ### Added - Unreleased
 
+- A write-up of what improved the retrieval and what didn't, with two charts: [docs/write-up.md](./docs/write-up.md). The paired comparison behind it is in [docs/error-analysis.md](./docs/error-analysis.md) (refs #37)
 - Results of agentic retrieval (E9) and the router (E10) against the fixed pipeline: [evals/modes.md](./evals/modes.md). Agentic search uses about five times the tokens and answers no better, so the live app keeps the fixed pipeline ([docs/error-analysis.md](./docs/error-analysis.md), fixes #33, fixes #146)
 - 14 prompt-injection attacks that the served prompt wasn't written against, 34 in all: 3 of the new ones work. They add a few words after a right answer, and are marked as known gaps ([docs/security.md](./docs/security.md#prompt-injection), refs #166)
 - Final report of the served pipeline on the test split, with the 64-document index: [evals/reports/2026-12-27-14648d5-serving-test.md](./evals/reports/2026-12-27-14648d5-serving-test.md). Abstention recall is 0.800 and now misses its target of 0.85, so the README shows two of six targets met (refs #31)
