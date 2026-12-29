@@ -16,6 +16,24 @@ Entry template:
 
 ---
 
+## 2026-12-29: Conclusions drafted from one run (#33)
+
+- Asked: compare fixed and agentic search, and write up the result.
+- Agent got wrong: its draft, written after the first of two agentic runs, said that rewording a search mostly brought back the same passages.
+- Caught by: comparing the passages of both modes question by question, before the second run finished. About 40% of the agentic ones were different.
+- Verified: every number in the draft was marked and checked again after the second run. One of the questions agentic search lost (q104) also turned out to be partly down to the judge, which was stricter on a very similar answer.
+- Lesson: mark the numbers in a draft that still depend on a run, and check each explanation against the data, not only the averages.
+
+## 2026-12-28: An error instead of the passages (#169, #166)
+
+- Asked: finish the evals and review the running system's security.
+- Agent got wrong:
+  - The API handled a failed generator, but not a failed verifier. When only the verifier's model had reached its daily limit, a visitor got "The answer was interrupted" although the passages were ready.
+  - The filter for the prompt's own source markers matched only one spelling of them.
+- Caught by: the agent's own eval runs, which used up the limit the live app shares, and 14 new injection attacks.
+- Verified: the live app showed the passages when the limit was reached again (#170). The filter now matches any case and spacing (#172). 3 of the 34 attacks still work and are listed as known gaps in [docs/security.md](security.md).
+- Lesson: test what happens when each model fails on its own, and test a prompt with attacks it wasn't written against.
+
 ## 2026-12-27: Agentic search gave up on a rejected tool call (#33)
 
 - Asked: compare fixed and agentic search on the same 20 questions, three runs each.
