@@ -22,6 +22,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | Served pipeline, test split (#31) | 2026-12-25 | Run once on the 45 test questions of golden set v1 | Not analysed: the test split is never used for tuning. Correctness is 0.133 lower than `v0.5.0`'s on the same questions (95% interval 0.022 to 0.256) |
 | Higher output limit (#106) | 2026-12-27 | E8, and `gpt-oss-20b` at high reasoning effort, on the 20 smoke questions of golden set v1, with 4,096 output tokens instead of 1,024 | E8: 1 cut-off instead of 2, and correctness 0.675 against 0.650. High effort: 5 cut-offs instead of 17, and 0.525 against 0.125, still no better than medium effort (0.625) |
 | Served pipeline, final test run (#31) | 2026-12-27 | Run once more on the 45 test questions, unchanged in golden set v2, with the two Acts of 2024 in the index | Not analysed. Correctness is 0.589 against 0.600 two days earlier (paired difference -0.011, 95% interval -0.067 to 0.044) and 0.144 below `v0.5.0`'s (0.033 to 0.256); abstention recall falls from 0.900 to 0.800, one question of ten, and misses its target. 29 of 32 generated answers came from the LLM cache, so its latency isn't reported |
+| Fixed or agentic retrieval (#33, #146) | 2026-12-29 | Agentic search, and a router between the two, against the fixed pipeline on 20 dev questions of golden set v2, 10 of them multi-hop | Agentic search uses about five times the tokens and answers no better, not even on multi-hop questions; the live app keeps the fixed pipeline |
 
 ## Parsing spot-check (#10), 2026-12-15
 
@@ -575,3 +576,42 @@ E8 ([report](../evals/reports/2026-12-26-c2d580e-E8-smoke.md)) and E6-20b-high (
 - **20 questions, 4 of them without an answer.** One question moves correctness by 0.05.
 - **The index changed between the runs:** it was parsed again with a newer Docling version. Retrieval differs on one dev question (q100), which isn't a smoke question.
 - **Latency isn't comparable:** E8 reused the reranker scores saved by the E6-20b-high run, other jobs shared the CPU, and the times include waits for Groq's limits.
+
+## Fixed or agentic retrieval (#33, #146), 2026-12-29
+
+Does it help to let a model search in steps, and does it help enough to pay for it? E9 answers that on 20 dev questions of golden set v2, 10 of them multi-hop. E10 is a router that sends only some questions to the agentic search. All numbers are in [evals/modes.md](../evals/modes.md).
+
+### Agentic retrieval method
+
+- **The same pipeline except for the search.** In both modes `gpt-oss-120b` writes the answer from at most 8 passages, without the verifier, and the same judge grades it. In the agentic mode `gpt-oss-20b` searches first, with up to 6 tool calls.
+- **Three fixed runs and two agentic ones.** The plan was three of each. An agentic question takes 6 to 7 requests of the searching model and the free plan allows 100 a day, so a run takes more than a day. The third was left out to keep the release date.
+- **Earlier agentic runs don't count.** The provider had rejected malformed tool calls, which ended some searches early. Since #164 a rejected call is asked for again, and the agentic runs were repeated. In the two runs reported here it happened in 2 of 40 searches, and the search went on both times.
+- **The router needs no run of its own.** It reads the question's wording and picks 8 of the 20 questions, 6 of them multi-hop. Its rows combine the results of the two modes.
+
+### Agentic retrieval findings
+
+- **Agentic search didn't do better on any question.** Correctness is 0.49 against 0.62, a paired difference of -0.14 (95% interval -0.28 to -0.02). On the multi-hop questions, where it was expected to win, it is 0.47 against 0.62 (-0.14, -0.34 to 0.00).
+- **It costs about 5 times the tokens:** 15,646 against 3,163 a question. Each step sends the whole conversation again, and it rarely stopped early: 33 of 40 searches used all 6 calls, most of them `search`.
+- **It found different passages, not more of the evidence.** 41% of the passages it sent in the first run and 33% in the second weren't among the fixed pipeline's, but the share of the evidence sent is the same: 0.68 in both modes. Of the 18 questions with an answer, it sent more of the evidence on 3 in the first run and 2 in the second, and less on as many.
+- **More evidence didn't fix an answer.** The questions where it sent more (q057 and q075 in both runs, q101 in one) were wrong in both modes, so searching isn't what they fail on.
+- **The router saves tokens but gains nothing:** correctness 0.60 against 0.62 for fixed search, with 7,318 tokens instead of 3,163.
+
+| Question | Fixed | Agentic | What happened |
+| --- | --- | --- | --- |
+| q032, time limit for a labour tribunal | right 3 of 3 | wrong 2 of 2 | It also found a regulation with a three-month limit and gave both. The Act's six months is the right answer |
+| q155, minimum wage with an allowance | right 3 of 3 | declined 2 of 2 | The passage saying that an allowance counts towards the minimum wage wasn't among those it sent |
+| q104, contractor injured at a factory | partly right 2 of 3 | declined, then wrong | In the first run it sent none of the evidence. In the second it sent all of it, and the answer was close to the fixed pipeline's partly right one: it left out the same condition, but the judge was stricter |
+
+### Agentic retrieval decisions
+
+- **The live app keeps the fixed pipeline.** Agentic search is no better and costs more. Quality aside, the verifier needs the same model, so the free plan's 100 requests a day would allow about 13 agentic questions.
+- **The router stays off** (`agent.route`). It could only be worth its tokens if the agentic search were better on the questions it picks.
+- **Both stay in the code, off by default,** so that they can be measured again with another model or other documents.
+
+### Agentic retrieval limits
+
+- **20 questions and 2 agentic runs.** The interval on correctness only just excludes zero, and the one on multi-hop questions reaches it. This shows no sign of a gain, and too little to say how large the loss is.
+- **A small model does the searching.** A stronger one might search better. The free limits decided that choice.
+- **Only correctness was judged.** Design §8.12 also names faithfulness and citation precision. Judging those would have needed more of the judge's daily limit.
+- **The seconds aren't comparable.** They include waiting for rate limits, and some searches came from the cache.
+- **The router's rows use the first two fixed runs,** and the fixed row uses all three, so differences of a few hundredths between them mean nothing.
