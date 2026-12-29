@@ -13,7 +13,7 @@ Every release also includes an **Eval results** table measured on the test split
 
 ## [Unreleased]
 
-## [v1.0.0] - 2026-12-30
+## [v1.0.0] - 2026-12-31
 
 ### Added - v1.0.0
 
