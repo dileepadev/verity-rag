@@ -23,6 +23,7 @@ Failures found in each major run, tagged with the categories in [design §12.6](
 | Higher output limit (#106) | 2026-12-27 | E8, and `gpt-oss-20b` at high reasoning effort, on the 20 smoke questions of golden set v1, with 4,096 output tokens instead of 1,024 | E8: 1 cut-off instead of 2, and correctness 0.675 against 0.650. High effort: 5 cut-offs instead of 17, and 0.525 against 0.125, still no better than medium effort (0.625) |
 | Served pipeline, final test run (#31) | 2026-12-27 | Run once more on the 45 test questions, unchanged in golden set v2, with the two Acts of 2024 in the index | Not analysed. Correctness is 0.589 against 0.600 two days earlier (paired difference -0.011, 95% interval -0.067 to 0.044) and 0.144 below `v0.5.0`'s (0.033 to 0.256); abstention recall falls from 0.900 to 0.800, one question of ten, and misses its target. 29 of 32 generated answers came from the LLM cache, so its latency isn't reported |
 | Fixed or agentic retrieval (#33, #146) | 2026-12-29 | Agentic search, and a router between the two, against the fixed pipeline on 20 dev questions of golden set v2, 10 of them multi-hop | Agentic search uses about five times the tokens and answers no better, not even on multi-hop questions; the live app keeps the fixed pipeline |
+| Retrieval changes, question by question (#37) | 2026-12-26 | Paired differences between the retrieval runs of E0 to E5 and the served pipeline | Contextual headers and the large reranker raise Recall@10 and MRR@10 by more than chance; keyword search alone lowers Recall@10; structure-aware chunks and query rewriting show no measurable effect |
 
 ## Parsing spot-check (#10), 2026-12-15
 
@@ -576,6 +577,40 @@ E8 ([report](../evals/reports/2026-12-26-c2d580e-E8-smoke.md)) and E6-20b-high (
 - **20 questions, 4 of them without an answer.** One question moves correctness by 0.05.
 - **The index changed between the runs:** it was parsed again with a newer Docling version. Retrieval differs on one dev question (q100), which isn't a smoke question.
 - **Latency isn't comparable:** E8 reused the reranker scores saved by the E6-20b-high run, other jobs shared the CPU, and the times include waits for Groq's limits.
+
+## Retrieval changes, question by question (#37), 2026-12-26
+
+The reports give each run's own interval, and those overlap. Comparing two runs on the same questions is sharper, because some questions are hard for every setting and widen each run's own interval. These are the numbers behind the [write-up](write-up.md).
+
+### Paired method
+
+For every scored question, the metric after a change minus the metric before it, averaged, with a 95% bootstrap interval over the questions (10,000 resamples). The first seven rows use golden set v0, the last two golden set v1. E8's retrieval is the same as E4's. The numbers come from the runs in the [ablation table](../evals/ablations.md), with no new LLM or model calls.
+
+### Paired results
+
+| Change | Questions | Recall@10 (95% interval) | MRR@10 (95% interval) |
+| --- | --- | --- | --- |
+| E0 → E1, structure-aware chunks | 28 | −0.010 (−0.202 to +0.179) | −0.042 (−0.184 to +0.106) |
+| E1 → E1-clean, layout cleanup | 28 | +0.018 (+0.000 to +0.054) | +0.133 (+0.038 to +0.246) |
+| E1 → E2, contextual headers | 28 | +0.184 (+0.047 to +0.336) | +0.096 (+0.038 to +0.161) |
+| E2 → E2-clean, layout cleanup with headers | 28 | −0.056 (−0.161 to +0.036) | +0.051 (−0.076 to +0.190) |
+| E2 → E3, keyword search with RRF | 28 | −0.098 (−0.214 to −0.002) | −0.100 (−0.238 to +0.030) |
+| E3 → E4, `bge-reranker-v2-m3` at depth 50 | 28 | +0.077 (+0.009 to +0.168) | +0.239 (+0.100 to +0.379) |
+| E2 → E4, keyword search and the reranker together | 28 | −0.021 (−0.122 to +0.062) | +0.139 (+0.045 to +0.245) |
+| E8 → E5, query rewrite | 82 | +0.024 (−0.006 to +0.067) | +0.022 (−0.004 to +0.058) |
+| E8 → served pipeline, `ettin-reranker-32m-v1` at depth 20 | 82 | −0.075 (−0.140 to −0.012) | −0.131 (−0.216 to −0.048) |
+
+### Paired findings
+
+- **Contextual headers and the large reranker help:** both intervals exclude zero for each of them. The layout cleanup raises MRR@10 without headers, but no difference shows with them.
+- **Keyword search lowers Recall@10 on its own,** by an interval that only just excludes zero. Together with the reranker, the pair raises MRR@10 and leaves Recall@10 about where E2 had it. The reranker wasn't measured on vector search alone, so these runs can't say whether keyword search earns its place.
+- **Structure-aware chunks and query rewriting show no measurable effect.** E2 needs E1's section paths for its headers, so E1 stays.
+- **The small reranker costs quality on both metrics,** as [ADR-012](adr/012-reranker-for-serving.md) accepts.
+
+### Paired limits
+
+- **Nine changes, two metrics each:** with 18 intervals at 95%, one excluding zero by chance alone wouldn't be a surprise. Keyword search's is the closest to it.
+- **28 questions in the first seven rows.** Every question is a dev question, and the settings were chosen on those.
 
 ## Fixed or agentic retrieval (#33, #146), 2026-12-29
 
