@@ -13,7 +13,31 @@ Every release also includes an **Eval results** table measured on the test split
 
 ## [Unreleased]
 
+- Changes for the next release are available in development branches.
+
 ## [v1.0.0] - 2026-12-31
+
+Eval results:
+
+Golden set: golden_v2 (test split, 45 questions, the same as in golden_v1) · Generator: `openai/gpt-oss-120b` · Judge: `qwen/qwen3.8-27b` · Eval run: 2026-12-27-14648d5 ([report](./evals/reports/2026-12-27-14648d5-serving-test.md))
+
+| Metric | Value | 95% CI | v1 target |
+| --- | --- | --- | --- |
+| Recall@10 | 0.914 | 0.823 to 0.986 | ≥ 0.90 |
+| MRR@10 | 0.752 | 0.643 to 0.869 | ≥ 0.70 |
+| Faithfulness | n/a | n/a | ≥ 0.90 |
+| Answer correctness | 0.589 | 0.467 to 0.711 | ≥ 0.85 |
+| Citation precision | n/a | n/a | ≥ 0.90 |
+| Abstention recall | 0.800 | 0.500 to 1.000 | ≥ 0.85 |
+| False-refusal rate | 0.171 | 0.054 to 0.297 | ≤ 0.10 |
+| Latency p95 (TTFT / full) | n/a / 38.69 s | n/a | ≤ 2 s / ≤ 8 s |
+| Tokens per query | 3,744 mean, 4,521 max | n/a | report |
+
+- This is the pipeline the live app serves, [configs/experiments/serving.yaml](./configs/experiments/serving.yaml), on the index of 64 documents.
+- Recall@10 and MRR@10 meet their v1 targets. Answer correctness, abstention recall (2 of 10 unanswerable questions were answered), false refusals (6 of 35 answerable questions) and latency don't.
+- **Answer correctness is lower than in v0.5.0** on the same 45 questions: 0.589 against 0.733. Compared question by question the drop is 0.144 (95% interval 0.033 to 0.256). It is the price of a reranker that takes seconds instead of nearly two minutes on a CPU, although the prompts, gate 1's thresholds and the index changed too.
+- The latency is from [a run on 2026-12-25](./evals/reports/2026-12-25-b151efa-serving-test.md), because most answers of the final run came from the LLM cache. It includes waits for the free plan's rate limits, as the run asks its questions back to back. Three questions asked one at a time in the live app took 4.4 to 5.7 s.
+- Answer correctness comes from a judge that isn't calibrated (#110), and faithfulness and citation precision aren't reported.
 
 ### Added - v1.0.0
 
@@ -68,29 +92,29 @@ Every release also includes an **Eval results** table measured on the test split
 - Redaction also finds phone numbers written as `077.123.4567`, `(077) 123 4567` and `+94 (0)77 123 4567` (refs #166)
 - Agentic retrieval asks again when Groq rejects a tool call it can't parse (`agent.retries`), instead of ending the search. In the first E9 run this had cut the search short on 6 of 20 questions, so the agentic runs are done again (refs #33)
 
-### Eval results - v1.0.0
+## [v0.5.0] - 2026-12-23
 
-Golden set: golden_v2 (test split, 45 questions, the same as in golden_v1) · Generator: `openai/gpt-oss-120b` · Judge: `qwen/qwen3.8-27b` · Eval run: 2026-12-27-14648d5 ([report](./evals/reports/2026-12-27-14648d5-serving-test.md))
+Eval results:
+
+Golden set: golden_v1 (test split, 45 questions) · Generator: `openai/gpt-oss-120b` · Judge: `qwen/qwen3.8-27b` · Eval run: 2026-12-23-49a488b ([report](./evals/reports/2026-12-23-49a488b-E8-gate1-test.md))
 
 | Metric | Value | 95% CI | v1 target |
 | --- | --- | --- | --- |
-| Recall@10 | 0.914 | 0.823 to 0.986 | ≥ 0.90 |
-| MRR@10 | 0.752 | 0.643 to 0.869 | ≥ 0.70 |
+| Recall@10 | 0.960 | 0.893 to 1.000 | ≥ 0.90 |
+| MRR@10 | 0.805 | 0.713 to 0.899 | ≥ 0.70 |
 | Faithfulness | n/a | n/a | ≥ 0.90 |
-| Answer correctness | 0.589 | 0.467 to 0.711 | ≥ 0.85 |
+| Answer correctness | 0.733 | 0.622 to 0.856 | ≥ 0.85 |
 | Citation precision | n/a | n/a | ≥ 0.90 |
-| Abstention recall | 0.800 | 0.500 to 1.000 | ≥ 0.85 |
-| False-refusal rate | 0.171 | 0.054 to 0.297 | ≤ 0.10 |
-| Latency p95 (TTFT / full) | n/a / 38.69 s | n/a | ≤ 2 s / ≤ 8 s |
-| Tokens per query | 3,744 mean, 4,521 max | n/a | report |
+| Abstention recall | 0.900 | 0.667 to 1.000 | ≥ 0.85 |
+| False-refusal rate | 0.143 | 0.029 to 0.257 | ≤ 0.10 |
+| Latency p95 (TTFT / full) | n/a / 117.12 s | n/a | ≤ 2 s / ≤ 8 s |
+| Tokens per query | 3,514 mean, 4,317 max | n/a | report |
 
-- This is the pipeline the live app serves, [configs/experiments/serving.yaml](./configs/experiments/serving.yaml), on the index of 64 documents.
-- Recall@10 and MRR@10 meet their v1 targets. Answer correctness, abstention recall (2 of 10 unanswerable questions were answered), false refusals (6 of 35 answerable questions) and latency don't.
-- **Answer correctness is lower than in v0.5.0** on the same 45 questions: 0.589 against 0.733. Compared question by question the drop is 0.144 (95% interval 0.033 to 0.256). It is the price of a reranker that takes seconds instead of nearly two minutes on a CPU, although the prompts, gate 1's thresholds and the index changed too.
-- The latency is from [a run on 2026-12-25](./evals/reports/2026-12-25-b151efa-serving-test.md), because most answers of the final run came from the LLM cache. It includes waits for the free plan's rate limits, as the run asks its questions back to back. Three questions asked one at a time in the live app took 4.4 to 5.7 s.
-- Answer correctness comes from a judge that isn't calibrated (#110), and faithfulness and citation precision aren't reported.
-
-## [v0.5.0] - 2026-12-23
+- This is the full Phase 2 pipeline, [configs/experiments/E8-gate1.yaml](./configs/experiments/E8-gate1.yaml): structure-aware chunks with contextual headers, hybrid search, reranking, context assembly and all three abstention gates. `configs/default.yaml` is still the E0 baseline.
+- Recall@10, MRR@10 and abstention recall meet their v1 targets. Answer correctness, false refusals (5 of 35 answerable questions) and latency don't.
+- Almost all of the latency is the reranker scoring 50 chunks on a laptop CPU: retrieval takes 114.78 s at p95.
+- Answer correctness comes from a judge that isn't calibrated: judge v2 missed the κ ≥ 0.70 target (#20), so runs keep judge v1, and faithfulness and citation precision aren't reported. The work continues in #110.
+- v0.1.0 was measured on golden set v0's 15 test questions, so the two releases' numbers aren't directly comparable.
 
 ### Added - v0.5.0
 
@@ -135,29 +159,28 @@ Golden set: golden_v2 (test split, 45 questions, the same as in golden_v1) · Ge
 - The index holds the chunks of several chunker configs side by side, told apart by `chunker_version` (with `+ctx` when headers are on); dense search and the labeling tools read only the configured version, and dense search sets HNSW's iterative scan so the version filter still returns `top_k` chunks (refs #17)
 - The ablation table has one table per golden set version, newest first: runs on different versions score different questions, so they can't share a table (refs #20)
 
-### Eval results - v0.5.0
+## [v0.1.0] - 2026-12-17
 
-Golden set: golden_v1 (test split, 45 questions) · Generator: `openai/gpt-oss-120b` · Judge: `qwen/qwen3.8-27b` · Eval run: 2026-12-23-49a488b ([report](./evals/reports/2026-12-23-49a488b-E8-gate1-test.md))
+Eval results:
+
+Golden set: golden_v0 (test split, 15 questions) · Generator: `openai/gpt-oss-120b` · Judge: `qwen/qwen3.8-27b` · Eval run: 2026-12-16-f83ad01 ([report](./evals/reports/2026-12-16-f83ad01-E0-test.md))
 
 | Metric | Value | 95% CI | v1 target |
 | --- | --- | --- | --- |
-| Recall@10 | 0.960 | 0.893 to 1.000 | ≥ 0.90 |
-| MRR@10 | 0.805 | 0.713 to 0.899 | ≥ 0.70 |
+| Recall@10 | 0.562 | 0.292 to 0.817 | ≥ 0.90 |
+| MRR@10 | 0.390 | 0.148 to 0.656 | ≥ 0.70 |
 | Faithfulness | n/a | n/a | ≥ 0.90 |
-| Answer correctness | 0.733 | 0.622 to 0.856 | ≥ 0.85 |
+| Answer correctness | 0.567 | 0.333 to 0.800 | ≥ 0.85 |
 | Citation precision | n/a | n/a | ≥ 0.90 |
-| Abstention recall | 0.900 | 0.667 to 1.000 | ≥ 0.85 |
-| False-refusal rate | 0.143 | 0.029 to 0.257 | ≤ 0.10 |
-| Latency p95 (TTFT / full) | n/a / 117.12 s | n/a | ≤ 2 s / ≤ 8 s |
-| Tokens per query | 3,514 mean, 4,317 max | n/a | report |
+| Abstention recall | 0.667 | 0.000 to 1.000 | ≥ 0.85 |
+| False-refusal rate | 0.000 | 0.000 to 0.000 | ≤ 0.10 |
+| Latency p95 (TTFT / full) | n/a / 35.08 s | n/a | ≤ 2 s / ≤ 8 s |
+| Tokens per query | 4,480 mean, 4,706 max | n/a | report |
 
-- This is the full Phase 2 pipeline, [configs/experiments/E8-gate1.yaml](./configs/experiments/E8-gate1.yaml): structure-aware chunks with contextual headers, hybrid search, reranking, context assembly and all three abstention gates. `configs/default.yaml` is still the E0 baseline.
-- Recall@10, MRR@10 and abstention recall meet their v1 targets. Answer correctness, false refusals (5 of 35 answerable questions) and latency don't.
-- Almost all of the latency is the reranker scoring 50 chunks on a laptop CPU: retrieval takes 114.78 s at p95.
-- Answer correctness comes from a judge that isn't calibrated: judge v2 missed the κ ≥ 0.70 target (#20), so runs keep judge v1, and faithfulness and citation precision aren't reported. The work continues in #110.
-- v0.1.0 was measured on golden set v0's 15 test questions, so the two releases' numbers aren't directly comparable.
-
-## [v0.1.0] - 2026-12-17
+- This is the E0 baseline: fixed 512-token chunks, dense retrieval with `BAAI/bge-m3`, the top 8 chunks sent to the generator.
+- The test split has 15 questions (12 answerable, 3 unanswerable), so the intervals are wide.
+- Answer correctness comes from a judge that isn't calibrated yet (#20). Faithfulness and citation precision come with the Phase 2 metrics.
+- E0 doesn't stream, so there is no time to first token. Full latency includes waits for the free plan's rate limits.
 
 ### Added - v0.1.0
 
@@ -189,27 +212,6 @@ Golden set: golden_v1 (test split, 45 questions) · Generator: `openai/gpt-oss-1
 - Corpus and source registry: Sri Lanka's Labour Code, 45 English documents (665 pages), metadata only, in [corpus/sources.yaml](./corpus/sources.yaml); decision recorded in [ADR-010](./docs/adr/010-corpus-sri-lanka-labour-code.md) (refs #6)
 - Project scaffold: `uv` project with the `verity_rag` package, ruff, mypy, pytest, pre-commit, `Makefile`, `docker-compose.yml` (Postgres + pgvector), `.env.example`, the CI workflow and Dependabot (refs #4)
 
-### Eval results - v0.1.0
-
-Golden set: golden_v0 (test split, 15 questions) · Generator: `openai/gpt-oss-120b` · Judge: `qwen/qwen3.8-27b` · Eval run: 2026-12-16-f83ad01 ([report](./evals/reports/2026-12-16-f83ad01-E0-test.md))
-
-| Metric | Value | 95% CI | v1 target |
-| --- | --- | --- | --- |
-| Recall@10 | 0.562 | 0.292 to 0.817 | ≥ 0.90 |
-| MRR@10 | 0.390 | 0.148 to 0.656 | ≥ 0.70 |
-| Faithfulness | n/a | n/a | ≥ 0.90 |
-| Answer correctness | 0.567 | 0.333 to 0.800 | ≥ 0.85 |
-| Citation precision | n/a | n/a | ≥ 0.90 |
-| Abstention recall | 0.667 | 0.000 to 1.000 | ≥ 0.85 |
-| False-refusal rate | 0.000 | 0.000 to 0.000 | ≤ 0.10 |
-| Latency p95 (TTFT / full) | n/a / 35.08 s | n/a | ≤ 2 s / ≤ 8 s |
-| Tokens per query | 4,480 mean, 4,706 max | n/a | report |
-
-- This is the E0 baseline: fixed 512-token chunks, dense retrieval with `BAAI/bge-m3`, the top 8 chunks sent to the generator.
-- The test split has 15 questions (12 answerable, 3 unanswerable), so the intervals are wide.
-- Answer correctness comes from a judge that isn't calibrated yet (#20). Faithfulness and citation precision come with the Phase 2 metrics.
-- E0 doesn't stream, so there is no time to first token. Full latency includes waits for the free plan's rate limits.
-
 <!-- Release entry template:
 
 ## [v0.1.0] - YYYY-MM-DD
@@ -237,11 +239,13 @@ Golden set: golden_vN (test split, N questions) · Generator: <model ID> · Judg
 
 <!-- e.g., -->
 <!-- Unreleased -->
+<!-- v2.0.0 -->
 <!-- v1.0.0 -->
 <!-- v0.5.0 -->
 <!-- v0.1.0 -->
+<!-- v0.0.1 -->
 
-[Unreleased]: https://github.com/dileepadev/verity-rag/commits/main
-[v1.0.0]: https://github.com/dileepadev/verity-rag/commits/v1.0.0
-[v0.5.0]: https://github.com/dileepadev/verity-rag/commits/v0.5.0
-[v0.1.0]: https://github.com/dileepadev/verity-rag/commits/v0.1.0
+[Unreleased]: https://github.com/dileepadev/verity-rag/branches
+[v0.1.0]: https://github.com/dileepadev/verity-rag/releases/tag/v0.1.0
+[v0.5.0]: https://github.com/dileepadev/verity-rag/releases/tag/v0.5.0
+[v1.0.0]: https://github.com/dileepadev/verity-rag/releases/tag/v1.0.0
