@@ -8,7 +8,7 @@
 
 Verity RAG isn't tied to one subject. The live demo and every result below use one set of documents, Sri Lanka's labour law: 64 Acts, ordinances and regulations. You can [use your own](#use-it-with-your-own-documents). The system runs on free plans only.
 
-**Try it: [verity-rag-web.vercel.app](https://verity-rag-web.vercel.app).** The service sleeps when nobody uses it, so the first question after a quiet spell takes a minute or two. There is also a [two-minute video](https://github.com/dileepadev/verity-rag/releases/download/v1.0.0/verity-rag-demo.mp4) (MP4).
+**Try it: [verity-rag-web.vercel.app](https://verity-rag-web.vercel.app).** The service sleeps when nobody uses it, so the first question after a quiet spell takes a minute or two. There is also a [two-minute video](https://github.com/dileepadev/verity-rag/releases/download/v1.0.1/verity-rag-demo.mp4) (MP4).
 
 ![A question in the web app, the cited answer, and the page it comes from with the passage marked](docs/assets/demo-light.webp#gh-light-mode-only)
 ![A question in the web app, the cited answer, and the page it comes from with the passage marked, in dark mode](docs/assets/demo-dark.webp#gh-dark-mode-only)

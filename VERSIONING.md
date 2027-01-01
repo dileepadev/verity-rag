@@ -73,7 +73,7 @@ All notable changes are documented in the [CHANGELOG.md](CHANGELOG.md) file. **E
 3. Update the `CHANGELOG.md` with categorized entries:  
    - **Added**, **Changed**, **Fixed**, **Removed**
    - plus an **Eval results** table: metric, value, 95% confidence interval, v1 target
-4. Bump the `version` in `pyproject.toml`
+4. Bump the `version` in `pyproject.toml` and `web/package.json`, then run `uv lock` and, in `web/`, `npm install --package-lock-only`
 5. Open a release PR and squash-merge it (e.g. `chore(release): Release v0.1.0 (refs #8)`)
 6. Tag the merge commit on `main`:
 
