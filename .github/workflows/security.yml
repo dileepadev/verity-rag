@@ -30,9 +30,7 @@ jobs:
         run: |
           uv export --locked --all-groups --no-emit-project --quiet \
             | sed 's/+cpu//' > "$RUNNER_TEMP/requirements.txt" # PyPI doesn't know "+cpu" versions
-          # CVE-2026-137940, no fix yet: a crash in Pillow's ImageMath, which nothing here uses.
-          uvx pip-audit@2.10.1 --requirement "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip \
-            --ignore-vuln CVE-2026-137940
+          uvx pip-audit@2.10.1 --requirement "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip
 
   gitleaks:
     runs-on: ubuntu-latest

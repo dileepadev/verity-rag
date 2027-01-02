@@ -15,6 +15,33 @@ Every release also includes an **Eval results** table measured on the test split
 
 - Changes for the next release are available in development branches.
 
+## [v1.0.2] - 2027-01-02
+
+Updates Pillow for security. The app works as before.
+
+Eval results:
+
+Nothing in the pipeline, its prompts or its index changed, so these are the v1.0.0 results, not a new run. The notes under [v1.0.0](#v100---2026-12-31) explain them.
+
+Golden set: golden_v2 (test split, 45 questions, the same as in golden_v1) · Generator: `openai/gpt-oss-120b` · Judge: `qwen/qwen3.8-27b` · Eval run: 2026-12-27-14648d5 ([report](./evals/reports/2026-12-27-14648d5-serving-test.md))
+
+| Metric | Value | 95% CI | v1 target |
+| --- | --- | --- | --- |
+| Recall@10 | 0.914 | 0.823 to 0.986 | ≥ 0.90 |
+| MRR@10 | 0.752 | 0.643 to 0.869 | ≥ 0.70 |
+| Faithfulness | n/a | n/a | ≥ 0.90 |
+| Answer correctness | 0.589 | 0.467 to 0.711 | ≥ 0.85 |
+| Citation precision | n/a | n/a | ≥ 0.90 |
+| Abstention recall | 0.800 | 0.500 to 1.000 | ≥ 0.85 |
+| False-refusal rate | 0.171 | 0.054 to 0.297 | ≤ 0.10 |
+| Latency p95 (TTFT / full) | n/a / 38.69 s | n/a | ≤ 2 s / ≤ 8 s |
+| Tokens per query | 3,744 mean, 4,521 max | n/a | report |
+
+### Fixed - v1.0.2
+
+- Security update in the lock file: Pillow 13.1.0 (fixes #181)
+- The `pip-audit` check has no exceptions any more. The one it had was for Pillow (refs #181)
+
 ## [v1.0.1] - 2027-01-01
 
 Adds the demo video that was missing from v1.0.0, and updates two npm packages for security.
@@ -272,6 +299,7 @@ Golden set: golden_vN (test split, N questions) · Generator: <model ID> · Judg
 <!-- e.g., -->
 <!-- Unreleased -->
 <!-- v2.0.0 -->
+<!-- v1.0.2 -->
 <!-- v1.0.1 -->
 <!-- v1.0.0 -->
 <!-- v0.5.0 -->
@@ -281,5 +309,6 @@ Golden set: golden_vN (test split, N questions) · Generator: <model ID> · Judg
 [Unreleased]: https://github.com/dileepadev/verity-rag/branches
 [v0.1.0]: https://github.com/dileepadev/verity-rag/releases/tag/v0.1.0
 [v0.5.0]: https://github.com/dileepadev/verity-rag/releases/tag/v0.5.0
+[v1.0.2]: https://github.com/dileepadev/verity-rag/releases/tag/v1.0.2
 [v1.0.1]: https://github.com/dileepadev/verity-rag/releases/tag/v1.0.1
 [v1.0.0]: https://github.com/dileepadev/verity-rag/releases/tag/v1.0.0
