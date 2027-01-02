@@ -51,11 +51,10 @@ These are the initial decisions, and this table is their record. When a decision
 | 1:25 | A Langfuse trace: per-stage latency and cost |
 | 1:45 | Architecture in one slide; link to the repo |
 
-### 26.3 Write-up (blog + LinkedIn)
+### 26.3 Write-up (blog)
 
 - **Title ideas:** "I wrote 200 questions before tuning my RAG system. Here's what moved the numbers." and, from E9, "Fixed pipeline vs agentic search: what 200 questions say".
 - **Structure:** problem → why evals first → baseline → the 3 changes that mattered (with the ablation chart) → abstention trade-off → what failed → tokens per query on free plans → what I'd do next.
-- **LinkedIn post:** 5–8 lines, one chart, a link to the repo and the post. Close with a question to invite comments.
 
 ---
 
